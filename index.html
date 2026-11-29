@@ -550,7 +550,7 @@ function renderToday(c){
   if (nextL){
     const def = workoutDef(nextL, ctx);
     h += `<section class="card next stack">
-      <div class="row between"><span class="label">Up next</span><span class="small muted">~20 min</span></div>
+      <div class="row between"><span class="label">Up next</span><span class="small muted">20–30 min</span></div>
       <div class="row" style="align-items:flex-end;gap:14px"><div class="wlabel" aria-hidden="true">${nextL==="AC"?"A+C":nextL}</div><div style="min-width:0"><h3>${esc(def.name)}</h3><div class="small muted">${esc(def.blurb)}</div></div></div>
       <ol class="movelist">${def.st.map((st,i)=>`<li><span>${i+1}</span><span>${esc(moveFor(st,ctx).move)}</span></li>`).join("")}<li><span>F</span><span>${esc(finFor(nextL,ctx).title)}</span></li></ol>
       <button class="btn primary block" data-act="preview" data-w="${nextL}">Start workout ${nextL==="AC"?"A+C":nextL}</button>
@@ -736,7 +736,7 @@ function openPreview(L){
   h += `</div></div>
   <div class="card"><span class="label">Finisher · 4 min</span><div style="font-weight:700;margin-top:2px">${esc(fin.title)}</div>${neckAfter?`<div class="small muted">Then neck isometrics, about 2 min: press and resist front, back, each side, 10s each, 2 rounds at half effort.</div>`:""}</div>
   <div class="small muted">Finish each set feeling you could do 2 more good reps. Joint pain (not muscle burn) means switch to the easier version.</div>
-  <button class="btn primary block" data-act="start" data-w="${L}">Start · ~20 min</button>
+  <button class="btn primary block" data-act="start" data-w="${L}">Start · 20–30 min</button>
   <button class="btn ghost block" data-act="quicklog" data-w="${L}">Log without timer</button>`;
   openSheet(h);
 }
