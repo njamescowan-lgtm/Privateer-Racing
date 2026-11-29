@@ -345,6 +345,33 @@ const MAINT = {
       st:[W.A.st[0],W.C.st[0],W.A.st[2],W.C.st[2]], fin:W.A.fin[1]},
   B:{name:"Upper body and grip", blurb:"In-season: Phase 2 moves, 2 sets.", st:W.B.st, fin:W.B.fin[1]}
 };
+// Weekly on-bike skills session: two drills per 2-week block.
+const SK = (name, detail, target) => ({name, detail, target});
+const SKILLS = {
+  1:{where:"Parking lot, cul-de-sac or grass field. Bring 6 to 10 cones.", blocks:[
+    [SK("Attack position and bike-body separation","Ride slowly, push the bike side to side and fore-aft under you, head level","5 × 30s"),
+     SK("Braking stops","Stop at a cone line: front brake only, then rear only, then both. Low, heels down, eyes up","3 rounds of each")],
+    [SK("Lean-the-bike corners","Cones 15 paces apart in a square. Outside pedal down and loaded, inside arm extended, lean the bike more than your body, look at the exit","10 turns each way"),
+     SK("Brake then turn","Brake hard to a cone while upright, release, then turn. No brakes mid-turn","10 reps")],
+    [SK("Figure-8s and tight slalom","Two cones for the figure-8, then a 5 to 6 cone slalom about 4 paces apart. Open the hips to the exit; move cones closer as it gets easy","3 × 1 min"),
+     SK("Wheel lifts","Front wheel lift (manual start), then small bunny hops over a cone laid on its side","10 of each")]]},
+  2:{where:"Grass slope, pump track (indoor if wet), and trails when rideable.", blocks:[
+    [SK("Slalom on a grass slope","6 to 8 cones as offset gates. Square hips at entry and exit, front-wheel pressure through the outside hand mid-turn","6 to 8 runs"),
+     SK("Pump without pedalling","Pump track or rollers. Push down on backsides, light on faces. Count pedal strokes and need fewer","5 laps")],
+    [SK("Smooth lean and release","Cones at entry, apex and exit. Build lean and pressure into the apex, release by the exit. Exit faster than you entered","10 turns each way"),
+     SK("Curb and rolling drops","Roll off a curb or small ledge in attack position, let the bike drop away, stay centred. Progress to a small manual off it","10 reps")],
+    [SK("Pump the turns","Heavy into the turn, light on the way out, so the turn makes speed","10 reps"),
+     SK("Trail repeats","A 30 to 60s section with 3+ turns. Ride it 5 times, changing one thing each time","5 runs")]]},
+  3:{where:"Local DH or bike park trails. Shuttle or push up so you're not exhausted. Snowed in? Repeat Phase 2 drills.", blocks:[
+    [SK("High in, early exit","Cones mark your braking and turn-in points. Enter high, set up early, prioritise the exit","6 to 8 runs on one turn"),
+     SK("Berms vs flat turns","Berms: feet up, bike loaded. Loose flat turns: weight forward, inside foot ready","6 of each")],
+    [SK("Braking in rough terrain","Brake on the smooth patches before roots and rocks, let off over the rough. Hit roots square","6 to 8 runs"),
+     SK("Section and link","Walk a 1 to 2 min section, pick lines, ride it in three parts, then link it","3 parts, then full")],
+    [SK("Race-run sims","2 or 3 timed full runs at race pace. Compare times and film them","2 to 3 runs"),
+     SK("Practice-day routine","Track walk, sighting laps at 70%, then 2 faster runs. One change per run","Full routine")]]}
+};
+function skillsFor(ctx){ if (ctx.phase==="M") return null; const ph = SKILLS[ctx.phase]; return {where:ph.where, drills:ph.blocks[Math.floor((ctx.week-1)/2)]}; }
+const SKILLS_DEF = {name:"Skills session", blurb:"On the bike, 30 to 45 min, on a non-strength day (Sat or Sun). Ride it fresh."};
 const INTERVALS = {name:"Bike intervals", blurb:"Optional conditioning, 1 to 2 a week from January, on a trainer or bike. Not part of the 20-minute sessions."};
 
 const BENCH = [
@@ -488,7 +515,7 @@ function phaseChip(ph){ return `<span class="chip ph${ph}">${ph==="M" ? "Mainten
 
 function renderToday(c){
   const wkSessions = Store.sessions.filter(s => s.wk===c.wk);
-  const doneL = new Set(wkSessions.filter(s=>s.w!=="I").map(s=>s.w));
+  const doneL = new Set(wkSessions.filter(s=>s.w!=="I"&&s.w!=="S").map(s=>s.w));
   const letters = c.phase==="M" ? ["AC","B"] : ["A","B","C"];
   const nextL = letters.find(L => !doneL.has(L));
   const ctx = {phase:c.phase, week:c.week, deload:c.deload};
@@ -534,6 +561,14 @@ function renderToday(c){
       const s = wkSessions.filter(x=>x.w===L).sort(byDate)[0];
       return `<button class="wtile ${s?"done":""}" data-act="preview" data-w="${L}"><span class="L">${L==="AC"?"A+C":L}</span><span class="t">${esc(workoutDef(L,ctx).name)}</span><span class="st">${s ? "✓ "+esc(fmtDow(parseYmd(s.date))) : "Not yet"}</span></button>`;}).join("")}</div></section>`;
 
+  // skills
+  const sk = skillsFor(ctx);
+  if (sk){
+    const skDone = wkSessions.filter(s=>s.w==="S").sort(byDate)[0];
+    h += `<section class="card stack ${skDone?"":""}" style="${skDone?"border-color:color-mix(in srgb,var(--good) 45%,var(--line))":""}"><div class="row between"><span class="label">Weekly skills · on the bike</span><span class="small ${skDone?"":"muted"}" style="${skDone?"color:var(--good);font-weight:600":""}">${skDone?"✓ "+esc(fmtDow(parseYmd(skDone.date))):"Sat or Sun"}</span></div>
+      <ol class="movelist">${sk.drills.map((d,i)=>`<li><span>${i+1}</span><span><b>${esc(d.name)}</b> · ${esc(d.target)}</span></li>`).join("")}</ol>
+      <button class="btn ${skDone?"ghost":""} block" data-act="preview" data-w="S">${skDone?"Open skills session":"Start skills session"}</button></section>`;
+  }
   // intervals
   const ivCount = wkSessions.filter(s=>s.w==="I").length;
   if (c.wk >= 6 || c.phase==="M") h += `<section class="card row between wrap"><div style="min-width:0;flex:1"><span class="label">Optional conditioning</span><div style="font-weight:700">Bike intervals · 6 × 45s hard</div><div class="small muted">${ivCount ? `${ivCount} done this week` : "1 to 2 a week, separate from strength"}</div></div><button class="btn sm ghost" data-act="preview" data-w="I">Open</button></section>`;
@@ -557,12 +592,12 @@ function renderLog(){
   if (!list.length){ h += `<div class="empty">Finished sessions show up here with your reps, backpack load and notes.<br>Start one from Today, or add one you did without the app.</div>`; view.innerHTML = h; return; }
   h += `<div class="hist">` + list.map(s => {
     const d = parseYmd(s.date); const p = planAt(s.wk||0);
-    const title = s.w==="I" ? INTERVALS.name : (s.w==="AC" ? MAINT.AC.name : (W[s.w]||MAINT.B).name);
+    const title = s.w==="I" ? INTERVALS.name : s.w==="S" ? SKILLS_DEF.name : (s.w==="AC" ? MAINT.AC.name : (W[s.w]||MAINT.B).name);
     const bystation = {};
     (s.entries||[]).forEach(e => { (bystation[e.st] = bystation[e.st] || {move:e.move, es:[]}).es.push(e); });
     const feel = s.feel ? FEEL.find(f=>f.k===s.feel) : null;
     return `<div class="hitem"><button data-act="toggle" aria-expanded="false">
-      <span class="L ${s.w==="I"?"I":""}">${s.w==="I"?"Bike":(s.w==="AC"?"A+C":esc(s.w))}</span>
+      <span class="L ${s.w==="I"||s.w==="S"?"I":""}">${s.w==="I"?"Int":s.w==="S"?"Skills":(s.w==="AC"?"A+C":esc(s.w))}</span>
       <span style="min-width:0"><b>${esc(title)}</b><br><span class="small muted">${esc(fmtDow(d))} · ${p.phase==="M"?"Maintenance":`P${p.phase} W${p.week}`}${s.dur?` · ${Math.round(s.dur/60)} min`:""}${s.quick?" · logged after":""}</span></span>
       <span class="small muted">${feel?esc(feel.t):""}</span></button>
       <div class="detail" hidden>
@@ -585,7 +620,7 @@ function spark(vals){
 }
 
 function renderProgress(c){
-  const strength = Store.sessions.filter(s=>s.w!=="I");
+  const strength = Store.sessions.filter(s=>s.w!=="I"&&s.w!=="S");
   const weeksWith = new Set(strength.map(s=>s.wk));
   // streak of consecutive program weeks (up to current) with >=2 sessions
   let streak = 0; for (let w=c.wk; w>=0; w--){ const n = strength.filter(s=>s.wk===w).length; if (n>=2) streak++; else if (w===c.wk) continue; else break; }
@@ -615,9 +650,9 @@ function renderProgress(c){
   for (let w=0; w<18; w++){
     if (w%6===0) h += `<span class="ph" style="color:var(--p${w/6+1})">Phase ${w/6+1} · ${esc(PHASES[w/6+1])}</span>`;
     const ss = Store.sessions.filter(s=>s.wk===w);
-    const iv = ss.filter(s=>s.w==="I").length;
+    const iv = ss.filter(s=>s.w==="I").length, skn = ss.filter(s=>s.w==="S").length;
     const d = addDays(START, w*7);
-    h += `<span class="wk">${w%6+1}${w%6===5?"d":""} · ${fmtD(d)}</span>` + ["A","B","C"].map(L=>`<span class="c ${ss.some(s=>s.w===L)?"on":""} ${w===c.wk?"now":""}" title="Workout ${L}"></span>`).join("") + `<span class="ex">${iv?`+${iv} bike`:""}</span>`;
+    h += `<span class="wk">${w%6+1}${w%6===5?"d":""} · ${fmtD(d)}</span>` + ["A","B","C"].map(L=>`<span class="c ${ss.some(s=>s.w===L)?"on":""} ${w===c.wk?"now":""}" title="Workout ${L}"></span>`).join("") + `<span class="ex">${[skn?"skills":"", iv?`${iv} int`:""].filter(Boolean).join(" · ")}</span>`;
   }
   h += `</div><div class="small muted">"d" marks deload weeks.</div></section>`;
 
@@ -660,6 +695,19 @@ function openPreview(L){
       <button class="btn ghost block" data-act="quicklog" data-w="I">Log without timer</button>`);
     return;
   }
+  if (L==="S"){
+    const sk = skillsFor(ctx);
+    if (!sk){ openSheet(`<div class="sheethead"><h2 style="font-size:30px">Skills session</h2>${closeBtn}</div><p class="muted">The skills plan covers Dec 1 to Apr 5. In race season, race weekends and practice days take its place.</p><button class="btn ghost block" data-act="quicklog" data-w="S">Log a skills ride</button>`); return; }
+    openSheet(`<div class="sheethead"><div><span class="label">Phase ${c.phase} · Week ${c.week} · on the bike</span><h2 style="font-size:30px">${SKILLS_DEF.name}</h2></div>${closeBtn}</div>
+      <p class="muted" style="margin:0">${esc(SKILLS_DEF.blurb)} ${esc(sk.where)}</p>
+      <div class="card"><div class="station"><span class="n">W</span><div><span class="label">Warm-up · 5 to 8 min</span><h4>Easy riding, then 4 attack-position efforts</h4><p>Chin over the stem, hinged at the hips, elbows out, heels down</p></div></div>
+      ${sk.drills.map((d,i)=>`<div class="station"><span class="n">${i+1}</span><div><span class="label">Drill ${i+1} · ~12 min</span><h4>${esc(d.name)}</h4><p>${esc(d.detail)}</p><span class="tgt">${esc(d.target)}</span></div></div>`).join("")}
+      <div class="station"><span class="n">A</span><div><span class="label">Apply it · 5 to 10 min</span><h4>Ride it for real</h4><p>A loop, pump track or trail section using this week's skill. Film 2 or 3 reps and watch them before you leave.</p></div></div></div>
+      <div class="small muted">These drills run for weeks ${Math.floor((c.week-1)/2)*2+1} and ${Math.floor((c.week-1)/2)*2+2} of the phase. Quality beats volume.</div>
+      <button class="btn primary block" data-act="start" data-w="S">Start skills session</button>
+      <button class="btn ghost block" data-act="quicklog" data-w="S">Log without timer</button>`);
+    return;
+  }
   const def = workoutDef(L, ctx);
   const fin = finFor(L, ctx);
   const pairs = c.phase!==1;
@@ -691,12 +739,12 @@ function openPreview(L){
 
 function openQuickLog(L){
   const c = current();
-  const letters = c.phase==="M" ? ["AC","B","I"] : ["A","B","C","I"];
+  const letters = c.phase==="M" ? ["AC","B","I","S"] : ["A","B","C","S","I"];
   const sel = L || letters[0];
   openSheet(`<div class="sheethead"><div><span class="label">Add to log</span><h2 style="font-size:30px">Log a session</h2></div>${closeBtn}</div>
     <p class="muted" style="margin:0">For a session you did without the app. It counts toward the week you pick.</p>
     <form id="qlform" class="stack">
-      <div class="field"><label for="ql-w">Workout</label><select id="ql-w">${letters.map(x=>`<option value="${x}" ${x===sel?"selected":""}>${x==="I"?"Bike intervals":`Workout ${x==="AC"?"A+C":x}: ${esc(workoutDef(x,{phase:c.phase}).name)}`}</option>`).join("")}</select></div>
+      <div class="field"><label for="ql-w">Workout</label><select id="ql-w">${letters.map(x=>`<option value="${x}" ${x===sel?"selected":""}>${x==="I"?"Bike intervals":x==="S"?"Skills session (on the bike)":`Workout ${x==="AC"?"A+C":x}: ${esc(workoutDef(x,{phase:c.phase}).name)}`}</option>`).join("")}</select></div>
       <div class="field"><label for="ql-d">Date</label><input id="ql-d" type="date" value="${ymd(new Date())}" min="2026-11-01" max="2027-12-31"></div>
       <div class="field"><label for="ql-n">Notes (optional)</label><textarea id="ql-n" placeholder="What you did, how it felt, any pain"></textarea></div>
       <button class="btn primary block" type="submit">Save to log</button>
@@ -751,6 +799,17 @@ function buildSteps(L, ctx){
   let part = "Warm-up";
   const add = (o) => { o.part = o.part || part; S.push(o); };
   const neck = sec => { for (let r=1;r<=2;r++) NECK.forEach((n,i)=>{ add({k:"work", secs:10, name:n[0], cue:n[1], sec:`${sec} · round ${r} of 2`}); if (!(r===2 && i===3)) add({k:"rest", secs:5, name:"Switch", sec}); }); };
+  if (L==="S"){
+    const sk = skillsFor(ctx);
+    add({k:"rest", secs:10, name:"Get rolling", cue:sk.where, sec:"Warm-up"});
+    add({k:"work", secs:240, name:"Easy riding", cue:"Loosen up, easy pace", sec:"Warm-up", easy:1});
+    for (let i=1;i<=4;i++){ add({k:"work", secs:15, name:"Attack-position effort", cue:"Chin over the stem, hinged at the hips, elbows out, heels down", sec:`Warm-up · effort ${i} of 4`}); if (i<4) add({k:"rest", secs:30, name:"Roll easy", sec:"Warm-up"}); }
+    part = "Drills";
+    sk.drills.forEach((d,i) => add({k:"reps", name:d.name, cue:d.detail+". Short reps, walk back to recover", target:`${d.target} · about 12 min`, sec:`Drill ${i+1} of 2`}));
+    part = "Apply it";
+    add({k:"reps", name:"Apply it", cue:"Ride a loop, pump track or trail section using this week's skill. Film 2 or 3 reps and watch them before you leave", target:"5 to 10 min", sec:"Apply it"});
+    return S;
+  }
   if (L==="I"){
     part = "Intervals";
     add({k:"rest", secs:10, name:"Get on the bike", sec:"Get ready"});
@@ -802,8 +861,8 @@ function buildSteps(L, ctx){
   return S;
 }
 
-const PART_SECS = {"Warm-up":240, "Main block":720, "Finisher":240, "Neck":120, "Intervals":1440};
-function partTarget(part){ if (!run) return 0; let t = PART_SECS[part]||0; if (part==="Warm-up" && run.steps.some(s=>s.part==="Warm-up" && s.name.startsWith("Neck"))) t += 120; return t; }
+const PART_SECS = {"Drills":1500, "Apply it":600, "Warm-up":240, "Main block":720, "Finisher":240, "Neck":120, "Intervals":1440};
+function partTarget(part){ if (!run) return 0; if (run.L==="S" && part==="Warm-up") return 420; let t = PART_SECS[part]||0; if (part==="Warm-up" && run.steps.some(s=>s.part==="Warm-up" && s.name.startsWith("Neck"))) t += 120; return t; }
 let run = null; // {L, ctx, steps, idx, remain, endAt, paused, log:{}, startedAt}
 let tick = null, wakeLock = null, audio = null;
 function ensureAudio(){ try { if (!audio) audio = new (window.AudioContext||window.webkitAudioContext)(); if (audio.state==="suspended") audio.resume(); } catch(e){} }
@@ -816,7 +875,8 @@ function saveRun(){ if (run) lsSet("dh-run", run); }
 function startRun(L){
   const c = current();
   const ctx = {phase:c.phase, week:c.week, deload:c.deload, wk:c.wk, sets: (previewSets && previewSets.L===L) ? previewSets.n : null};
-  if (ctx.phase!==1 && !ctx.sets && L!=="I") ctx.sets = setsFor(ctx);
+  if (ctx.phase!==1 && ctx.phase!=="M" && !ctx.sets && L!=="I" && L!=="S") ctx.sets = setsFor(ctx);
+  if (ctx.phase==="M" && !ctx.sets && L!=="I" && L!=="S") ctx.sets = 2;
   ensureAudio(); lockScreen();
   run = {L, ctx, steps:buildSteps(L, ctx), idx:0, log:{}, startedAt:Date.now(), paused:false};
   enterStep(0, true);
@@ -914,7 +974,7 @@ function drawRunner(){
   const mainBtn = (st.k==="set"||st.k==="reps") ? `<button class="btn primary" data-act="rdone">${st.k==="set"?"Done, log set":"Done"}</button>`
     : `<button class="btn ${run.paused?"primary":""}" data-act="rplay">${run.paused?(run.idx===0?"Start":"Resume"):"Pause"}</button>`;
   overlay.innerHTML = `<div class="runner ${cls}" role="dialog" aria-modal="true" aria-label="Workout in progress"><div class="in">
-    <div class="rtop"><div class="sec"><span class="label">${run.L==="I"?"Bike intervals":`Workout ${run.L==="AC"?"A+C":esc(run.L)}`}</span><div>${esc(st.sec)}</div></div>
+    <div class="rtop"><div class="sec"><span class="label">${run.L==="I"?"Bike intervals":run.L==="S"?"Skills session":`Workout ${run.L==="AC"?"A+C":esc(run.L)}`}</span><div>${esc(st.sec)}</div></div>
       ${st.k==="rest"||st.k==="work" ? `<button class="iconbtn" data-act="radd" aria-label="Add 15 seconds" style="width:auto;padding:0 10px;font-weight:700">+15s</button>` : ""}
       <button class="iconbtn" data-act="rexit" aria-label="Exit workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="rparts"><span><span class="label">${esc(st.part||"")}</span> <b id="rpart" class="num"></b></span><span class="small muted">Session <b id="rtotal" class="num">0:00</b></span></div>
@@ -946,7 +1006,7 @@ function drawSummary(){
     g.rows.push({key, n:step.log.n, kind:key.includes("|s")?"Set":"Round", v, load:step.log.load, hold:step.log.hold});
   });
   const L = run.L;
-  const title = L==="I" ? INTERVALS.name : `Workout ${L==="AC"?"A+C":L}`;
+  const title = L==="I" ? INTERVALS.name : L==="S" ? SKILLS_DEF.name : `Workout ${L==="AC"?"A+C":L}`;
   let h = `<div class="sheethead"><div><span class="label">Session complete · ${Math.round((run.dur||0)/60)} min</span><h2 style="font-size:32px">Nice work. Log it.</h2></div></div>
   <div class="card"><b>${esc(title)}</b> <span class="muted">· ${run.ctx.phase==="M"?"Maintenance":`Phase ${run.ctx.phase}, week ${run.ctx.week}`}</span></div>`;
   if (Object.keys(groups).length){
