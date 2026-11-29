@@ -139,6 +139,10 @@ nav.tabs button[aria-selected="true"] svg{color:var(--accent)}
 .runner.work{--state:var(--accent)}
 .runner.rest{--state:var(--rest)}
 .runner.set{--state:var(--ink)}
+.runner.switch{--state:var(--warn)}
+.runner.switch .rname{font-size:clamp(36px,11vw,52px);color:var(--warn)}
+.sidechip{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.08em;text-transform:uppercase;padding:4px 12px;border-radius:999px;background:var(--state);color:var(--accent-ink)}
+.runner.rest .sidechip{color:#fff}
 .rtop{display:flex;align-items:center;gap:10px}
 .rtop .sec{flex:1;min-width:0}
 .rtop .sec .label{color:var(--state)}
@@ -276,13 +280,13 @@ const W = {
   A:{name:"Legs and landing", blurb:"Single-leg strength, knee control and absorbing impacts.",
     st:[
       {k:"A1", label:"Single-leg squat", p:[
-        m("Split squat","3s down","6–8 per side",{side:1}),
-        m("Rear-foot-elevated split squat","Back foot on couch, backpack on, 3s down","5–8 per side",{side:1,load:1}),
-        m("RFE split squat, pause and drive","Backpack on, 2s pause at the bottom, then drive up fast","5–6 per side",{side:1,load:1})]},
+        m("Split squat","3s down","6–8 per side",{side:1,uni:1}),
+        m("Rear-foot-elevated split squat","Back foot on couch, backpack on, 3s down","5–8 per side",{side:1,load:1,uni:1,ps:40}),
+        m("RFE split squat, pause and drive","Backpack on, 2s pause at the bottom, then drive up fast","5–6 per side",{side:1,load:1,uni:1,ps:35})]},
       {k:"A2", label:"Glutes", p:[
         m("Glute bridge","Feet on floor, 2s squeeze at the top","12–15"),
-        m("Single-leg glute bridge","Backpack on your hips","8–10 per side",{side:1,load:1}),
-        m("Single-leg hip thrust","Shoulders on couch, backpack on hips","6–8 per side",{side:1,load:1})]},
+        m("Single-leg glute bridge","Backpack on your hips","8–10 per side",{side:1,load:1,uni:1,ps:35}),
+        m("Single-leg hip thrust","Shoulders on couch, backpack on hips","6–8 per side",{side:1,load:1,uni:1,ps:35})]},
       {k:"A3", label:"Landing", p:[
         m("Squat-to-stick","Drop fast into attack stance and freeze 2s. Knees over toes, no noise","6–8"),
         m("Drop squat to squat jump","Small jump, land and stick 2s","5",{jump:1}),
@@ -320,21 +324,21 @@ const W = {
   C:{name:"Posterior chain", blurb:"Hamstrings, glutes and back for the hip hinge in the attack position, plus side-to-side stability.",
     st:[
       {k:"C1", label:"Hinge", p:[
-        m("Single-leg RDL","Hand on chair for balance. Flat back, hips go back","6–8 per side",{side:1}),
-        m("Single-leg RDL, no support","Backpack held in front, 2s pause at the bottom","6–8 per side",{side:1,load:1}),
-        m("Single-leg RDL to knee drive and hop","Hinge, drive the knee up, small hop","5 per side",{side:1,jump:1})]},
+        m("Single-leg RDL","Hand on chair for balance. Flat back, hips go back","6–8 per side",{side:1,uni:1}),
+        m("Single-leg RDL, no support","Backpack held in front, 2s pause at the bottom","6–8 per side",{side:1,load:1,uni:1,ps:45}),
+        m("Single-leg RDL to knee drive and hop","Hinge, drive the knee up, small hop","5 per side",{side:1,jump:1,uni:1,ps:30})]},
       {k:"C2", label:"Hamstrings", p:[
         m("Glute bridge walkouts","Walk heels out and back","6–8"),
         m("Partial-range Nordic","Heels under couch, lower only as far as you control, push back with hands","3–4",{limit:{weeks:[1,2],sets:2}}),
         m("Nordic curl negatives","Lower as slowly as you can, catch with hands","4–5")]},
       {k:"C3", label:"Lateral", p:[
-        m("Lateral lunge","Sit back into the hip","6 per side",{side:1}),
-        m("Lateral lunge to balance","Backpack on, finish balanced on the standing leg","6 per side",{side:1,load:1}),
+        m("Lateral lunge","Sit back into the hip","6 per side",{side:1,uni:1}),
+        m("Lateral lunge to balance","Backpack on, finish balanced on the standing leg","6 per side",{side:1,load:1,uni:1,ps:30}),
         m("Skater hops","Stick 2s on each landing","4–5 per side",{side:1,jump:1})]},
       {k:"C4", label:"Side core", p:[
-        m("Side plank","On knees or feet","20–30s per side",{side:1,hold:1}),
-        m("Side plank with hip dips","Slow and controlled","8 per side",{side:1}),
-        m("Copenhagen plank","Top leg on couch, lift your hips","15–20s per side",{side:1,hold:1})]}],
+        m("Side plank","On knees or feet","20–30s per side",{side:1,hold:1,uni:1,cap:30}),
+        m("Side plank with hip dips","Slow and controlled","8 per side",{side:1,uni:1,ps:30}),
+        m("Copenhagen plank","Top leg on couch, lift your hips","15–20s per side",{side:1,hold:1,uni:1,ps:20})]}],
     fin:[
       {title:"Bear hold + reverse lunge, 2 rounds, then neck", steps:[["rounds",2,[["w",30,"Bear hold","Knees 2cm off the floor, back flat"],["w",30,"Reverse lunge","Alternate legs, controlled"]]]]},
       {title:"Bear crawl + attack hold, 2 rounds, then neck", steps:[["rounds",2,[["w",30,"Bear crawl","Knees low, back flat"],["w",30,"Attack-position hold","Hips back, elbows out"]]]]},
@@ -727,7 +731,7 @@ function openPreview(L){
   <div class="card"><div class="stack" style="gap:0">`;
   def.st.forEach((st,i) => {
     const mv = moveFor(st, ctx); const last = lastFor(st.k, mv.move);
-    h += `<div class="station"><span class="n">${i+1}</span><div><span class="label">${esc(st.label)}${mv.load && c.phase!==1?" · backpack":""}</span><h4>${esc(mv.move)}</h4><p>${esc(mv.detail)}</p><span class="tgt">${esc(mv.target)}${pairs?" per set":c.phase===1?" in 40s":""}</span>${mv.limit && mv.limit.weeks.includes(c.week)?`<div class="last">Weeks 1–2: 2 sets only</div>`:""}${last?`<div class="last">Last time (${esc(fmtD(parseYmd(last.date)))}): <b>${esc(summarize(last.entries))}</b></div>`:""}</div></div>`;
+    h += `<div class="station"><span class="n">${i+1}</span><div><span class="label">${esc(st.label)}${mv.load && c.phase!==1?" · backpack":""}</span><h4>${esc(mv.move)}</h4><p>${esc(mv.detail)}</p><span class="tgt">${esc(mv.target)}${pairs?(mv.uni&&mv.ps?` per set · ${mv.ps}s each side`:" per set"):c.phase===1?(mv.uni?` · ${Math.min(P1.work[c.week-1],mv.cap||999)}s each side`:` in ${P1.work[c.week-1]}s`):""}</span>${mv.limit && mv.limit.weeks.includes(c.week)?`<div class="last">Weeks 1–2: 2 sets only</div>`:""}${last?`<div class="last">Last time (${esc(fmtD(parseYmd(last.date)))}): <b>${esc(summarize(last.entries))}</b></div>`:""}</div></div>`;
   });
   h += `</div></div>
   <div class="card"><span class="label">Finisher · 4 min</span><div style="font-weight:700;margin-top:2px">${esc(fin.title)}</div>${neckAfter?`<div class="small muted">Then neck isometrics, about 2 min: press and resist front, back, each side, 10s each, 2 rounds at half effort.</div>`:""}</div>
@@ -805,7 +809,7 @@ function buildSteps(L, ctx){
     add({k:"work", secs:240, name:"Easy riding", cue:"Loosen up, easy pace", sec:"Warm-up", easy:1});
     for (let i=1;i<=4;i++){ add({k:"work", secs:15, name:"Attack-position effort", cue:"Chin over the stem, hinged at the hips, elbows out, heels down", sec:`Warm-up · effort ${i} of 4`}); if (i<4) add({k:"rest", secs:30, name:"Roll easy", sec:"Warm-up"}); }
     part = "Drills";
-    sk.drills.forEach((d,i) => add({k:"reps", name:d.name, cue:d.detail+". Short reps, walk back to recover", target:`${d.target} · about 12 min`, sec:`Drill ${i+1} of 2`}));
+    sk.drills.forEach((d,i) => add({k:"reps", switchAt:/each way/.test(d.target)?360:0, name:d.name, cue:d.detail+". Short reps, walk back to recover", target:`${d.target} · about 12 min`, sec:`Drill ${i+1} of 2`}));
     part = "Apply it";
     add({k:"reps", name:"Apply it", cue:"Ride a loop, pump track or trail section using this week's skill. Film 2 or 3 reps and watch them before you leave", target:"5 to 10 min", sec:"Apply it"});
     return S;
@@ -827,7 +831,13 @@ function buildSteps(L, ctx){
     add({k:"rest", secs:10, name:"Main block next", sec:`Round 1 of ${R}`});
     for (let r=1;r<=R;r++) def.st.forEach((st,si) => {
       const mv = moveFor(st, ctx);
-      add({k:"work", secs:P1.work[i], name:mv.move, cue:mv.detail, target:mv.target, sec:`Round ${r} of ${R} · move ${si+1} of 4`, st:st.k});
+      const secLbl = `Round ${r} of ${R} · move ${si+1} of 4`;
+      if (mv.uni){
+        const per = Math.min(P1.work[i], mv.cap || 999);
+        add({k:"work", secs:per, name:mv.move, cue:mv.detail, target:mv.target, side:"Side 1 of 2", sec:secLbl, st:st.k});
+        add({k:"rest", secs:5, name:"Switch sides", sw:1, sec:secLbl});
+        add({k:"work", secs:per, name:mv.move, cue:mv.detail, target:mv.target, side:"Side 2 of 2", sec:secLbl, st:st.k});
+      } else add({k:"work", secs:P1.work[i], name:mv.move, cue:mv.detail, target:mv.target, sec:secLbl, st:st.k});
       add({k:"rest", secs:P1.rest[i], name:"Rest", sec:`Round ${r} of ${R}`, log:{key:`${st.k}|r${r}`, st:st.k, move:mv.move, n:r, hold:mv.hold?1:0, side:mv.side?1:0, def:firstNum(mv.target)}});
     });
   } else {
@@ -837,7 +847,14 @@ function buildSteps(L, ctx){
         pr.forEach(si => {
           const st = def.st[si]; const mv = moveFor(st, ctx);
           if (mv.limit && mv.limit.weeks.includes(ctx.week) && s>mv.limit.sets) return;
-          add({k:"set", name:mv.move, cue:mv.detail, target:mv.target, sec:`Pair ${pi+1} · set ${s} of ${N}`, st:st.k,
+          const secLbl = `Pair ${pi+1} · set ${s} of ${N}`;
+          if (mv.uni && mv.ps){
+            add({k:"rest", secs:5, name:`Get set: ${mv.move}`, cue:"Side 1 coming up", sec:secLbl});
+            add({k:"work", secs:mv.ps, name:mv.move, cue:mv.detail, target:mv.target, side:"Side 1 of 2", sec:secLbl, st:st.k});
+            add({k:"rest", secs:5, name:"Switch sides", sw:1, sec:secLbl});
+            add({k:"work", secs:mv.ps, name:mv.move, cue:mv.detail, target:mv.target, side:"Side 2 of 2", sec:secLbl, st:st.k});
+          }
+          add({k:"set", timed:(mv.uni&&mv.ps)?1:0, name:mv.move, cue:mv.detail, target:mv.target, sec:`Pair ${pi+1} · set ${s} of ${N}`, st:st.k,
             log:{key:`${st.k}|s${s}`, st:st.k, move:mv.move, n:s, hold:mv.hold?1:0, side:mv.side?1:0, load:mv.load?1:0, def:firstNum(mv.target)}});
         });
         add({k:"rest", secs:60, name: s<N ? "Rest" : (pi===0 ? "Pair 2 next" : "Finisher next"), sec:`Pair ${pi+1} · set ${s} of ${N} done`});
@@ -904,7 +921,10 @@ function runnerTick(){
   if (!run || run.summary) return;
   const st = run.steps[run.idx]; if (!st) return;
   updatePartClock();
-  if (st.k==="set" || st.k==="reps"){ const el = $("#rcount"); if (el) el.textContent = clock((Date.now()-run.stepStart)/1000); return; }
+  if (st.k==="set" || st.k==="reps"){
+    const el = $("#rcount"); const el2 = (Date.now()-run.stepStart)/1000; if (el) el.textContent = clock(el2);
+    if (st.switchAt && el2 >= st.switchAt && run.switched !== run.idx){ run.switched = run.idx; beep(988,.12); setTimeout(()=>beep(988,.12),180); setTimeout(()=>beep(988,.12),360); buzz([80,60,80,60,80]); const sc = $("#rswitch"); if (sc) sc.hidden = false; saveRun(); }
+    return; }
   if (!run.paused && run.endAt){
     run.remain = (run.endAt - Date.now())/1000;
     const s = Math.ceil(run.remain);
@@ -912,7 +932,8 @@ function runnerTick(){
     if (run.remain <= 0){
       lastBeepSec = null;
       const nx = run.steps[run.idx+1];
-      beep(nx && nx.k==="work" ? 1175 : 880, .3); buzz(nx && nx.k==="work" ? [120,60,120] : 200);
+      if (nx && nx.sw){ beep(988,.12); setTimeout(()=>beep(988,.12),180); setTimeout(()=>beep(988,.12),360); buzz([80,60,80,60,80]); }
+      else { beep(nx && nx.k==="work" ? 1175 : 880, .3); buzz(nx && nx.k==="work" ? [120,60,120] : 200); }
       enterStep(run.idx+1, true); return;
     }
   }
@@ -939,17 +960,18 @@ function updateClock(){
 }
 function nextLabel(i){
   const n = run.steps.slice(i+1).find(s => s.k!=="rest");
-  return n ? n.name : "Finish and log";
+  return n ? (n.side ? `${n.name}, ${n.side.toLowerCase()}` : (n.timed ? `Log ${n.name}` : n.name)) : "Finish and log";
 }
 function stepperHtml(id, val, unit, step){ return `<div class="stepper"><button type="button" data-step="${id}" data-d="-${step}" aria-label="Decrease">−</button><output id="out-${id}" class="num">${esc(val)}${unit?`<small>${esc(unit)}</small>`:""}</output><button type="button" data-step="${id}" data-d="${step}" aria-label="Increase">+</button></div>`; }
 function drawRunner(){
   const st = run.steps[run.idx];
   const total = run.steps.length;
-  const cls = st.k==="work" ? (st.easy?"rest":"work") : st.k==="rest" ? "rest" : "set";
+  const cls = st.sw ? "switch" : st.k==="work" ? (st.easy?"rest":"work") : st.k==="rest" ? "rest" : "set";
   const C = 2*Math.PI*46;
   let body = "";
   if (st.k==="work" || st.k==="rest"){
     body += `<div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bgc" cx="50" cy="50" r="46" stroke-width="7" fill="none"/><circle id="rring" class="fgc" cx="50" cy="50" r="46" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="0"/></svg><div class="t" id="rclock" role="timer">${mmss(st.secs)}</div></div>`;
+    if (st.side) body += `<div class="sidechip">${esc(st.side)}</div>`;
     body += `<div class="rname">${esc(st.name)}</div>`;
     if (st.target) body += `<div class="rtarget">${esc(st.target)}</div>`;
     if (st.cue) body += `<div class="rcue">${esc(st.cue)}</div>`;
@@ -960,14 +982,16 @@ function drawRunner(){
   } else if (st.k==="set"){
     const v = run.log[st.log.key];
     const last = lastFor(st.log.st, st.log.move);
-    body += `<div class="countup"><span class="label">Set time</span><div id="rcount" class="num" role="timer">0:00</div></div>`;
-    body += `<div class="rname">${esc(st.name)}</div><div class="rtarget">${esc(st.target)}</div><div class="rcue">${esc(st.cue)}</div>`;
+    if (st.timed) body += `<span class="label">Both sides done · log the set</span>`;
+    else body += `<div class="countup"><span class="label">Set time</span><div id="rcount" class="num" role="timer">0:00</div></div>`;
+    body += `<div class="rname">${esc(st.name)}</div><div class="rtarget">${esc(st.target)}</div>${st.timed?"":`<div class="rcue">${esc(st.cue)}</div>`}`;
     body += `<div class="logbox"><span class="label">${st.log.hold?"Seconds held":"Reps"}${st.log.side&&!st.log.hold?" per side":""}</span>${stepperHtml("reps", v.reps, st.log.hold?"s":"", st.log.hold?5:1)}
       ${st.log.load?`<span class="label">Backpack load</span>${stepperHtml("load", v.load, "kg", 2.5)}`:""}
-      ${st.log.hold?`<button type="button" class="btn sm ghost" data-act="usetime">Use set time as seconds held</button>`:""}
+      ${st.log.hold&&!st.timed?`<button type="button" class="btn sm ghost" data-act="usetime">Use set time as seconds held</button>`:""}
       ${last?`<span class="small muted">Last time: ${esc(summarize(last.entries))}</span>`:""}</div>`;
   } else {
     body += `<div class="countup"><span class="label">Time</span><div id="rcount" class="num" role="timer">0:00</div></div>`;
+    if (st.switchAt) body += `<div class="sidechip" id="rswitch" style="background:var(--warn)" ${run.switched===run.idx?"":"hidden"}>Switch direction</div><div class="small muted">${run.switched===run.idx?"":`Switch direction prompt at ${clock(st.switchAt)}`}</div>`;
     body += `<div class="rname">${esc(st.name)}</div><div class="rcue">${esc(st.cue||"")}</div><div class="rtarget">${esc(st.target||"")}</div>`;
   }
   body += `<div class="rnext">Next: <b>${esc(nextLabel(run.idx))}</b></div>`;
