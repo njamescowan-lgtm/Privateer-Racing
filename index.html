@@ -238,6 +238,7 @@ details.ref p{margin:8px 0 0;font-size:14px;color:var(--muted)}
 .pill.done{background:var(--good);border-color:var(--good);color:#fff}
 .pill.act{background:var(--rest);border-color:var(--rest);color:#fff}
 .pill.miss{border-style:dashed}
+.pill.race{background:var(--accent);border-color:var(--accent);color:#111;font-weight:700}
 .dayitem{display:flex;align-items:center;gap:10px;padding-block:10px;border-top:1px solid var(--line)}
 .dayitem:first-child{border-top:0}
 .dayitem .tag{font-family:var(--display);font-weight:800;font-size:18px;width:46px;text-align:center;border-radius:8px;background:var(--surface2);padding:6px 0;flex:none}
@@ -432,7 +433,10 @@ const SKILLS = {
     [SK("Race-run sims","2 or 3 timed full runs at race pace. Compare times and film them","2 to 3 runs"),
      SK("Practice-day routine","Track walk, sighting laps at 70%, then 2 faster runs. One change per run","Full routine")]]}
 };
-function skillsFor(ctx){ if (ctx.phase==="M") return null; const ph = SKILLS[ctx.phase]; return {where:ph.where, drills:ph.blocks[Math.floor((ctx.week-1)/2)]}; }
+function skillsFor(ctx){
+  if (ctx.phase==="M"){ if (!["spring","summer","build"].includes(ctx.block)) return null; const cw = (ctx.wk||0) - (Store.settings.offset||0); return {where:SEASON_SKILLS.where, drills:SEASON_SKILLS.blocks[Math.floor(cw/2)%3], starts:1, season:1}; }
+  const ph = SKILLS[ctx.phase]; return {where:ph.where, drills:ph.blocks[Math.floor((ctx.week-1)/2)], starts: ctx.phase===3 ? 1 : 0};
+}
 const SKILLS_DEF = {name:"Skills session", blurb:"On the bike, 30 to 45 min, on a non-strength day (Sat or Sun). Ride it fresh."};
 const INTERVALS = {name:"Bike intervals", blurb:"Optional conditioning, 1 to 2 a week from January, on a trainer or bike. Not part of the 20-minute sessions."};
 
@@ -467,7 +471,7 @@ function toast(msg){ const t = document.createElement("div"); t.className="toast
 /* ============ Plan position ============ */
 function calWeek(today){ return Math.max(0, Math.floor(dayIdx(today)/7)); }
 function planAt(wk){ // wk = 0-based program week index
-  if (wk >= 18) return {wk, phase:"M", week:null, deload:false};
+  if (wk >= 18) return Object.assign({wk, phase:"M", week:null, deload:false}, seasonWeek(wk));
   const phase = Math.floor(wk/6)+1, week = wk%6+1;
   return {wk, phase, week, deload: week===6};
 }
@@ -481,12 +485,16 @@ function current(){
   return p;
 }
 function moveFor(st, ctx){
-  const pi = ctx.phase==="M" ? 1 : ctx.phase-1;
+  const pi = ctx.phase==="M" ? (ctx.heavy ? 2 : 1) : ctx.phase-1;
   let mv = st.p[pi];
-  if (ctx.deload && mv.jump) mv = Object.assign({}, st.p[0].jump ? st.p[0] : m("Snap-down","Deload week: no jumps. Stand tall on your toes, arms overhead. Snap arms down and drop fast, landing hip-width on the balls of your feet, heels following. Hips back, chest forward, knees over toes, arms forward as if on the bars. Freeze 2s. Quiet, no knees caving, no rocking","6–8",{demo:"https://theprehabguys.com/vimeo-video/snap-down/"}), {deloadSwap:1});
+  if ((ctx.deload || ctx.noJump) && mv.jump) mv = Object.assign({}, st.p[0].jump ? st.p[0] : m("Snap-down","Deload week: no jumps. Stand tall on your toes, arms overhead. Snap arms down and drop fast, landing hip-width on the balls of your feet, heels following. Hips back, chest forward, knees over toes, arms forward as if on the bars. Freeze 2s. Quiet, no knees caving, no rocking","6–8",{demo:"https://theprehabguys.com/vimeo-video/snap-down/"}), {deloadSwap:1});
   return mv;
 }
-function workoutDef(L, ctx){ return ctx.phase==="M" ? MAINT[L] : W[L]; }
+function workoutDef(L, ctx){
+  if (ctx.phase!=="M") return W[L];
+  const d = MAINT[L]; if (!d) return W[L] || MAINT.B;
+  return Object.assign({}, d, {blurb: `${ctx.heavy ? "Phase 3 moves" : "Phase 2 moves"}, ${ctx.msets||2} sets${ctx.noJump ? ", no jumps" : ""}.`});
+}
 function finFor(L, ctx){
   if (ctx.phase==="M") return MAINT[L].fin;
   const pi = ctx.phase-1;
@@ -494,7 +502,7 @@ function finFor(L, ctx){
   if (ctx.deload && ctx.phase===3) return W[L].fin[1];
   return W[L].fin[pi];
 }
-function setsFor(ctx){ return ctx.phase==="M" ? 2 : PAIRS.sets[ctx.week-1]; }
+function setsFor(ctx){ return ctx.phase==="M" ? (ctx.msets||2) : PAIRS.sets[ctx.week-1]; }
 function formatLine(ctx){
   if (ctx.phase===1){ const i=ctx.week-1; return `${P1.rounds[i]} rounds · ${P1.work[i]}s work / ${P1.rest[i]}s rest`; }
   return `2 strength pairs · ${ctx.sets || setsFor(ctx)} sets each · rest ~60s`;
@@ -512,10 +520,10 @@ const IDB = { db:null,
 
 /* ============ Store: account db with local fallback ============ */
 const IS_APP = !!window.DH_APP;
-const COLLS = ["sessions","benchmarks","bikes","crashes","checkins","assessments"];
+const COLLS = ["sessions","benchmarks","bikes","crashes","checkins","assessments","races"];
 const isStrength = s => ["A","B","C","AC"].includes(s.w);
 const Store = {
-  mode:"pending", sessions:[], benchmarks:[], bikes:[], crashes:[], checkins:[], assessments:[], settings:{offset:0}, db:null, ready:false,
+  mode:"pending", sessions:[], benchmarks:[], bikes:[], crashes:[], checkins:[], assessments:[], races:[], settings:{offset:0}, db:null, ready:false,
   async init(){
     let use = null;
     for (let i=0; i<30 && !use && !IS_APP; i++){ if (window.claude && typeof window.claude.use==="function") use = window.claude.use.bind(window.claude); else await new Promise(r=>setTimeout(r,100)); }
@@ -550,7 +558,7 @@ const Store = {
   },
   async put(coll, obj){
     const id = obj.id || (Date.now().toString(36) + Math.random().toString(36).slice(2,6));
-    const data = JSON.parse(JSON.stringify(Object.assign({}, obj, {id})));
+    const data = JSON.parse(JSON.stringify(Object.assign({}, obj, {id, updatedAt:Date.now()})));
     if (this.mode==="db"){ await this.db.collection(coll).doc(id).set(data); }
     else { const arr = this[coll]; const i = arr.findIndex(x=>x.id===id); if (i>=0) arr[i]=data; else arr.push(data); await this.saveLocal(); render(); }
     return id;
@@ -596,19 +604,19 @@ tab = lsGet("dh-tab", "today");
 function render(){
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab===tab)));
   const c = current();
-  $("#hdrSub").textContent = c.phase==="M" ? "In-season maintenance" : `Phase ${c.phase} · Week ${c.week}`;
+  $("#hdrSub").textContent = c.phase==="M" ? (c.title||"Race season") : `Phase ${c.phase} · Week ${c.week}`;
   if (!Store.ready){ view.innerHTML = `<div class="empty">Loading your training log…</div>`; return; }
   if (tab==="today") renderToday(c); else if (tab==="cal") renderCal(c); else if (tab==="log") renderLog(); else if (tab==="garage") renderGarage(); else renderProgress(c);
 }
 
-function phaseChip(ph){ return `<span class="chip ph${ph}">${ph==="M" ? "Maintenance" : `Phase ${ph}`}</span>`; }
+function phaseChip(ph){ return `<span class="chip ph${ph}">${ph==="M" ? "Race season" : `Phase ${ph}`}</span>`; }
 
 function renderToday(c){
   const wkSessions = Store.sessions.filter(s => s.wk===c.wk);
   const doneL = new Set(wkSessions.filter(isStrength).map(s=>s.w));
-  const letters = c.phase==="M" ? ["AC","B"] : ["A","B","C"];
+  const letters = lettersOf(c);
   const nextL = letters.find(L => !doneL.has(L));
-  const ctx = {phase:c.phase, week:c.week, deload:c.deload};
+  const ctx = ctxOf(c);
   const weekEnd = addDays(c.weekStart, 6);
   let h = "";
 
@@ -616,9 +624,9 @@ function renderToday(c){
   const seasonBars = Array.from({length:18}, (_,i) => `<i class="p${Math.floor(i/6)+1} ${i<c.wk?"past":""} ${i===c.wk?"now":""}"></i>`).join("");
   h += `<section class="phasehead">
     <div class="row between wrap">${phaseChip(c.phase)}<span class="small muted num">${c.before ? "Starts Tue Dec 1" : `${fmtD(c.weekStart)} – ${fmtD(weekEnd)}`}</span></div>
-    <h2>${c.phase==="M" ? "Race season" : `${esc(PHASES[c.phase])}, week ${c.week}`}</h2>
+    <h2>${c.phase==="M" ? esc(c.title) : `${esc(PHASES[c.phase])}, week ${c.week}`}</h2>
     ${c.phase!=="M" ? `<div class="season" aria-label="Season progress: week ${c.wk+1} of 18">${seasonBars}</div>
-    <div class="small muted">${c.phase===1 ? formatLine(ctx) : formatLine(ctx)}${(c.phase===1?P1:PAIRS).notes[c.week-1] ? ` · ${esc((c.phase===1?P1:PAIRS).notes[c.week-1])}` : ""}</div>` : `<div class="small muted">Two 15-minute sessions a week. No strength work in the 48 hours before a race; in race week, one short session early with no jumps.</div>`}
+    <div class="small muted">${c.phase===1 ? formatLine(ctx) : formatLine(ctx)}${(c.phase===1?P1:PAIRS).notes[c.week-1] ? ` · ${esc((c.phase===1?P1:PAIRS).notes[c.week-1])}` : ""}</div>` : `<div class="small muted">${esc(c.note||"")}</div>`}
   </section>`;
 
   // banners
@@ -626,6 +634,9 @@ function renderToday(c){
   if (offset<0) h += `<div class="banner warn"><div>You're repeating weeks: <strong>${-offset} week${offset<-1?"s":""} behind</strong> the calendar. <button class="linkbtn" data-act="resetoffset">Back on schedule</button></div></div>`;
   if (IS_APP && hasAnyData()){ const ba = backupAge(); if (ba==null || ba>=7) h += `<div class="banner warn"><div>${ba==null ? "<strong>You haven't saved a backup yet.</strong> Your log lives only on this phone." : `<strong>Last backup was ${ba} days ago.</strong>`} <button class="linkbtn" data-act="backup">Back up now</button></div></div>`; }
   if (!IS_APP) h += `<div class="banner"><div><strong>This web version is a demo.</strong> Your real log is the installed app on your phone. The two don't sync, so log everything there.</div></div>`;
+  const rsoon = raceSoon(c.today);
+  if (rsoon) h += `<div class="banner warn"><div><strong>${esc(rsoon.name)} ${daysTo(rsoon.date)<=0?"is on":`in ${daysTo(rsoon.date)} day${daysTo(rsoon.date)>1?"s":""}`}.</strong> No strength work now: easy spins, mobility, and the pre-race routine on race day. <button class="linkbtn" data-act="tools">Tools</button></div></div>`;
+  if (dayIdx(c.today) >= 90){ const lastTest = Store.sessions.filter(s=>s.w==="X"&&s.act==="test").map(s=>s.date).sort().pop(); if (!lastTest || daysTo(lastTest) < -28) h += `<div class="banner info"><div><strong>Monthly timed test run.</strong> Time yourself on the same 1 to 3 minute section and film it. <button class="linkbtn" data-act="quicklog" data-w="test">Log a test run</button></div></div>`; }
   if (c.before) h += `<div class="banner info"><div>The program starts <strong>Tuesday, December 1</strong>. You can preview or try any workout now.</div></div>`;
   if (c.phase!=="M" && (c.deload || c.wk===0)){
     const tested = Store.benchmarks.some(b => b.wk===c.wk);
@@ -634,6 +645,7 @@ function renderToday(c){
   const di = dayIdx(c.today);
   if (di >= 21 && di <= 34) h += `<div class="banner"><div><strong>Holiday weeks</strong> (Dec 22 – Jan 4) are flexible. Two sessions a week is fine.</div></div>`;
 
+  h += seasonCard(c);
   // weekly check-in prompt (Sat to Mon)
   const dowT = c.today.getDay();
   if (!c.before && [0,1,6].includes(dowT)){
@@ -665,12 +677,14 @@ function renderToday(c){
   if (sk){
     const skDone = wkSessions.filter(s=>s.w==="S").sort(byDate)[0];
     h += `<section class="card stack ${skDone?"":""}" style="${skDone?"border-color:color-mix(in srgb,var(--good) 45%,var(--line))":""}"><div class="row between"><span class="label">Weekly skills · on the bike</span><span class="small ${skDone?"":"muted"}" style="${skDone?"color:var(--good);font-weight:600":""}">${skDone?"✓ "+esc(fmtDow(parseYmd(skDone.date))):"Sat or Sun"}</span></div>
-      <ol class="movelist">${sk.drills.map((d,i)=>`<li><span>${i+1}</span><span><b>${esc(d.name)}</b> · ${esc(d.target)}</span></li>`).join("")}</ol>
+      <ol class="movelist">${sk.drills.map((d,i)=>`<li><span>${i+1}</span><span><b>${esc(d.name)}</b> · ${esc(d.target)}</span></li>`).join("")}${sk.starts?`<li><span>S</span><span><b>${esc(RACE_STARTS.name)}</b> · ${esc(RACE_STARTS.target)}</span></li>`:""}</ol>
       <button class="btn ${skDone?"ghost":""} block" data-act="preview" data-w="S">${skDone?"Open skills session":"Start skills session"}</button></section>`;
   }
   // intervals
   const ivCount = wkSessions.filter(s=>s.w==="I").length;
-  if (c.wk >= 6 || c.phase==="M") h += `<section class="card row between wrap"><div style="min-width:0;flex:1"><span class="label">Optional conditioning</span><div style="font-weight:700">Bike intervals · 6 × 45s hard</div><div class="small muted">${ivCount ? `${ivCount} done this week` : "1 to 2 a week, separate from strength"}</div></div><button class="btn sm ghost" data-act="preview" data-w="I">Open</button></section>`;
+  if (c.wk >= 6 || c.phase==="M"){ const ivp = IV_PRESETS[ivSuggest(c)]; h += `<section class="card row between wrap"><div style="min-width:0;flex:1"><span class="label">Conditioning</span><div style="font-weight:700">Bike intervals · ${esc(ivp.name)}</div><div class="small muted">${ivCount ? `${ivCount} done this week` : esc(ivp.sub)}</div></div><button class="btn sm ghost" data-act="preview" data-w="I">Open</button></section>`; }
+  if (c.wk >= 5 || c.phase==="M"){ const easy = wkSessions.find(s => s.w==="X" && ["trail","park","run","hike"].includes(s.act) && (s.dur||0) >= 45*60 && (!s.rpe || s.rpe<=5));
+    h += `<section class="card row between wrap"><div style="min-width:0;flex:1"><span class="label">Easy aerobic ride</span><div style="font-weight:700">${easy?`✓ Done ${esc(fmtDow(parseYmd(easy.date)))}`:"One a week: 45 to 90 min"}</div><div class="small muted">Conversational pace, effort 5 or less. Trainer, road, trail or a hike. Builds the base for long practice days.</div></div>${easy?"":`<button class="btn sm ghost" data-act="quicklog" data-w="trail">Log</button>`}</section>`; }
   else h += `<details class="ref card"><summary>Bike intervals (from January)</summary><p>Race runs hit your anaerobic system, which strength work doesn't build. From January, add 1 to 2 sessions a week of 6 × 45s hard with 2 to 3 minutes easy between. <button class="linkbtn" data-act="preview" data-w="I">Open the interval timer</button></p></details>`;
 
   if (c.phase===1){
@@ -703,7 +717,7 @@ function renderLog(){
     const feel = s.feel ? FEEL.find(f=>f.k===s.feel) : null;
     return `<div class="hitem"><button data-act="toggle" aria-expanded="false">
       <span class="L ${isStrength(s)?"":"I"}">${esc(sessionTag(s))}</span>
-      <span style="min-width:0"><b>${esc(title)}</b><br><span class="small muted">${esc(fmtDow(d))} · ${p.phase==="M"?"Maintenance":`P${p.phase} W${p.week}`}${s.dur?` · ${Math.round(s.dur/60)} min`:""}${s.quick&&s.w!=="X"?" · logged after":""}</span></span>
+      <span style="min-width:0"><b>${esc(title)}</b><br><span class="small muted">${esc(fmtDow(d))} · ${p.phase==="M"?esc(p.title||"Season"):`P${p.phase} W${p.week}`}${s.dur?` · ${Math.round(s.dur/60)} min`:""}${s.quick&&s.w!=="X"?" · logged after":""}</span></span>
       <span class="small muted">${feel?esc(feel.t):s.rpe?`RPE ${esc(s.rpe)}`:""}</span></button>
       <div class="detail" hidden>
         ${Object.keys(bystation).length ? `<div class="kv">${Object.entries(bystation).map(([k,v])=>`<span>${esc(v.move)}</span><span>${esc(summarize(v.es))}</span>`).join("")}</div>` : ""}
@@ -733,7 +747,9 @@ function renderProgress(c){
   let streak = 0; for (let w=c.wk; w>=0; w--){ const n = strength.filter(s=>s.wk===w).length; if (n>=2) streak++; else if (w===c.wk) continue; else break; }
   let h = `<h2 style="font-size:28px">Progress</h2>
   ${recapCard(progWk==null ? c.wk : progWk, c)}
+  ${loadCard(c)}
   ${skillsCard(c)}
+  ${testsCard()}
   <div class="stats"><div class="stat"><b>${strength.length}</b><span>sessions done</span></div><div class="stat"><b>${Math.min(c.wk+1,18)}<span style="font-size:18px;color:var(--muted)">/18</span></b><span>program week</span></div><div class="stat"><b>${streak}</b><span>week streak (2+)</span></div></div>`;
 
   // benchmarks
@@ -794,26 +810,27 @@ const closeBtn = `<button class="iconbtn" data-act="close" aria-label="Close"><s
 let previewSets = null;
 function openPreview(L){
   const c = current();
-  const ctx = {phase:c.phase, week:c.week, deload:c.deload};
+  const ctx = ctxOf(c);
   if (L==="I"){
-    openSheet(`<div class="sheethead"><div><span class="label">Optional conditioning</span><h2 style="font-size:30px">${INTERVALS.name}</h2></div>${closeBtn}</div>
-      <p class="muted" style="margin:0">${INTERVALS.blurb}</p>
-      <div class="card"><div class="station"><span class="n">1</span><div><h4>Easy spin warm-up</h4><span class="tgt">3 min</span></div></div>
-      <div class="station"><span class="n">2</span><div><h4>Hard efforts</h4><p>Race-run effort, seated or standing</p><span class="tgt">6 × 45s hard, 2:30 easy between</span></div></div>
-      <div class="station"><span class="n">3</span><div><h4>Cool-down spin</h4><span class="tgt">3 min</span></div></div></div>
+    const sug = ivSuggest(c); const k = ivSel || sug; const pr = IV_PRESETS[k]; const mins = Math.round(ivSteps(k).reduce((a,x)=>a+(x.secs||0),0)/60);
+    openSheet(`<div class="sheethead"><div><span class="label">Conditioning</span><h2 style="font-size:30px">${INTERVALS.name}</h2></div>${closeBtn}</div>
+      <p class="muted" style="margin:0">On a trainer or the bike, separate from strength. 1 to 2 a week.</p>
+      <div class="card stack" style="gap:6px">${Object.entries(IV_PRESETS).map(([kk,v])=>`<button type="button" class="check" data-act="ivsel" data-k="${kk}" aria-pressed="${kk===k}"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)"><b>${esc(v.name)}</b>${kk===sug?` <span class="small" style="color:var(--accent)">suggested this week</span>`:""}<br><span class="small muted">${esc(v.sub)}</span></span></button>`).join("")}</div>
+      <div class="card"><b>${esc(pr.name)}</b> · about ${mins} min<div class="small muted">${esc(pr.why)} Warm-up and cool-down spins are built in.</div></div>
       <button class="btn primary block" data-act="start" data-w="I">Start interval timer</button>
       <button class="btn ghost block" data-act="quicklog" data-w="I">Log without timer</button>`);
     return;
   }
   if (L==="S"){
     const sk = skillsFor(ctx);
-    if (!sk){ openSheet(`<div class="sheethead"><h2 style="font-size:30px">Skills session</h2>${closeBtn}</div><p class="muted">The skills plan covers Dec 1 to Apr 5. In race season, race weekends and practice days take its place.</p><button class="btn ghost block" data-act="quicklog" data-w="S">Log a skills ride</button>`); return; }
-    openSheet(`<div class="sheethead"><div><span class="label">Phase ${c.phase} · Week ${c.week} · on the bike</span><h2 style="font-size:30px">${SKILLS_DEF.name}</h2></div>${closeBtn}</div>
+    if (!sk){ openSheet(`<div class="sheethead"><h2 style="font-size:30px">Skills session</h2>${closeBtn}</div><p class="muted">No skills session this week. Race weekends, practice days and recovery weeks take its place.</p><button class="btn ghost block" data-act="quicklog" data-w="S">Log a skills ride</button>`); return; }
+    openSheet(`<div class="sheethead"><div><span class="label">${esc(planLabel(c))} · on the bike</span><h2 style="font-size:30px">${SKILLS_DEF.name}</h2></div>${closeBtn}</div>
       <p class="muted" style="margin:0">${esc(SKILLS_DEF.blurb)} ${esc(sk.where)}</p>
       <div class="card"><div class="station"><span class="n">W</span><div><span class="label">Warm-up · 5 to 8 min</span><h4>Easy riding, then 4 attack-position efforts</h4><p>Chin over the stem, hinged at the hips, elbows out, heels down</p></div></div>
       ${sk.drills.map((d,i)=>`<div class="station"><span class="n">${i+1}</span><div><span class="label">Drill ${i+1} · ~12 min</span><h4>${esc(d.name)}</h4><p>${esc(d.detail)}</p><span class="tgt">${esc(d.target)}</span></div></div>`).join("")}
+      ${sk.starts?`<div class="station"><span class="n">S</span><div><span class="label">Race starts · ~5 min</span><h4>${esc(RACE_STARTS.name)}</h4><p>${esc(RACE_STARTS.detail)}</p><span class="tgt">${esc(RACE_STARTS.target)}</span></div></div>`:""}
       <div class="station"><span class="n">A</span><div><span class="label">Apply it · 5 to 10 min</span><h4>Ride it for real</h4><p>A loop, pump track or trail section using this week's skill. Film 2 or 3 reps and watch them before you leave.</p></div></div></div>
-      <div class="small muted">These drills run for weeks ${Math.floor((c.week-1)/2)*2+1} and ${Math.floor((c.week-1)/2)*2+2} of the phase. Quality beats volume.</div>
+      <div class="small muted">${sk.season ? "Drills rotate every 2 weeks. Mix up the order and terrain once a drill feels easy." : `These drills run for weeks ${Math.floor((c.week-1)/2)*2+1} and ${Math.floor((c.week-1)/2)*2+2} of the phase. Quality beats volume.`}</div>
       <button class="btn primary block" data-act="start" data-w="S">Start skills session</button>
       <button class="btn ghost block" data-act="quicklog" data-w="S">Log without timer</button>`);
     return;
@@ -826,7 +843,7 @@ function openPreview(L){
   ctx.sets = previewSets.n;
   const neckAfter = (L==="C" && c.phase!==3) || c.phase==="M";
   const neckWarm = L==="A" && c.phase===3;
-  let h = `<div class="sheethead"><div><span class="label">${c.phase==="M"?"Maintenance":`Phase ${c.phase} · Week ${c.week}`}</span><h2 style="font-size:30px">Workout ${L==="AC"?"A+C":L}: ${esc(def.name)}</h2></div>${closeBtn}</div>
+  let h = `<div class="sheethead"><div><span class="label">${esc(planLabel(c))}</span><h2 style="font-size:30px">Workout ${L==="AC"?"A+C":L}: ${esc(def.name)}</h2></div>${closeBtn}</div>
   <div class="small muted">${esc(def.blurb)}</div>
   <div class="card stack"><div class="row between wrap"><div><span class="label">Main block</span><div style="font-weight:700">${esc(formatLine(ctx))}</div></div>
   ${pairs && c.week===5 ? `<div class="seg" role="group" aria-label="Sets per pair">${[3,4].map(n=>`<button data-act="sets" data-n="${n}" aria-pressed="${previewSets.n===n}">${n}</button>`).join("")}</div>` : ""}</div>
@@ -852,16 +869,17 @@ function openQuickLog(L, date, editId){ openActivity({w:L, date, editId}); }
 const ACT_TYPES = [
   {k:"park", name:"Park or shuttle day", tag:"Park", ride:1},
   {k:"trail", name:"Trail ride", tag:"Ride", ride:1},
+  {k:"test", name:"Timed test run", tag:"Test", ride:1},
   {k:"run", name:"Run", tag:"Run"},
   {k:"hike", name:"Hike", tag:"Hike"},
   {k:"gym", name:"Gym session", tag:"Gym"},
   {k:"other", name:"Other training", tag:"Other"}];
 const RIDE_TYPES = ACT_TYPES.filter(a=>a.ride).map(a=>a.k);
 const CONDS = ["Dry","Mixed","Wet","Snow or ice"];
-function actType(k){ return ACT_TYPES.find(a=>a.k===k) || ACT_TYPES[5]; }
+function actType(k){ return ACT_TYPES.find(a=>a.k===k) || ACT_TYPES.find(a=>a.k==="other"); }
 function sessionTitle(s){
   if (s.w==="X") return actType(s.act).name + (s.place ? ` · ${s.place}` : "");
-  if (s.w==="I") return INTERVALS.name;
+  if (s.w==="I") return INTERVALS.name + (s.preset && IV_PRESETS[s.preset] ? ` · ${IV_PRESETS[s.preset].name}` : "");
   if (s.w==="S") return SKILLS_DEF.name;
   if (s.w==="AC") return MAINT.AC.name;
   return (W[s.w]||MAINT.B).name;
@@ -872,6 +890,8 @@ function actDetails(s){
   if (s.w==="X" || s.w==="S"){
     if (s.bike){ const b = Store.bikes.find(x=>x.id===s.bike); if (b) rows.push(["Bike", b.name]); }
     if (s.laps) rows.push(["Laps", s.laps]);
+    if (s.time) rows.push(["Time", fmtTime(s.time)]);
+    if (s.video) rows.push(["Video", s.video]);
     if (s.cond) rows.push(["Conditions", s.cond]);
     if (s.rpe) rows.push(["Effort", `${s.rpe} / 10`]);
   }
@@ -895,7 +915,9 @@ function openActivity(o){
       <div id="ac-ride" class="stack">
         ${bikes.length ? `<div class="field"><label for="ac-bike">Bike</label><select id="ac-bike"><option value="">None</option>${bikes.map(b=>`<option value="${esc(b.id)}" ${(ex?ex.bike:bikes[0].id)===b.id?"selected":""}>${esc(b.name)}</option>`).join("")}</select></div>` : `<div class="small muted">Add your bike in the Garage tab and ride time will count toward its service reminders.</div>`}
         <div class="grid2"><div class="field"><label for="ac-place">Trail or park</label><input id="ac-place" type="text" maxlength="60" value="${esc(ex?ex.place||"":"")}" placeholder="e.g. Fromme"></div>
-          <div class="field" id="ac-lapsf"><label for="ac-laps">Laps</label><input id="ac-laps" type="number" inputmode="numeric" min="0" value="${esc(ex?ex.laps||"":"")}"></div></div>
+          <div class="field" id="ac-lapsf"><label for="ac-laps">Laps</label><input id="ac-laps" type="number" inputmode="numeric" min="0" value="${esc(ex?ex.laps||"":"")}"></div>
+          <div class="field" id="ac-timef"><label for="ac-time">Time (m:ss)</label><input id="ac-time" type="text" inputmode="decimal" maxlength="9" placeholder="1:42.5" value="${esc(ex&&ex.time?fmtTime(ex.time):"")}"></div></div>
+        <div class="field" id="ac-videof"><label for="ac-video">Video link (optional)</label><input id="ac-video" type="url" maxlength="300" placeholder="Paste a Google Photos or YouTube link" value="${esc(ex?ex.video||"":"")}"></div>
         <div class="field"><label>Conditions</label><div class="daychips" id="ac-cond">${CONDS.map(x=>`<button type="button" data-cond="${x}" aria-pressed="${st.cond===x}">${x}</button>`).join("")}</div></div>
       </div>
       <div class="field"><label>Effort, 1 (easy) to 10 (all out)</label><div class="rpe" id="ac-rpe">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" data-rpe="${n}" aria-pressed="${st.rpe===n}">${n}</button>`).join("")}</div></div>
@@ -903,7 +925,7 @@ function openActivity(o){
       <button class="btn primary block" type="submit">${ex?"Save changes":"Save to log"}</button>
     </form>`);
   const typeSel = $("#ac-type");
-  const sync = () => { const v = typeSel.value; const ride = RIDE_TYPES.includes(v) || v==="S"; $("#ac-ride").hidden = !ride; $("#ac-lapsf").hidden = v!=="park"; };
+  const sync = () => { const v = typeSel.value; const ride = RIDE_TYPES.includes(v) || v==="S"; $("#ac-ride").hidden = !ride; $("#ac-lapsf").hidden = v!=="park"; $("#ac-timef").hidden = v!=="test"; $("#ac-videof").hidden = v!=="test"; const pl = $("#ac-place"); if (pl) pl.placeholder = v==="test" ? "Section name, e.g. Fromme: Ladies Only top" : "e.g. Fromme"; };
   typeSel.addEventListener("change", sync); sync();
   overlay.querySelectorAll("[data-rpe]").forEach(b => b.addEventListener("click", () => { st.rpe = Number(b.dataset.rpe); overlay.querySelectorAll("[data-rpe]").forEach(x=>x.setAttribute("aria-pressed", String(x===b))); }));
   overlay.querySelectorAll("[data-cond]").forEach(b => b.addEventListener("click", () => { st.cond = st.cond===b.dataset.cond ? null : b.dataset.cond; overlay.querySelectorAll("[data-cond]").forEach(x=>x.setAttribute("aria-pressed", String(x.dataset.cond===st.cond))); }));
@@ -916,7 +938,7 @@ function openActivity(o){
     const mins = Number($("#ac-dur").value)||0;
     const doc = Object.assign({}, ex||{}, {w: isAct ? "X" : v, act: isAct ? v : null, date, wk, quick:true, entries: ex ? ex.entries||[] : [], dur: mins*60,
       rpe: st.rpe, notes: $("#ac-notes").value.trim(), savedAt: ex ? ex.savedAt : Date.now()});
-    if (ride){ const bs = $("#ac-bike"); doc.bike = bs ? bs.value||null : null; doc.place = $("#ac-place").value.trim()||null; doc.laps = v==="park" ? (Number($("#ac-laps").value)||null) : null; doc.cond = st.cond; }
+    if (ride){ const bs = $("#ac-bike"); doc.bike = bs ? bs.value||null : null; doc.place = $("#ac-place").value.trim()||null; doc.laps = v==="park" ? (Number($("#ac-laps").value)||null) : null; doc.cond = st.cond; doc.time = v==="test" ? parseTime($("#ac-time").value) : null; doc.video = v==="test" ? ($("#ac-video").value.trim()||null) : null; }
     else { doc.bike = null; doc.place = null; doc.laps = null; doc.cond = null; }
     try { await Store.put("sessions", doc); closeOverlay(); toast(ex ? "Changes saved" : "Saved to your log"); }
     catch(err){ toast("Couldn't save. Check your connection and try again."); }
@@ -930,13 +952,14 @@ function planWkFor(d){ return Math.max(0, Math.floor(dayIdx(d)/7) + (Store.setti
 function basePlanned(d){
   if (dayIdx(d) < 0) return [];
   const td = trainDays(); const wk = planWkFor(d); const p = planAt(wk);
-  const ctx = {phase:p.phase, week:p.week, deload:p.deload};
+  const ctx = ctxOf(p);
   const items = [];
   const calWkStart = addDays(START, Math.floor(dayIdx(d)/7)*7);
   const strDates = []; for (let i=0;i<7;i++){ const x = addDays(calWkStart, i); if (td.str.includes(x.getDay())) strDates.push(ymd(x)); }
-  const letters = p.phase==="M" ? ["AC","B"] : ["A","B","C"];
+  const letters = lettersOf(p);
   const idx = strDates.indexOf(ymd(d));
-  if (idx>=0 && idx<letters.length) items.push({L:letters[idx], wk});
+  const nearRace = racesSorted().some(r => { const n = Math.round((parseYmd(r.date) - d)/86400000); return (n>=0 && n<=2) || (ymd(d)>=r.date && ymd(d)<=raceDay(r)); });
+  if (idx>=0 && idx<letters.length && !nearRace) items.push({L:letters[idx], wk});
   if (d.getDay()===td.skills && skillsFor(ctx)) items.push({L:"S", wk});
   if ((td.iv||[]).includes(d.getDay()) && (wk>=6)) items.push({L:"I", wk, opt:1});
   return items;
@@ -967,7 +990,8 @@ function renderCal(c){
     const progDone = Store.sessions.filter(s=>s.date===k && s.w!=="X");
     const chips = pl.map(it => `<span class="pill ${isDone(it)?"done":(k<tk?"miss":"")}">${it.L==="AC"?"A+C":it.L==="S"?"Sk":it.L==="I"?"Int":it.L}</span>`).join("")
       + progDone.filter(s=>!pl.some(it=>it.L===s.w)).map(s=>`<span class="pill done">${esc(sessionTag(s)==="Skills"?"Sk":sessionTag(s))}</span>`).join("")
-      + acts.map(s=>`<span class="pill act">${esc(actType(s.act).tag)}</span>`).join("");
+      + acts.map(s=>`<span class="pill act">${esc(actType(s.act).tag)}</span>`).join("")
+      + racesSorted().filter(r => k>=r.date && k<=raceDay(r)).map(r=>`<span class="pill race">Race</span>`).join("");
     h += `<button class="cday ${d.getMonth()!==first.getMonth()?"out":""} ${k===tk?"today":""} ${k===calSel?"sel":""}" data-act="calday" data-date="${k}" aria-label="${esc(fmtDow(d))}"><span class="dn">${d.getDate()}</span><span class="ch">${chips}</span></button>`;
   }
   h += `</div><div class="small muted">Outlined: planned. Green: done. Dashed: missed. Blue: rides and other training.</div>`;
@@ -975,7 +999,8 @@ function renderCal(c){
   const sd = parseYmd(calSel); const pl = plannedFor(sd);
   const daySessions = Store.sessions.filter(s=>s.date===calSel);
   h += `<section class="card stack"><div class="row between"><h3 style="font-size:22px">${esc(fmtDow(sd))}</h3><button class="btn sm ghost" data-act="quicklog" data-date="${calSel}">+ Log</button></div><div>`;
-  if (!pl.length && !daySessions.length) h += `<div class="small muted">Nothing planned. A rest day, or tap + Log for a ride or other training.</div>`;
+  racesSorted().filter(r => calSel>=r.date && calSel<=raceDay(r)).forEach(r => { h += `<div class="dayitem"><span class="tag" style="background:var(--accent);color:#111;border-color:var(--accent)">${r.pri==="B"?"B":"A"}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(r.venue||"")}${r.confirmed?"":" · date not confirmed"}</div></div><button class="btn sm ghost" data-act="raceedit" data-id="${esc(r.id)}">Edit</button></div>`; });
+  if (!pl.length && !daySessions.length && !racesSorted().some(r => calSel>=r.date && calSel<=raceDay(r))) h += `<div class="small muted">Nothing planned. A rest day, or tap + Log for a ride or other training.</div>`;
   pl.forEach(it => {
     const done = isDone(it);
     const nm = it.L==="S" ? SKILLS_DEF.name : it.L==="I" ? INTERVALS.name+" (optional)" : `Workout ${it.L==="AC"?"A+C":it.L}: ${workoutDef(it.L,{phase:planAt(it.wk).phase}).name}`;
@@ -1010,7 +1035,7 @@ function recapData(wk){
   const ss = Store.sessions.filter(s=>s.wk===wk);
   const p = planAt(wk);
   const strength = ss.filter(isStrength);
-  const target = p.phase==="M" ? 2 : 3;
+  const target = lettersOf(p).length;
   const skills = ss.filter(s=>s.w==="S").length;
   const iv = ss.filter(s=>s.w==="I").length;
   const rides = ss.filter(s=>s.w==="X" && RIDE_TYPES.includes(s.act));
@@ -1022,7 +1047,8 @@ function recapData(wk){
   const ck = Store.checkins.find(x=>x.wk===wk);
   const start = addDays(START, (wk-(Store.settings.offset||0))*7);
   const bms = Store.benchmarks.filter(b=>b.wk===wk);
-  return {wk, p, strength:strength.length, target, skills, iv, rides:rides.length, other:other.length, mins, rideMins, hurt, hard, ck, start, bms};
+  const load = ss.reduce((a,s)=>a+sessLoad(s),0);
+  return {wk, p, strength:strength.length, target, skills, iv, rides:rides.length, other:other.length, mins, rideMins, hurt, hard, ck, start, bms, load};
 }
 function adviceFor(r, c){
   // Program weeks run Tue to Mon: the current week is only "over" on its last day (Monday), never before Dec 1.
@@ -1039,9 +1065,10 @@ function recapCard(wk, c){
   const r = recapData(wk); const a = adviceFor(r, c);
   const ckTxt = r.ck ? `Sleep ${r.ck.sleep}/5 · Soreness ${r.ck.sore}/5 · Energy ${r.ck.energy}/5` : "";
   return `<section class="card stack recap"><div class="row between"><button class="iconbtn" data-act="recapwk" data-d="-1" aria-label="Previous week" ${wk<=0?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
-    <div style="text-align:center"><span class="label">Week recap</span><div style="font-weight:700">${r.p.phase==="M"?"Maintenance":`Phase ${r.p.phase}, week ${r.p.week}`} · ${esc(fmtD(r.start))}</div></div>
+    <div style="text-align:center"><span class="label">Week recap</span><div style="font-weight:700">${esc(planLabel(r.p))} · ${esc(fmtD(r.start))}</div></div>
     <button class="iconbtn" data-act="recapwk" data-d="1" aria-label="Next week" ${wk>=c.wk?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></div>
     <div class="grid3"><div><div class="big">${r.strength}<span style="font-size:18px;color:var(--muted)">/${r.target}</span></div><div class="small muted">strength</div></div><div><div class="big">${r.skills+r.rides}</div><div class="small muted">rides and skills</div></div><div><div class="big">${r.mins>=60?`${Math.floor(r.mins/60)}h${pad(r.mins%60)}`:r.mins+"m"}</div><div class="small muted">training time</div></div></div>
+    ${r.load ? `<div class="small muted">Training load ${r.load} (effort × minutes)</div>` : ""}
     ${r.iv||r.other ? `<div class="small muted">${[r.iv?`${r.iv} interval session${r.iv>1?"s":""}`:"", r.other?`${r.other} other workout${r.other>1?"s":""}`:""].filter(Boolean).join(" · ")}</div>`:""}
     ${r.bms.length ? `<div class="small"><b>Benchmarks tested this week.</b> See the trends below.</div>`:""}
     <div class="advice ${a.cls}">${esc(a.t)}${a.repeat && wk===c.wk ? ` <button class="linkbtn" data-act="shift" data-d="-1">Repeat this week</button>`:""}</div>
@@ -1331,7 +1358,7 @@ function exportData(kind){
   if (kind==="sessions"){
     rows = [["Date","Program week","Type","Activity","Minutes","Effort (1-10)","Feel","Trail or park","Laps","Conditions","Bike","Notes"]];
     ss.forEach(s => { const p = planAt(s.wk||0); const b = s.bike ? (Store.bikes.find(x=>x.id===s.bike)||{}).name : "";
-      rows.push([s.date, p.phase==="M"?"Maintenance":`P${p.phase} W${p.week}`, sessionTag(s), sessionTitle(s), s.dur?Math.round(s.dur/60):"", s.rpe||"", s.feel?(FEEL.find(f=>f.k===s.feel)||{}).t:"", s.place||"", s.laps||"", s.cond||"", b||"", s.notes||""]); });
+      rows.push([s.date, p.phase==="M"?(p.title||"Season"):`P${p.phase} W${p.week}`, sessionTag(s), sessionTitle(s), s.dur?Math.round(s.dur/60):"", s.rpe||"", s.feel?(FEEL.find(f=>f.k===s.feel)||{}).t:"", s.place||"", s.laps||"", s.cond||"", b||"", s.notes||""]); });
     name = "sessions";
   } else if (kind==="sets"){
     rows = [["Date","Workout","Station","Move","Set or round","Number","Reps or seconds","Backpack kg"]];
@@ -1381,6 +1408,168 @@ function openTools(){
   openSheet(`<div class="sheethead"><div><span class="label">Tools</span><h2 style="font-size:30px">Breathing and race day</h2></div>${closeBtn}</div>
     <div class="card stack"><span class="label">Breathing</span>${BREATH.map(b=>`<button class="dayitem" data-act="breath" data-k="${b.k}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag" style="font-size:13px">${b.phases.map(p=>p[1]).join("-")}</span><div class="grow"><b>${esc(b.name)}</b><div class="small muted">${esc(b.use)}</div></div></button>`).join("")}</div>
     <div class="card stack"><span class="label">Race day</span><div><b>Pre-race routine</b><div class="small muted">About 25 minutes, guided: easy spin, attack efforts, mobility, visualising your run, two sprints, then box breathing at the gate. Start it 30 to 35 minutes before your start time.</div></div><button class="btn primary block" data-act="routine">Start routine</button></div>`);
+}
+
+/* ============ Season: races drive the plan after Apr 5 ============ */
+const RACE_PRESETS = [
+  {k:"sq", name:"OneUp x SORCA Squamish DH", venue:"Squamish", date:"2027-06-13", days:1, pri:"A", runMin:5, note:"2026 ran on Sun Jun 14. The 2027 date isn't out yet", on:1},
+  {k:"cw", name:"Crankworx Whistler DH", venue:"Whistler", date:"2027-07-22", days:2, pri:"A", runMin:4, note:"Crankworx runs Jul 16 to 25. The DH race date isn't published yet", on:1},
+  {k:"gr", name:"BC Cup Finals, Grouse", venue:"Grouse Mountain", date:"2027-09-11", days:2, pri:"A", runMin:3, note:"Reported, not yet on the organizer's site", on:1},
+  {k:"sp", name:"BC Cup Sun Peaks", venue:"Sun Peaks", date:"2027-07-10", days:2, pri:"B", runMin:3, note:"Optional tune-up before Crankworx"},
+  {k:"rm", name:"BC Cup Red Mountain", venue:"Rossland", date:"2027-08-07", days:2, pri:"B", runMin:3, note:"Optional"}];
+const calWkOf = ds => Math.floor(dayIdx(parseYmd(ds))/7);
+const raceDay = r => ymd(addDays(parseYmd(r.date), (Number(r.days)||1)-1));
+function racesSorted(){ return (Store.races||[]).filter(r=>r.date).slice().sort((a,b)=>a.date.localeCompare(b.date)); }
+function nextRace(from){ const k = ymd(from || new Date()); return racesSorted().find(r => raceDay(r) >= k) || null; }
+function daysTo(ds){ return Math.round((parseYmd(ds) - new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()))/86400000); }
+function seasonWeek(wk){
+  const cw = wk - (Store.settings.offset||0);
+  const rs = racesSorted();
+  const rw = r => calWkOf(raceDay(r));
+  if (!rs.length) return {block:"maint", title:"In-season maintenance", letters:["AC","B"], sets:2, note:"Two short sessions a week. Add your races and the plan builds toward them."};
+  const inWk = rs.filter(r => rw(r)===cw);
+  if (inWk.length){ const r = inWk[0]; return {block:"race", race:r, title:`Race week: ${r.name}`, letters:["AC"], sets:2, noJump:1, note:"One short session early in the week, no jumps, and nothing in the 48 hours before the race. Rehearse your race-day routine once on a ride."}; }
+  const next = rs.find(r => rw(r) > cw), nextA = rs.find(r => r.pri!=="B" && rw(r) > cw);
+  const past = rs.filter(r => rw(r) < cw);
+  if (nextA && rw(nextA)-cw===1) return {block:"taper", race:nextA, title:`Taper for ${nextA.name}`, letters:["AC","B"], sets:2, noJump:1, note:"Two lighter sessions, no jumps. Keep rides short and sharp. Check your race info and kit list."};
+  const prev = rs.filter(r => rw(r)===cw-1);
+  if (prev.length) return {block:"recover", race:prev[0], title:"Recovery week", letters:["AC"], sets:2, noJump:1, note:`Easy week after ${prev[0].name}: one light session and easy rides. Write your debrief while it's fresh.`};
+  if (!past.length) return {block:"spring", race:next, title:"Spring build", letters:["AC","B"], sets:3, heavy:1, note:`Two sessions with the heavier Phase 3 moves, jumps included. Riding builds to 2 or 3 days a week, and a timed test run once a month.${next?` ${rw(next)-cw} weeks to ${next.name}.`:""}`};
+  if (nextA){ const lastWk = Math.max(...past.map(rw)); if (rw(nextA)-cw <= 5 && rw(nextA)-lastWk >= 5) return {block:"build", race:nextA, title:`Build for ${nextA.name}`, letters:["AC","B"], sets:3, heavy:1, note:`One more strength push with the Phase 3 moves, and plenty of steep, rough riding. ${rw(nextA)-cw} weeks to go.`}; }
+  if (next) return {block:"summer", race:next, title:"Race season", letters:["AC","B"], sets:2, note:`Between races: two short sessions to hold strength, plus park days. Next up: ${next.name}.`};
+  return {block:"off", title:"Season done", letters:["AC","B"], sets:2, note:"Racing's done for the year. Two short sessions a week hold your strength until the next off-season."};
+}
+function ctxOf(p){ return {phase:p.phase, week:p.week, deload:p.deload, wk:p.wk, heavy:!!p.heavy, noJump:!!p.noJump, msets:p.sets||2, block:p.block}; }
+function lettersOf(p){ return p.phase==="M" ? (p.letters || ["AC","B"]) : ["A","B","C"]; }
+function planLabel(p){ return p.phase==="M" ? (p.title || "Race season") : `Phase ${p.phase}, week ${p.week}`; }
+function raceSoon(d){ const k = ymd(d||new Date()); return racesSorted().find(r => { const n = Math.round((parseYmd(r.date) - parseYmd(k))/86400000); return n>=0 && n<=2 || (k>=r.date && k<=raceDay(r)); }) || null; }
+
+/* season skills: weighted to steep terrain and starts, but mixed so it carries over to shorter, flatter BC Cup tracks */
+const SEASON_SKILLS = {where:"Local DH trails or the bike park. Shuttle or ride the lift so you're fresh for the drills. Mix the terrain: steep, flat turns and jumps.", blocks:[
+  [SK("Steep chutes and slabs","Short steep section. Heels down, hips back but not behind the saddle, eyes past it. Brake before the steep, roll it on light brakes, let go at the bottom. Commit a little more each run","6 to 8 runs"),
+   SK("Pedal out of turns","Flat or open turns: brake early, carry speed through, then 2 or 3 hard pedal strokes on the exit","8 to 10 turns")],
+  [SK("Braking in rough terrain","Brake on the smooth patches before roots and rocks, let off over the rough. Hit roots square","6 to 8 runs"),
+   SK("Mixed-section linking","Pick 3 different sections (steep, flat turns, jumps). Ride them in a different order each run, never the same one twice in a row","6 runs")],
+  [SK("Race-run sims","2 or 3 timed full runs at race pace. Compare times and film them","2 to 3 runs"),
+   SK("Berms vs flat turns","Berms: feet level, bike loaded. Loose flat turns: weight forward, inside foot ready","6 of each")]]};
+const RACE_STARTS = {name:"Race starts", detail:"From a standstill: 2 or 3 clean, hard pedal strokes, then the first three turns at race speed. Commit from the gate. Walk back and rest between", target:"4 to 5 starts · about 5 min"};
+
+/* interval presets */
+const IV_PRESETS = {
+  std:{name:"Hard efforts", sub:"6 × 45s hard, 2:30 easy between", why:"General anaerobic work for repeated hard runs."},
+  starts:{name:"Standing-start sprints", sub:"6 × 8s from a standstill, 2 min easy between", why:"Start power: the first 10 to 15 seconds of a run predict the rest."},
+  bursts:{name:"Pedal bursts", sub:"2 sets of 6 × 15s hard, 45s easy, 3 min between sets", why:"Pedalling punch out of corners, where the flatter middle of a track is won."},
+  sim3:{name:"Race sim, 3 min", sub:"3 × 3 min at race effort, 5 min easy between", why:"About BC Cup length: hold position, pump, and pedal in bursts all the way down."},
+  sim5:{name:"Race sim, 5 min", sub:"2 × 5 min at race effort, 6 min easy between", why:"Squamish length. Builds the fatigue resistance a 5-minute run needs."}};
+function ivSteps(k){
+  const S = []; const w = (secs, name, cue, sec, easy) => S.push({k:"work", secs, name, cue, sec, easy:easy?1:0, part:"Intervals"}); const r = (secs, name, sec) => S.push({k:"rest", secs, name, sec, part:"Intervals"});
+  r(10, "Get on the bike", "Get ready");
+  const long = k==="sim3"||k==="sim5";
+  w(long?300:180, "Easy spin", "Warm up, easy gear", "Warm-up", 1);
+  if (long||k==="starts"){ for (let i=1;i<=2;i++){ w(10, "Opener", "Quick spin-up, not all out", `Warm-up · opener ${i} of 2`); r(50, "Easy spin", "Warm-up"); } }
+  if (k==="starts") for (let i=1;i<=6;i++){ w(8, "Standing start", "From a standstill, cranks level, explode. 2 or 3 strokes seated-to-standing, full gas", `Sprint ${i} of 6`); r(i<6?120:180, i<6?"Roll easy, come to a stop":"Cool-down spin", i<6?`Recover · ${i} of 6 done`:"Cool-down"); }
+  else if (k==="bursts") for (let s=1;s<=2;s++) for (let i=1;i<=6;i++){ w(15, "Pedal burst", "From slow speed like a corner exit. Big gear, hard and smooth", `Set ${s} · burst ${i} of 6`); r(i<6?45:(s<2?180:180), i<6?"Easy":"Set done: easy spin", i<6?`Set ${s} · recover`:(s<2?"Between sets":"Cool-down")); }
+  else if (k==="sim3"||k==="sim5"){ const n = k==="sim3"?3:2, len = k==="sim3"?180:300, rec = k==="sim3"?300:360;
+    for (let i=1;i<=n;i++){ w(len, "Race-run effort", "Attack position. Pedal hard for 5 to 10s out of imaginary corners, then hold position and breathe. Don't fade in the last minute", `Run ${i} of ${n}`); r(i<n?rec:180, i<n?"Easy spin":"Cool-down spin", i<n?`Recover · ${i} of ${n} done`:"Cool-down"); } }
+  else for (let i=1;i<=6;i++){ w(45, "Hard", "Race-run effort", `Effort ${i} of 6`); r(i<6?150:180, i<6?"Easy spin":"Cool-down spin", i<6?`Recover · ${i} of 6 done`:"Cool-down"); }
+  return S;
+}
+function ivSuggest(c){
+  if (c.phase===1) return "std";
+  if (c.phase===2) return c.week%2 ? "starts" : "std";
+  if (c.phase===3) return c.week%2 ? "bursts" : "sim3";
+  const cw = c.wk - (Store.settings.offset||0); const r = c.race || nextRace();
+  if (["race","recover"].includes(c.block)) return "starts";
+  if (cw%2) return r && Number(r.runMin)>=4 ? "sim5" : "sim3";
+  return cw%4===0 ? "bursts" : "starts";
+}
+let ivSel = null;
+
+/* training load: session effort (1 to 10) × minutes */
+const FEEL_RPE = {easy:4, right:6, hard:8, pain:7};
+function sessLoad(s){ const mins = (s.dur||0)/60; const e = s.rpe || FEEL_RPE[s.feel] || 5; return Math.round(mins*e); }
+function loadCard(c){
+  const N = 10, end = c.wk, startWk = Math.max(0, end-N+1);
+  const wks = []; for (let w=startWk; w<=end; w++) wks.push({w, load: Store.sessions.filter(s=>s.wk===w).reduce((a,s)=>a+sessLoad(s),0)});
+  const max = Math.max(100, ...wks.map(x=>x.load));
+  const W0 = 320, H0 = 120, bw = W0/wks.length;
+  const bars = wks.map((x,i) => { const h = Math.round((x.load/max)*(H0-22)); const now = x.w===c.wk; const lbl = planLabel(planAt(x.w));
+    return `<g><title>${esc(lbl)}: load ${x.load}</title><rect x="${(i*bw+3).toFixed(1)}" y="${H0-16-h}" width="${(bw-6).toFixed(1)}" height="${Math.max(h,1)}" rx="4" fill="${now?"var(--accent)":"color-mix(in srgb,var(--accent) 45%,var(--surface2))"}"/>${now&&x.load?`<text x="${(i*bw+bw/2).toFixed(1)}" y="${H0-20-h}" text-anchor="middle" font-size="11" fill="var(--ink)">${x.load}</text>`:""}<text x="${(i*bw+bw/2).toFixed(1)}" y="${H0-2}" text-anchor="middle" font-size="10" fill="var(--muted)">${x.w+1}</text></g>`; }).join("");
+  const cur = wks[wks.length-1].load, prev4 = wks.slice(-5,-1).filter(x=>x.load>0); const avg = prev4.length ? prev4.reduce((a,x)=>a+x.load,0)/prev4.length : 0;
+  let msg = "Load is effort (1 to 10) × minutes, summed for the week. Rate every session and it gets more accurate.";
+  if (avg && cur > avg*1.5) msg = `This week is ${Math.round((cur/avg-1)*100)}% above your recent average. Big jumps raise injury risk, so ease the next few days.`;
+  else if (avg && cur && cur < avg*0.6 && c.today.getDay()===1) msg = "A light week compared with your recent average. Fine for a taper or recovery week.";
+  const unrated = Store.sessions.filter(s=>s.wk===c.wk && !s.rpe && s.dur).length;
+  return `<section class="card stack"><h3 style="font-size:22px">Training load</h3><div class="small muted">${esc(msg)}${unrated?` ${unrated} session${unrated>1?"s":""} this week without an effort rating are estimated.`:""}</div>
+    <svg viewBox="0 0 ${W0} ${H0}" role="img" aria-label="Weekly training load, program weeks ${startWk+1} to ${end+1}" style="width:100%;height:auto"><line x1="0" y1="${H0-16}" x2="${W0}" y2="${H0-16}" stroke="var(--line)"/>${bars}</svg>
+    <details class="ref"><summary>Numbers</summary>${wks.slice().reverse().map(x=>`<div class="row between small" style="padding-block:4px;border-top:1px solid var(--line)"><span>Week ${x.w+1} · ${esc(planLabel(planAt(x.w)))}</span><b class="num">${x.load}</b></div>`).join("")}</details></section>`;
+}
+
+/* timed test runs */
+const fmtTime = s => { if (s==null) return ""; const r = Math.round(s*10)/10, sec = r%60; return `${Math.floor(r/60)}:${sec<10?"0":""}${Number.isInteger(sec)?sec:sec.toFixed(1)}`; };
+const parseTime = t => { t = String(t||"").trim(); if (!t) return null; const m0 = t.match(/^(\d+):(\d{1,2}(?:\.\d+)?)$/); if (m0) return Number(m0[1])*60+Number(m0[2]); const n = Number(t); return isFinite(n) && n>0 ? n : null; };
+function testsCard(){
+  const tests = Store.sessions.filter(s=>s.w==="X" && s.act==="test" && s.time).sort((a,b)=>a.date.localeCompare(b.date));
+  let h = `<section class="card stack"><div class="row between"><h3 style="font-size:22px">Timed test runs</h3><button class="btn sm ghost" data-act="quicklog" data-w="test">+ Test run</button></div>`;
+  if (!tests.length) return h + `<div class="small muted">Once a month from March, time yourself on the same 1 to 3 minute section and film it. Times catch progress that self-rating misses.</div></section>`;
+  const by = {}; tests.forEach(t => (by[t.place||"Unnamed section"] = by[t.place||"Unnamed section"] || []).push(t));
+  Object.entries(by).forEach(([pl, ts]) => { const f = ts[0].time, l = ts[ts.length-1].time;
+    h += `<div class="bmrow" style="grid-template-columns:1fr auto auto"><div class="nm">${esc(pl)}<small>${ts.length} run${ts.length>1?"s":""} · first ${esc(fmtTime(f))}</small></div>${spark(ts.map(t=>-t.time))}<div class="v" style="font-size:20px">${esc(fmtTime(l))}${ts.length>1?`<small class="${l<f?"":"flat"}">${l<f?"−":"+"}${esc((Math.abs(l-f)).toFixed(1))}s</small>`:""}</div></div>`; });
+  return h + `<div class="small muted">The line goes up as you get faster.</div></section>`;
+}
+
+/* races sheet (Step 3 adds the full race pages) */
+function openRaces(){
+  const rs = racesSorted();
+  let h = `<div class="sheethead"><div><span class="label">Season</span><h2 style="font-size:30px">Your races</h2></div>${closeBtn}</div>
+    <p class="muted" style="margin:0">Races drive the plan after April 5: a spring build, a taper and race week for each target race, recovery after, and a build before the next one. Mark tune-up races as B so they don't get a taper.</p>`;
+  if (rs.length) h += `<div class="card">${rs.map(r=>`<button class="dayitem" data-act="raceedit" data-id="${esc(r.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag ${r.pri==="B"?"":"done"}">${r.pri==="B"?"B":"A"}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(fmtDow(parseYmd(r.date)))}${Number(r.days)>1?` to ${esc(fmtD(parseYmd(raceDay(r))))}`:""}${r.confirmed?"":" · date not confirmed"}</div></div></button>`).join("")}</div>`;
+  const missing = RACE_PRESETS.filter(p => !rs.some(r=>r.preset===p.k));
+  if (missing.length) h += `<div class="card stack"><span class="label">${rs.length?"Add more":"Add your 2027 races"}</span>${missing.map(p=>`<button type="button" class="check" data-preset="${p.k}" aria-pressed="${!rs.length && !!p.on}"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)"><b>${esc(p.name)}</b> · ${p.pri==="B"?"B, tune-up":"A, target"}<br><span class="small muted">${esc(fmtDow(parseYmd(p.date)))} · ${esc(p.note)}</span></span></button>`).join("")}<button class="btn primary block" data-act="addpresets">Add selected</button></div>`;
+  h += `<button class="btn ghost block" data-act="raceedit">+ Add another race</button>`;
+  openSheet(h);
+  overlay.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed")!=="true"))));
+}
+function openRaceEdit(id){
+  const ex = id ? Store.races.find(r=>r.id===id) : null; const r = ex || {pri:"A", days:1, runMin:3};
+  openSheet(`<div class="sheethead"><div><span class="label">${ex?"Edit race":"New race"}</span><h2 style="font-size:30px">${ex?esc(ex.name):"Add a race"}</h2></div>${closeBtn}</div>
+    <form id="raceform" class="stack">
+      <div class="field"><label for="rc-name">Race</label><input id="rc-name" required maxlength="80" value="${esc(r.name||"")}" placeholder="e.g. BC Cup Silver Star"></div>
+      <div class="grid2"><div class="field"><label for="rc-venue">Venue</label><input id="rc-venue" maxlength="60" value="${esc(r.venue||"")}"></div>
+        <div class="field"><label for="rc-date">First day</label><input id="rc-date" type="date" required value="${esc(r.date||"")}" min="2026-12-01" max="2028-12-31"></div></div>
+      <div class="grid2"><div class="field"><label for="rc-days">Days</label><select id="rc-days">${[1,2,3].map(n=>`<option ${Number(r.days)===n?"selected":""}>${n}</option>`).join("")}</select></div>
+        <div class="field"><label for="rc-run">Run length (min)</label><input id="rc-run" type="number" inputmode="decimal" min="1" max="10" step="0.5" value="${esc(r.runMin||"")}"></div></div>
+      <div class="field"><label>Priority</label><div class="daychips"><button type="button" data-pri="A" aria-pressed="${r.pri!=="B"}">A: target race</button><button type="button" data-pri="B" aria-pressed="${r.pri==="B"}">B: tune-up</button></div></div>
+      <button type="button" class="check" id="rc-conf" aria-pressed="${!!r.confirmed}"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)">Date confirmed by the organizer</span></button>
+      <button class="btn primary block" type="submit">Save race</button>
+    </form>
+    ${ex?`<div class="confirm" data-coll="races" data-id="${esc(ex.id)}"><button type="button" class="btn sm ghost" data-act="askdel">Delete race</button></div>`:""}`);
+  let pri = r.pri||"A";
+  overlay.querySelectorAll("[data-pri]").forEach(b => b.addEventListener("click", () => { pri = b.dataset.pri; overlay.querySelectorAll("[data-pri]").forEach(x=>x.setAttribute("aria-pressed", String(x===b))); }));
+  $("#rc-conf").addEventListener("click", e => { const b = e.currentTarget; b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed")!=="true")); });
+  $("#raceform").addEventListener("submit", async e => { e.preventDefault();
+    const doc = Object.assign({}, ex||{}, {name:$("#rc-name").value.trim(), venue:$("#rc-venue").value.trim(), date:$("#rc-date").value, days:Number($("#rc-days").value)||1, runMin:Number($("#rc-run").value)||null, pri, confirmed:$("#rc-conf").getAttribute("aria-pressed")==="true", savedAt: ex?ex.savedAt:Date.now()});
+    try { await Store.put("races", doc); openRaces(); toast("Race saved. The plan follows it."); } catch(err){ toast("Couldn't save. Try again."); } });
+}
+function seasonCard(c){
+  const nr = nextRace();
+  if (!racesSorted().length) return `<section class="card row between" style="gap:14px"><div style="min-width:0;flex:1"><span class="label">2027 season</span><div style="font-weight:700">Add your races</div><div class="small muted">The plan runs past April 5 once it knows your race dates: a spring build, tapers, race weeks and a build for Grouse.</div></div><button class="btn sm primary" data-act="races">Add</button></section>`;
+  if (!nr) return `<section class="card row between" style="gap:14px"><div style="min-width:0;flex:1"><span class="label">Season</span><div style="font-weight:700">No races left on the calendar</div></div><button class="btn sm ghost" data-act="races">Races</button></section>`;
+  const d = daysTo(nr.date);
+  return `<section class="card row between" style="gap:14px"><div style="min-width:0;flex:1"><span class="label">Next race${nr.pri==="B"?" · tune-up":""}</span><div style="font-weight:700">${esc(nr.name)}</div><div class="small muted">${esc(fmtDow(parseYmd(nr.date)))} · ${d<=0?"today":d===1?"tomorrow":d<70?`${d} days`:`${Math.round(d/7)} weeks`}${nr.confirmed?"":" · date not confirmed"}</div></div><button class="btn sm ghost" data-act="races">Races</button></section>`;
+}
+
+async function seasonClick(a, t){
+  switch(a){
+    case "races": openRaces(); return true;
+    case "raceedit": openRaceEdit(t.dataset.id); return true;
+    case "addpresets": { const ks = [...overlay.querySelectorAll('[data-preset][aria-pressed="true"]')].map(b=>b.dataset.preset); if (!ks.length){ toast("Tick at least one race."); return true; }
+      for (const k of ks){ const p = RACE_PRESETS.find(x=>x.k===k); await Store.put("races", {preset:p.k, name:p.name, venue:p.venue, date:p.date, days:p.days, pri:p.pri, runMin:p.runMin, confirmed:false, savedAt:Date.now()}); }
+      openRaces(); toast(`${ks.length} race${ks.length>1?"s":""} added. Fix dates as they're announced.`); return true; }
+    case "ivsel": ivSel = t.dataset.k; openPreview("I"); return true;
+    case "sumrpe": run.rpe = Number(t.dataset.v); saveRun(); overlay.querySelectorAll('[data-act="sumrpe"]').forEach(b=>b.setAttribute("aria-pressed", String(b===t))); return true;
+  }
+  return false;
 }
 
 /* ============ Phase A click handling ============ */
@@ -1461,17 +1650,12 @@ function buildSteps(L, ctx){
     for (let i=1;i<=4;i++){ add({k:"work", secs:15, name:"Attack-position effort", cue:"Chin over the stem, hinged at the hips, elbows out, heels down", sec:`Warm-up · effort ${i} of 4`}); if (i<4) add({k:"rest", secs:30, name:"Roll easy", sec:"Warm-up"}); }
     part = "Drills";
     sk.drills.forEach((d,i) => add({k:"reps", switchAt:/each way/.test(d.target)?360:0, name:d.name, cue:d.detail+". Short reps, walk back to recover", target:`${d.target} · about 12 min`, sec:`Drill ${i+1} of 2`}));
+    if (sk.starts) add({k:"reps", name:RACE_STARTS.name, cue:RACE_STARTS.detail, target:RACE_STARTS.target, sec:"Race starts"});
     part = "Apply it";
     add({k:"reps", name:"Apply it", cue:"Ride a loop, pump track or trail section using this week's skill. Film 2 or 3 reps and watch them before you leave", target:"5 to 10 min", sec:"Apply it"});
     return S;
   }
-  if (L==="I"){
-    part = "Intervals";
-    add({k:"rest", secs:10, name:"Get on the bike", sec:"Get ready"});
-    add({k:"work", secs:180, name:"Easy spin", cue:"Warm up, easy gear", sec:"Warm-up", easy:1});
-    for (let i=1;i<=6;i++){ add({k:"work", secs:45, name:"Hard", cue:"Race-run effort", sec:`Effort ${i} of 6`}); add({k:"rest", secs:i<6?150:180, name:i<6?"Easy spin":"Cool-down spin", sec:i<6?`Recover · ${i} of 6 done`:"Cool-down"}); }
-    return S;
-  }
+  if (L==="I") return ivSteps(ctx.preset || "std");
   const def = workoutDef(L, ctx);
   add({k:"rest", secs:10, name:"Get ready", cue:"Mat out"+(hasBar(ctx)?", pull-up bar up":"")+(ctx.phase!==1?", backpack loaded":""), sec:"Warm-up"});
   warmupList(hasBar(ctx)).forEach((w,i) => add({k:"work", secs:30, name:w[0], cue:w[1], sec:`Warm-up · ${i+1} of 8`}));
@@ -1530,7 +1714,7 @@ function buildSteps(L, ctx){
 }
 
 const PART_SECS = {"Drills":1500, "Apply it":600, "Warm-up":240, "Main block":720, "Finisher":240, "Neck":120, "Intervals":1440};
-function partTarget(part){ if (!run) return 0; if (run.L==="R") return run.steps.reduce((a,x)=>a+(x.secs||0),0); if (run.L==="S" && part==="Warm-up") return 420; let t = PART_SECS[part]||0; if (part==="Warm-up" && run.steps.some(s=>s.part==="Warm-up" && s.name.startsWith("Neck"))) t += 120; return t; }
+function partTarget(part){ if (!run) return 0; if (run.L==="R" || run.L==="I") return run.steps.reduce((a,x)=>a+(x.secs||0),0); if (run.L==="S" && part==="Warm-up") return 420; let t = PART_SECS[part]||0; if (part==="Warm-up" && run.steps.some(s=>s.part==="Warm-up" && s.name.startsWith("Neck"))) t += 120; return t; }
 let run = null; // {L, ctx, steps, idx, remain, endAt, paused, log:{}, startedAt}
 let tick = null, wakeLock = null, audio = null;
 function ensureAudio(){ try { if (!audio) audio = new (window.AudioContext||window.webkitAudioContext)(); if (audio.state==="suspended") audio.resume(); } catch(e){} }
@@ -1542,9 +1726,9 @@ function saveRun(){ if (run) lsSet("dh-run", run); }
 
 function startRun(L){
   const c = current();
-  const ctx = {phase:c.phase, week:c.week, deload:c.deload, wk:c.wk, sets: (previewSets && previewSets.L===L) ? previewSets.n : null};
+  const ctx = Object.assign(ctxOf(c), {sets: (previewSets && previewSets.L===L) ? previewSets.n : null, preset: L==="I" ? (ivSel || ivSuggest(c)) : null});
   if (ctx.phase!==1 && ctx.phase!=="M" && !ctx.sets && L!=="I" && L!=="S" && L!=="R") ctx.sets = setsFor(ctx);
-  if (ctx.phase==="M" && !ctx.sets && L!=="I" && L!=="S" && L!=="R") ctx.sets = 2;
+  if (ctx.phase==="M" && !ctx.sets && L!=="I" && L!=="S" && L!=="R") ctx.sets = ctx.msets||2;
   ensureAudio(); lockScreen();
   run = {L, ctx, steps:buildSteps(L, ctx), idx:0, log:{}, startedAt:Date.now(), paused:false};
   enterStep(0, true);
@@ -1682,9 +1866,9 @@ function drawSummary(){
     g.rows.push({key, n:step.log.n, kind:key.includes("|s")?"Set":"Round", v, load:step.log.load, hold:step.log.hold});
   });
   const L = run.L;
-  const title = L==="I" ? INTERVALS.name : L==="S" ? SKILLS_DEF.name : `Workout ${L==="AC"?"A+C":L}`;
+  const title = L==="I" ? `${INTERVALS.name}${run.ctx.preset?` · ${IV_PRESETS[run.ctx.preset].name}`:""}` : L==="S" ? SKILLS_DEF.name : `Workout ${L==="AC"?"A+C":L}`;
   let h = `<div class="sheethead"><div><span class="label">Session complete · ${Math.round((run.dur||0)/60)} min</span><h2 style="font-size:32px">Nice work. Log it.</h2></div></div>
-  <div class="card"><b>${esc(title)}</b> <span class="muted">· ${run.ctx.phase==="M"?"Maintenance":`Phase ${run.ctx.phase}, week ${run.ctx.week}`}</span></div>`;
+  <div class="card"><b>${esc(title)}</b> <span class="muted">· ${run.ctx.phase==="M"?esc(planAt(run.ctx.wk).title||"Season"):`Phase ${run.ctx.phase}, week ${run.ctx.week}`}</span></div>`;
   if (Object.keys(groups).length){
     h += `<div class="card stack"><span class="label">What you did · tap a number to fix it</span>`;
     Object.values(groups).forEach(g => {
@@ -1693,6 +1877,7 @@ function drawSummary(){
     h += `</div>`;
   }
   if (L==="S" && Store.bikes.filter(b=>!b.retired).length) h += `<div class="field"><label for="sum-bike">Bike (counts toward service hours)</label><select id="sum-bike"><option value="">None</option>${Store.bikes.filter(b=>!b.retired).map(b=>`<option value="${esc(b.id)}" ${run.bike===b.id?"selected":""}>${esc(b.name)}</option>`).join("")}</select></div>`;
+  h += `<div class="stack"><span class="label">Effort, 1 (easy) to 10 (all out)</span><div class="rpe" role="group">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" data-act="sumrpe" data-v="${n}" aria-pressed="${run.rpe===n}">${n}</button>`).join("")}</div></div>`;
   h += `<div class="stack"><span class="label">How did it feel?</span><div class="feel" role="group">${FEEL.map(f=>`<button type="button" data-feel="${f.k}" aria-pressed="${run.feel===f.k}"><b>${f.t}</b>${f.d}</button>`).join("")}</div></div>
   <div class="field"><label for="sum-notes">Notes</label><textarea id="sum-notes" placeholder="Backpack weight, which side was weaker, anything that hurt">${esc(run.notes||"")}</textarea></div>
   <button class="btn primary block" data-act="savesession">Save to log</button>
@@ -1712,7 +1897,7 @@ async function saveSession(){
     entries.push(e);
   });
   const d = new Date(run.startedAt);
-  const doc = {w:run.L, date:ymd(d), wk:run.ctx.wk, phase:run.ctx.phase, week:run.ctx.week||null, sets:run.ctx.sets||null, dur:run.dur||0, entries, feel:run.feel||null, notes:(run.notes||"").trim(), bike:run.bike||null, savedAt:Date.now()};
+  const doc = {w:run.L, date:ymd(d), wk:run.ctx.wk, phase:run.ctx.phase, week:run.ctx.week||null, sets:run.ctx.sets||null, dur:run.dur||0, entries, feel:run.feel||null, rpe:run.rpe||null, preset:run.ctx.preset||null, notes:(run.notes||"").trim(), bike:run.bike||null, savedAt:Date.now()};
   const btn = overlay.querySelector('[data-act="savesession"]'); if (btn){ btn.disabled = true; btn.textContent = "Saving…"; }
   try { await Store.put("sessions", doc); run = null; lsDel("dh-run"); previewSets = null; closeOverlay(); tab="today"; render(); toast(doc.feel==="pain" ? "Saved. Use the easier version of anything that hurt next time." : "Saved to your log"); }
   catch(err){ if (btn){ btn.disabled=false; btn.textContent="Save to log"; } toast("Couldn't save. Check your connection and try again."); }
@@ -1765,7 +1950,7 @@ document.addEventListener("click", async e => {
     case "cancelrestore": pendingRestore = null; if ($("#restorebox")) $("#restorebox").innerHTML = ""; break;
     case "askdiscard": $("#discardbox").innerHTML = `<button class="btn danger" data-act="rquit" style="flex:1">Discard</button><button class="btn ghost" data-act="keepsum" style="flex:1">Keep</button>`; break;
     case "keepsum": $("#discardbox").innerHTML = `<button class="btn ghost block" data-act="askdiscard">Discard session</button>`; break;
-    default: if (await phaseAClick(a, t, e)) break; if (await phaseBClick(a, t)) break; if (typeof phaseCClick==="function") await phaseCClick(a, t); break;
+    default: if (await phaseAClick(a, t, e)) break; if (await phaseBClick(a, t)) break; if (await seasonClick(a, t)) break; if (typeof phaseCClick==="function") await phaseCClick(a, t); break;
   }
 });
 
@@ -1821,7 +2006,7 @@ async function doRestore(how){
   } else {
     COLLS.forEach(cn => {
       const mine = new Map((Store[cn]||[]).map(x=>[x.id, x]));
-      (b[cn]||[]).forEach(x => { const m0 = mine.get(x.id); if (!m0){ mine.set(x.id, x); added++; } else if ((x.savedAt||0) > (m0.savedAt||0)){ mine.set(x.id, x); updated++; } });
+      (b[cn]||[]).forEach(x => { const m0 = mine.get(x.id); if (!m0){ mine.set(x.id, x); added++; } else if ((x.updatedAt||x.savedAt||0) > (m0.updatedAt||m0.savedAt||0)){ mine.set(x.id, x); updated++; } });
       Store[cn] = [...mine.values()];
     });
     Store.settings = Object.assign({offset:0}, b.settings||{}, Store.settings); // the phone's settings win
