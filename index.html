@@ -288,7 +288,7 @@ const W = {
         m("Single-leg glute bridge","Backpack on your hips","8–10 per side",{side:1,load:1,uni:1,ps:35}),
         m("Single-leg hip thrust","Shoulders on couch, backpack on hips","6–8 per side",{side:1,load:1,uni:1,ps:35})]},
       {k:"A3", label:"Landing", p:[
-        m("Squat-to-stick","Drop fast into attack stance and freeze 2s. Knees over toes, no noise","6–8"),
+        m("Squat-to-stick","Snap down: stand tall on your toes, arms overhead. Snap arms down and drop fast, landing hip-width on the balls of your feet, heels following. Hips back, chest forward, knees over toes, arms forward as if on the bars. Freeze 2s. Quiet, no knees caving, no rocking","6–8",{demo:"https://theprehabguys.com/vimeo-video/snap-down/"}),
         m("Drop squat to squat jump","Small jump, land and stick 2s","5",{jump:1}),
         m("Step-off landing / lateral bound","Step off the couch, land in attack stance, stick 2s (4–5). Alternate sets with lateral bound to stick, 4 per side","4–5",{jump:1})]},
       {k:"A4", label:"Core", p:[
@@ -298,7 +298,7 @@ const W = {
     fin:[
       {title:"Attack-position hold, 3 × 40s", steps:[["rounds",3,[["w",40,"Attack-position hold","Hips back, flat back, elbows out as if on wide bars"],["r",20]]]]},
       {title:"Attack hold with pulses, 3 × 50s", steps:[["rounds",3,[["w",50,"Attack hold with pulses","Small up-down pulses, like a rough trail"],["r",20]]]]},
-      {title:"Race-run circuit, done once", steps:[["w",40,"Attack-position hold","Hold it like the top of a race run"],["n",10,"Squat-to-sticks","Fast drop, freeze 2s"],["w",40,"Attack-position hold","Breathe, stay low"],["n","6/side","Lateral bounds to stick","Land soft, knee over toes"],["w",40,"Attack-position hold","Last section. Stay loose"]]}]},
+      {title:"Race-run circuit, done once", steps:[["w",40,"Attack-position hold","Hold it like the top of a race run"],["n",10,"Squat-to-sticks","Snap arms down, drop fast, land on the balls of your feet, freeze 2s"],["w",40,"Attack-position hold","Breathe, stay low"],["n","6/side","Lateral bounds to stick","Land soft, knee over toes"],["w",40,"Attack-position hold","Last section. Stay loose"]]}]},
   B:{name:"Upper body and grip", blurb:"Arm and shoulder strength to absorb hits, hold the bars and push the bike around.",
     st:[
       {k:"B1", label:"Push", p:[
@@ -425,7 +425,7 @@ function current(){
 function moveFor(st, ctx){
   const pi = ctx.phase==="M" ? 1 : ctx.phase-1;
   let mv = st.p[pi];
-  if (ctx.deload && mv.jump) mv = Object.assign({}, st.p[0].jump ? st.p[0] : m("Squat-to-stick","Deload week: no jumps. Drop fast into attack stance, freeze 2s","6–8"), {deloadSwap:1});
+  if (ctx.deload && mv.jump) mv = Object.assign({}, st.p[0].jump ? st.p[0] : m("Squat-to-stick","Deload week: no jumps. Snap down: stand tall on your toes, arms overhead. Snap arms down and drop fast, landing hip-width on the balls of your feet, heels following. Hips back, chest forward, knees over toes, arms forward as if on the bars. Freeze 2s. Quiet, no knees caving, no rocking","6–8",{demo:"https://theprehabguys.com/vimeo-video/snap-down/"}), {deloadSwap:1});
   return mv;
 }
 function workoutDef(L, ctx){ return ctx.phase==="M" ? MAINT[L] : W[L]; }
@@ -731,7 +731,7 @@ function openPreview(L){
   <div class="card"><div class="stack" style="gap:0">`;
   def.st.forEach((st,i) => {
     const mv = moveFor(st, ctx); const last = lastFor(st.k, mv.move);
-    h += `<div class="station"><span class="n">${i+1}</span><div><span class="label">${esc(st.label)}${mv.load && c.phase!==1?" · backpack":""}</span><h4>${esc(mv.move)}</h4><p>${esc(mv.detail)}</p><span class="tgt">${esc(mv.target)}${pairs?(mv.uni&&mv.ps?` per set · ${mv.ps}s each side`:" per set"):c.phase===1?(mv.uni?` · ${Math.min(P1.work[c.week-1],mv.cap||999)}s each side`:` in ${P1.work[c.week-1]}s`):""}</span>${mv.limit && mv.limit.weeks.includes(c.week)?`<div class="last">Weeks 1–2: 2 sets only</div>`:""}${last?`<div class="last">Last time (${esc(fmtD(parseYmd(last.date)))}): <b>${esc(summarize(last.entries))}</b></div>`:""}</div></div>`;
+    h += `<div class="station"><span class="n">${i+1}</span><div><span class="label">${esc(st.label)}${mv.load && c.phase!==1?" · backpack":""}</span><h4>${esc(mv.move)}</h4><p>${esc(mv.detail)}</p>${mv.demo?`<p><a href="${esc(mv.demo)}" target="_blank" rel="noopener">Watch a demo</a></p>`:""}<span class="tgt">${esc(mv.target)}${pairs?(mv.uni&&mv.ps?` per set · ${mv.ps}s each side`:" per set"):c.phase===1?(mv.uni?` · ${Math.min(P1.work[c.week-1],mv.cap||999)}s each side`:` in ${P1.work[c.week-1]}s`):""}</span>${mv.limit && mv.limit.weeks.includes(c.week)?`<div class="last">Weeks 1–2: 2 sets only</div>`:""}${last?`<div class="last">Last time (${esc(fmtD(parseYmd(last.date)))}): <b>${esc(summarize(last.entries))}</b></div>`:""}</div></div>`;
   });
   h += `</div></div>
   <div class="card"><span class="label">Finisher · 4 min</span><div style="font-weight:700;margin-top:2px">${esc(fin.title)}</div>${neckAfter?`<div class="small muted">Then neck isometrics, about 2 min: press and resist front, back, each side, 10s each, 2 rounds at half effort.</div>`:""}</div>
