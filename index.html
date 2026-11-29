@@ -288,7 +288,7 @@ const W = {
         m("Single-leg glute bridge","Backpack on your hips","8–10 per side",{side:1,load:1,uni:1,ps:35}),
         m("Single-leg hip thrust","Shoulders on couch, backpack on hips","6–8 per side",{side:1,load:1,uni:1,ps:35})]},
       {k:"A3", label:"Landing", p:[
-        m("Squat-to-stick","Snap down: stand tall on your toes, arms overhead. Snap arms down and drop fast, landing hip-width on the balls of your feet, heels following. Hips back, chest forward, knees over toes, arms forward as if on the bars. Freeze 2s. Quiet, no knees caving, no rocking","6–8",{demo:"https://theprehabguys.com/vimeo-video/snap-down/"}),
+        m("Snap-down","Stand tall on your toes, arms overhead. Snap arms down and drop fast, landing hip-width on the balls of your feet, heels following. Hips back, chest forward, knees over toes, arms forward as if on the bars. Freeze 2s. Quiet, no knees caving, no rocking","6–8",{demo:"https://theprehabguys.com/vimeo-video/snap-down/"}),
         m("Drop squat to squat jump","Small jump, land and stick 2s","5",{jump:1}),
         m("Step-off landing / lateral bound","Step off the couch, land in attack stance, stick 2s (4–5). Alternate sets with lateral bound to stick, 4 per side","4–5",{jump:1})]},
       {k:"A4", label:"Core", p:[
@@ -298,7 +298,7 @@ const W = {
     fin:[
       {title:"Attack-position hold, 3 × 40s", steps:[["rounds",3,[["w",40,"Attack-position hold","Hips back, flat back, elbows out as if on wide bars"],["r",20]]]]},
       {title:"Attack hold with pulses, 3 × 50s", steps:[["rounds",3,[["w",50,"Attack hold with pulses","Small up-down pulses, like a rough trail"],["r",20]]]]},
-      {title:"Race-run circuit, done once", steps:[["w",40,"Attack-position hold","Hold it like the top of a race run"],["n",10,"Squat-to-sticks","Snap arms down, drop fast, land on the balls of your feet, freeze 2s"],["w",40,"Attack-position hold","Breathe, stay low"],["n","6/side","Lateral bounds to stick","Land soft, knee over toes"],["w",40,"Attack-position hold","Last section. Stay loose"]]}]},
+      {title:"Race-run circuit, done once", steps:[["w",40,"Attack-position hold","Hold it like the top of a race run"],["n",10,"Snap-downs","Snap arms down, drop fast, land on the balls of your feet, freeze 2s"],["w",40,"Attack-position hold","Breathe, stay low"],["n","6/side","Lateral bounds to stick","Land soft, knee over toes"],["w",40,"Attack-position hold","Last section. Stay loose"]]}]},
   B:{name:"Upper body and grip", blurb:"Arm and shoulder strength to absorb hits, hold the bars and push the bike around.",
     st:[
       {k:"B1", label:"Push", p:[
@@ -425,7 +425,7 @@ function current(){
 function moveFor(st, ctx){
   const pi = ctx.phase==="M" ? 1 : ctx.phase-1;
   let mv = st.p[pi];
-  if (ctx.deload && mv.jump) mv = Object.assign({}, st.p[0].jump ? st.p[0] : m("Squat-to-stick","Deload week: no jumps. Snap down: stand tall on your toes, arms overhead. Snap arms down and drop fast, landing hip-width on the balls of your feet, heels following. Hips back, chest forward, knees over toes, arms forward as if on the bars. Freeze 2s. Quiet, no knees caving, no rocking","6–8",{demo:"https://theprehabguys.com/vimeo-video/snap-down/"}), {deloadSwap:1});
+  if (ctx.deload && mv.jump) mv = Object.assign({}, st.p[0].jump ? st.p[0] : m("Snap-down","Deload week: no jumps. Stand tall on your toes, arms overhead. Snap arms down and drop fast, landing hip-width on the balls of your feet, heels following. Hips back, chest forward, knees over toes, arms forward as if on the bars. Freeze 2s. Quiet, no knees caving, no rocking","6–8",{demo:"https://theprehabguys.com/vimeo-video/snap-down/"}), {deloadSwap:1});
   return mv;
 }
 function workoutDef(L, ctx){ return ctx.phase==="M" ? MAINT[L] : W[L]; }
@@ -489,11 +489,14 @@ function renderSync(){
 const byDate = (a,b) => (b.date||"").localeCompare(a.date||"") || (b.savedAt||0)-(a.savedAt||0);
 
 /* last logged result for a station + move */
+const MOVE_ALIAS = {"Squat-to-stick":"Snap-down"}; // renamed moves: old log entries still count
+const canon = n => MOVE_ALIAS[n] || n;
 function lastFor(stKey, move){
-  const list = Store.sessions.filter(s => (s.entries||[]).some(e => e.st===stKey && e.move===move)).sort(byDate);
+  move = canon(move);
+  const list = Store.sessions.filter(s => (s.entries||[]).some(e => e.st===stKey && canon(e.move)===move)).sort(byDate);
   if (!list.length) return null;
   const s = list[0];
-  return {date:s.date, entries:s.entries.filter(e=>e.st===stKey && e.move===move)};
+  return {date:s.date, entries:s.entries.filter(e=>e.st===stKey && canon(e.move)===move)};
 }
 function summarize(entries){
   if (!entries || !entries.length) return "";
@@ -598,7 +601,7 @@ function renderLog(){
     const d = parseYmd(s.date); const p = planAt(s.wk||0);
     const title = s.w==="I" ? INTERVALS.name : s.w==="S" ? SKILLS_DEF.name : (s.w==="AC" ? MAINT.AC.name : (W[s.w]||MAINT.B).name);
     const bystation = {};
-    (s.entries||[]).forEach(e => { (bystation[e.st] = bystation[e.st] || {move:e.move, es:[]}).es.push(e); });
+    (s.entries||[]).forEach(e => { (bystation[e.st] = bystation[e.st] || {move:canon(e.move), es:[]}).es.push(e); });
     const feel = s.feel ? FEEL.find(f=>f.k===s.feel) : null;
     return `<div class="hitem"><button data-act="toggle" aria-expanded="false">
       <span class="L ${s.w==="I"||s.w==="S"?"I":""}">${s.w==="I"?"Int":s.w==="S"?"Skills":(s.w==="AC"?"A+C":esc(s.w))}</span>
