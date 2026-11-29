@@ -264,6 +264,10 @@ const WARMUP = [
   ["Bodyweight squat","Easy pace, full depth"],
   ["Ankle hops","Quick and light, stiff ankles"],
   ["Dead hang","From the pull-up bar, relaxed grip"]];
+const DOOR_HOLD = ["Doorframe lean-back hold","Grip the doorframe at chest height, lean back on straight arms, squeeze hard"];
+function warmupList(bar){ return bar ? WARMUP : WARMUP.slice(0,7).concat([DOOR_HOLD]); }
+// Bar arrives after Christmas. Phase 1 swaps bar holds for doorframe holds unless James says he has the bar.
+function hasBar(ctx){ return Store.settings.hasBar===true || (ctx && ctx.phase!==1); }
 const NECK = [["Neck: front","Palm on forehead, press and resist, half effort"],["Neck: back","Hands behind head, press back and resist"],["Neck: left","Palm on left side of head, press and resist"],["Neck: right","Palm on right side of head, press and resist"]];
 
 // m(move, detail, target, flags)
@@ -345,8 +349,8 @@ const INTERVALS = {name:"Bike intervals", blurb:"Optional conditioning, 1 to 2 a
 
 const BENCH = [
   {k:"pushups",name:"Max push-ups",sub:"Chest to fist height",unit:"reps"},
-  {k:"pullups",name:"Max pull-ups",sub:"Clean reps, assisted counts",unit:"reps"},
-  {k:"hang",name:"Dead hang",sub:"Max time",unit:"s",timed:1},
+  {k:"pullups",name:"Max pull-ups",sub:"Clean reps, assisted counts",unit:"reps",bar:1},
+  {k:"hang",name:"Dead hang",sub:"Max time",unit:"s",timed:1,bar:1},
   {k:"broad",name:"Broad jump",sub:"Best of 3, stick the landing",unit:"cm"},
   {k:"attack",name:"Attack-position hold",sub:"Time until form breaks",unit:"s",timed:1},
   {k:"bridge",name:"Single-leg glute bridge",sub:"Max reps, weaker side",unit:"reps"},
@@ -397,6 +401,7 @@ function workoutDef(L, ctx){ return ctx.phase==="M" ? MAINT[L] : W[L]; }
 function finFor(L, ctx){
   if (ctx.phase==="M") return MAINT[L].fin;
   const pi = ctx.phase-1;
+  if (L==="B" && pi===0 && !hasBar(ctx)) return {title:"Doorframe hold + fingertip plank, 3 rounds", steps:[["rounds",3,[["w",20,DOOR_HOLD[0],DOOR_HOLD[1]],["w",20,"Fingertip plank","On spread fingertips, knees down if needed"],["r",20]]]]};
   if (ctx.deload && ctx.phase===3) return W[L].fin[1];
   return W[L].fin[pi];
 }
@@ -534,6 +539,10 @@ function renderToday(c){
   if (c.wk >= 6 || c.phase==="M") h += `<section class="card row between wrap"><div style="min-width:0;flex:1"><span class="label">Optional conditioning</span><div style="font-weight:700">Bike intervals · 6 × 45s hard</div><div class="small muted">${ivCount ? `${ivCount} done this week` : "1 to 2 a week, separate from strength"}</div></div><button class="btn sm ghost" data-act="preview" data-w="I">Open</button></section>`;
   else h += `<details class="ref card"><summary>Bike intervals (from January)</summary><p>Race runs hit your anaerobic system, which strength work doesn't build. From January, add 1 to 2 sessions a week of 6 × 45s hard with 2 to 3 minutes easy between. <button class="linkbtn" data-act="preview" data-w="I">Open the interval timer</button></p></details>`;
 
+  if (c.phase===1){
+    const bar = Store.settings.hasBar===true;
+    h += `<section class="card row between" style="gap:14px"><div style="min-width:0;flex:1"><span class="label">Pull-up bar</span><div style="font-weight:700">${bar ? "Bar moves are on" : "No bar yet: doorframe holds instead"}</div><div class="small muted">${bar ? "Dead hangs in the warm-up and Workout B finisher." : "Turn this on when your bar arrives after Christmas. Phase 2 (Jan 12) needs it."}</div></div><button class="btn sm ${bar?"ghost":"primary"}" data-act="togglebar" aria-pressed="${bar}">${bar?"Turn off":"I have it"}</button></section>`;
+  }
   // plan adjust
   h += `<details class="ref card"><summary>Missed a week? Adjust the plan</summary>
     <p>If you miss a week, repeat the last week you finished. If you miss two or more, restart the current phase at week 2. Shift the plan back here and every screen follows.</p>
@@ -586,7 +595,7 @@ function renderProgress(c){
   // benchmarks
   const bms = Store.benchmarks.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||""));
   h += `<section class="card stack"><div class="row between"><h3 style="font-size:22px">Benchmarks</h3><button class="btn sm primary" data-act="bench">Record</button></div>
-    <div class="small muted">Test in week 1 and each deload week: Dec 1, Jan 5, Feb 16, Mar 30.</div>`;
+    <div class="small muted">Test in week 1 and each deload week: Dec 1, Jan 5, Feb 16, Mar 30. Pull-ups and dead hang start Jan 5, once you have the bar.</div>`;
   if (!bms.length) h += `<div class="empty">No benchmarks yet. Your first test is week 1. Each line here gets a trend once you have two tests.</div>`;
   else {
     h += `<div class="bm">` + BENCH.map(b => {
@@ -666,7 +675,7 @@ function openPreview(L){
   ${pairs ? `<div class="small muted">Pair 1 is moves 1 and 2, pair 2 is moves 3 and 4. A set of each, then rest. Aim for 5 to 8 hard reps, or 3 to 5 crisp jumps.</div>` : `<div class="small muted">All four moves back to back, ${P1.rounds[c.week-1]} times. Count your reps; the app asks during each rest.</div>`}
   ${c.deload ? `<div class="banner warn"><div><strong>Deload week:</strong> lighter, no jumps.${pairs?" Lighter backpack.":""}</div></div>` : ""}
   </div>
-  <div class="card"><span class="label">Warm-up · 4 min${neckWarm?" + neck":""}</span><div class="small muted" style="margin-top:4px">${WARMUP.map(w=>esc(w[0])).join(", ")}${neckWarm?". Then neck isometrics.":"."}</div></div>
+  <div class="card"><span class="label">Warm-up · 4 min${neckWarm?" + neck":""}</span><div class="small muted" style="margin-top:4px">${warmupList(hasBar(ctx)).map(w=>esc(w[0])).join(", ")}${neckWarm?". Then neck isometrics.":"."}</div></div>
   <div class="card"><div class="stack" style="gap:0">`;
   def.st.forEach((st,i) => {
     const mv = moveFor(st, ctx); const last = lastFor(st.k, mv.move);
@@ -710,7 +719,7 @@ function openBench(id){
   openSheet(`<div class="sheethead"><div><span class="label">Test fresh, at the start of a session</span><h2 style="font-size:30px">Benchmarks</h2></div>${closeBtn}</div>
     <form id="bmform" class="stack">
       <div class="field"><label for="bm-d">Test date</label><input id="bm-d" type="date" value="${esc(rec.date||ymd(new Date()))}"></div>
-      <div class="card" style="padding-block:4px">${BENCH.map(b=>`<div class="bmfield"><label for="bm-${b.k}"><b>${esc(b.name)}</b><br><span class="small muted">${esc(b.sub)} (${esc(b.unit)})</span></label><input id="bm-${b.k}" type="number" inputmode="numeric" min="0" step="1" value="${rec[b.k]!=null?esc(rec[b.k]):""}" placeholder="–">${b.timed?`<div class="sw row"><button type="button" class="btn sm ghost" data-sw="${b.k}">Start stopwatch</button><span class="small muted num" id="sw-${b.k}"></span></div>`:""}</div>`).join("")}</div>
+      <div class="card" style="padding-block:4px">${BENCH.map(b=>`<div class="bmfield"><label for="bm-${b.k}"><b>${esc(b.name)}</b><br><span class="small muted">${esc(b.sub)} (${esc(b.unit)})${b.bar && !hasBar(c) ? ". Needs the bar: skip until it arrives, first test Jan 5" : ""}</span></label><input id="bm-${b.k}" type="number" inputmode="numeric" min="0" step="1" value="${rec[b.k]!=null?esc(rec[b.k]):""}" placeholder="–">${b.timed?`<div class="sw row"><button type="button" class="btn sm ghost" data-sw="${b.k}">Start stopwatch</button><span class="small muted num" id="sw-${b.k}"></span></div>`:""}</div>`).join("")}</div>
       <div class="field"><label for="bm-n">Notes (optional)</label><textarea id="bm-n" placeholder="Assisted pull-ups? Which side is weaker?">${esc(rec.notes||"")}</textarea></div>
       <button class="btn primary block" type="submit">Save benchmarks</button>
       ${ex ? `<div class="confirm" data-id="${esc(ex.id)}" data-coll="benchmarks"><button type="button" class="btn sm ghost" data-act="askdel">Delete this test</button></div>` : ""}
@@ -750,8 +759,8 @@ function buildSteps(L, ctx){
     return S;
   }
   const def = workoutDef(L, ctx);
-  add({k:"rest", secs:10, name:"Get ready", cue:"Mat out, pull-up bar up"+(ctx.phase!==1?", backpack loaded":""), sec:"Warm-up"});
-  WARMUP.forEach((w,i) => add({k:"work", secs:30, name:w[0], cue:w[1], sec:`Warm-up · ${i+1} of 8`}));
+  add({k:"rest", secs:10, name:"Get ready", cue:"Mat out"+(hasBar(ctx)?", pull-up bar up":"")+(ctx.phase!==1?", backpack loaded":""), sec:"Warm-up"});
+  warmupList(hasBar(ctx)).forEach((w,i) => add({k:"work", secs:30, name:w[0], cue:w[1], sec:`Warm-up · ${i+1} of 8`}));
   if (L==="A" && ctx.phase===3){ add({k:"rest", secs:5, name:"Neck isometrics next", sec:"Warm-up"}); neck("Warm-up · Neck"); }
   part = "Main block";
   if (ctx.phase===1){
@@ -994,6 +1003,7 @@ document.addEventListener("click", async e => {
     case "quicklog": openQuickLog(t.dataset.w); break;
     case "bench": openBench(t.dataset.id); break;
     case "shift": await Store.setSettings({offset: Math.min(0, (Store.settings.offset||0) + Number(t.dataset.d))}); toast(Number(t.dataset.d)<0 ? "Plan shifted back a week" : "Plan shifted forward a week"); break;
+    case "togglebar": await Store.setSettings({hasBar: !(Store.settings.hasBar===true)}); toast(Store.settings.hasBar ? "Bar moves on" : "Back to doorframe holds"); break;
     case "resetoffset": await Store.setSettings({offset:0}); toast("Back on the calendar schedule"); break;
     case "toggle": { const d = t.nextElementSibling; d.hidden = !d.hidden; t.setAttribute("aria-expanded", String(!d.hidden)); break; }
     case "askdel": { const box = t.closest(".confirm"); box.innerHTML = `<span class="small">Delete for good?</span><button type="button" class="btn sm danger" data-act="dodel">Delete</button><button type="button" class="btn sm ghost" data-act="canceldel">Keep</button>`; break; }
