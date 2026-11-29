@@ -296,9 +296,9 @@ const W = {
         m("Dead bug, 3s hold","Hold 3s at full extension","6 per side",{side:1}),
         m("Hanging knee raise","From the pull-up bar, slow, no swing","6–8")]}],
     fin:[
-      {title:"Attack-position hold, 3 × 40s", steps:[["rounds",3,[["w",40,"Attack-position hold","Hips back, flat back, elbows out as if on wide bars"],["r",20]]]]},
-      {title:"Attack hold with pulses, 3 × 50s", steps:[["rounds",3,[["w",50,"Attack hold with pulses","Small up-down pulses, like a rough trail"],["r",20]]]]},
-      {title:"Race-run circuit, done once", steps:[["w",40,"Attack-position hold","Hold it like the top of a race run"],["n",10,"Snap-downs","Snap arms down, drop fast, land on the balls of your feet, freeze 2s"],["w",40,"Attack-position hold","Breathe, stay low"],["n","6/side","Lateral bounds to stick","Land soft, knee over toes"],["w",40,"Attack-position hold","Last section. Stay loose"]]}]},
+      {title:"Attack-position hold, 3 × 40s", steps:[["rounds",3,[["w",40,"Attack-position hold","Feet about shoulder-width, weight through the balls and mid-foot, heels dropped. Hips back (a hinge, not a squat), knees slightly bent, flat back, core braced. Chest low and forward, hands on invisible bars, elbows out. Eyes 3 to 4 m ahead. Heavy feet, light hands"],["r",20]]]]},
+      {title:"Attack hold with pulses, 3 × 50s", steps:[["rounds",3,[["w",50,"Attack hold with pulses","Attack position (hips back, flat back, elbows out, heavy feet, light hands), with small up-down pulses like a rough trail"],["r",20]]]]},
+      {title:"Race-run circuit, done once", steps:[["w",40,"Attack-position hold","Feet about shoulder-width, weight through the balls and mid-foot, heels dropped. Hips back (a hinge, not a squat), knees slightly bent, flat back, core braced. Chest low and forward, hands on invisible bars, elbows out. Eyes 3 to 4 m ahead. Heavy feet, light hands"],["n",10,"Snap-downs","Snap arms down, drop fast, land on the balls of your feet, freeze 2s"],["w",40,"Attack-position hold","Breathe, stay low"],["n","6/side","Lateral bounds to stick","Land soft, knee over toes"],["w",40,"Attack-position hold","Last section. Stay loose"]]}]},
   B:{name:"Upper body and grip", blurb:"Arm and shoulder strength to absorb hits, hold the bars and push the bike around.",
     st:[
       {k:"B1", label:"Push", p:[
@@ -341,8 +341,8 @@ const W = {
         m("Copenhagen plank","Top leg on couch, lift your hips","15–20s per side",{side:1,hold:1,uni:1,ps:20})]}],
     fin:[
       {title:"Bear hold + reverse lunge, 2 rounds, then neck", steps:[["rounds",2,[["w",30,"Bear hold","Knees 2cm off the floor, back flat"],["w",30,"Reverse lunge","Alternate legs, controlled"]]]]},
-      {title:"Bear crawl + attack hold, 2 rounds, then neck", steps:[["rounds",2,[["w",30,"Bear crawl","Knees low, back flat"],["w",30,"Attack-position hold","Hips back, elbows out"]]]]},
-      {title:"Race-run circuit, done once", steps:[["w",40,"Attack-position hold","Hold it like the top of a race run"],["n",5,"Broad jumps to stick","Jump far, land quiet, stick it"],["w",40,"Bear crawl","Knees low, back flat"],["n","6/side","Skater hops","Stick each landing"],["w",40,"Attack-position hold","Last section. Stay loose"]]}]}
+      {title:"Bear crawl + attack hold, 2 rounds, then neck", steps:[["rounds",2,[["w",30,"Bear crawl","Knees low, back flat"],["w",30,"Attack-position hold","Feet about shoulder-width, weight through the balls and mid-foot, heels dropped. Hips back (a hinge, not a squat), knees slightly bent, flat back, core braced. Chest low and forward, hands on invisible bars, elbows out. Eyes 3 to 4 m ahead. Heavy feet, light hands"]]]]},
+      {title:"Race-run circuit, done once", steps:[["w",40,"Attack-position hold","Feet about shoulder-width, weight through the balls and mid-foot, heels dropped. Hips back (a hinge, not a squat), knees slightly bent, flat back, core braced. Chest low and forward, hands on invisible bars, elbows out. Eyes 3 to 4 m ahead. Heavy feet, light hands"],["n",5,"Broad jumps to stick","Jump far, land quiet, stick it"],["w",40,"Bear crawl","Knees low, back flat"],["n","6/side","Skater hops","Stick each landing"],["w",40,"Attack-position hold","Last section. Stay loose"]]}]}
 };
 const MAINT = {
   AC:{name:"Legs and posterior chain", blurb:"In-season: A and C stations mixed, Phase 2 moves, 2 sets.",
@@ -737,7 +737,7 @@ function openPreview(L){
     h += `<div class="station"><span class="n">${i+1}</span><div><span class="label">${esc(st.label)}${mv.load && c.phase!==1?" · backpack":""}</span><h4>${esc(mv.move)}</h4><p>${esc(mv.detail)}</p>${mv.demo?`<p><a href="${esc(mv.demo)}" target="_blank" rel="noopener">Watch a demo</a></p>`:""}<span class="tgt">${esc(mv.target)}${pairs?(mv.uni&&mv.ps?` per set · ${mv.ps}s each side`:" per set"):c.phase===1?(mv.uni?` · ${Math.min(P1.work[c.week-1],mv.cap||999)}s each side`:` in ${P1.work[c.week-1]}s`):""}</span>${mv.limit && mv.limit.weeks.includes(c.week)?`<div class="last">Weeks 1–2: 2 sets only</div>`:""}${last?`<div class="last">Last time (${esc(fmtD(parseYmd(last.date)))}): <b>${esc(summarize(last.entries))}</b></div>`:""}</div></div>`;
   });
   h += `</div></div>
-  <div class="card"><span class="label">Finisher · 4 min</span><div style="font-weight:700;margin-top:2px">${esc(fin.title)}</div>${neckAfter?`<div class="small muted">Then neck isometrics, about 2 min: press and resist front, back, each side, 10s each, 2 rounds at half effort.</div>`:""}</div>
+  <div class="card"><span class="label">Finisher · 4 min</span><div style="font-weight:700;margin-top:2px">${esc(fin.title)}</div>${/ttack/.test(JSON.stringify(fin.steps))?`<div class="small" style="margin-top:4px"><a href="https://www.bikeradar.com/advice/skills/mtb-attack-position/" target="_blank" rel="noopener">How to hold the attack position</a>. Check it side-on in a mirror or a phone video.</div>`:""}${neckAfter?`<div class="small muted">Then neck isometrics, about 2 min: press and resist front, back, each side, 10s each, 2 rounds at half effort.</div>`:""}</div>
   <div class="small muted">Finish each set feeling you could do 2 more good reps. Joint pain (not muscle burn) means switch to the easier version.</div>
   <button class="btn primary block" data-act="start" data-w="${L}">Start · 20–30 min</button>
   <button class="btn ghost block" data-act="quicklog" data-w="${L}">Log without timer</button>`;
