@@ -670,7 +670,7 @@ function renderProgress(c){
     rows.push(`<div class="bmrow" style="grid-template-columns:1fr auto"><div class="nm">${esc(lm.move)}<small>${hist.length} session${hist.length>1?"s":""} · first ${esc(first.reps)}${first.load?` × ${esc(first.load)}kg`:""}</small></div><div class="v" style="font-size:20px">${esc(last.reps)}${last.load?`<span style="font-size:15px"> × ${esc(last.load)}kg</span>`:""}</div></div>`);
   });
   if (IS_APP) h += `<section class="card stack"><h3 style="font-size:22px">Backup</h3><div class="small muted">Your log lives on this phone. Save a backup file now and then (to Drive or Files) so a lost or reset phone doesn't cost you the season.${Store.settings.lastBackup?` Last backup: ${esc(fmtDow(new Date(Store.settings.lastBackup)))}.`:""}</div>
-    <div class="row wrap"><button class="btn sm primary" data-act="backup">Save backup file</button><label class="btn sm ghost" for="restore-file">Restore from file</label><input id="restore-file" type="file" accept="application/json,.json" hidden></div><div id="restorebox"></div></section>`;
+    <div class="row wrap"><button class="btn sm primary" data-act="backup">Save backup file</button><label class="btn sm ghost" for="restore-file">Restore from file</label><input id="restore-file" type="file" accept=".txt,.json,text/plain,application/json" hidden></div><div id="restorebox"></div></section>`;
   h += `<section class="card stack"><h3 style="font-size:22px">Strength log</h3><div class="small muted">Best set from your latest session of each Phase 2 and 3 move.</div>${rows.length ? `<div class="bm">${rows.join("")}</div>` : `<div class="empty">Starts filling in from Phase 2 (Jan 12), when sets, reps and backpack load are logged.</div>`}</section>`;
   view.innerHTML = h;
 }
@@ -1091,17 +1091,28 @@ document.addEventListener("click", async e => {
 
 /* ============ Backup (installed app only) ============ */
 let pendingRestore = null;
+// Chrome on Android refuses to share .json files, so share as .txt and fall back to a download.
+function downloadFile(blob, name){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
 async function doBackup(){
   const data = {app:"dh-offseason-tracker", version:1, exportedAt:new Date().toISOString(), sessions:Store.sessions, benchmarks:Store.benchmarks, settings:Store.settings};
-  const blob = new Blob([JSON.stringify(data, null, 1)], {type:"application/json"});
-  const name = `dh-tracker-backup-${ymd(new Date())}.json`;
+  const text = JSON.stringify(data, null, 1);
+  const name = `dh-tracker-backup-${ymd(new Date())}.txt`;
+  let how = null;
   try {
-    const file = new File([blob], name, {type:"application/json"});
-    if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:"DH tracker backup"}); }
-    else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
-    await Store.setSettings({lastBackup: Date.now()});
-    toast("Backup saved");
-  } catch(e){ if (e && e.name !== "AbortError") toast("Couldn't save the backup. Try again."); }
+    const file = new File([text], name, {type:"text/plain"});
+    if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:"DH tracker backup"}); how = "shared"; }
+  } catch(e){
+    if (e && e.name === "AbortError") return; // closed the share menu
+  }
+  if (!how){
+    try { downloadFile(new Blob([text], {type:"text/plain"}), name); how = "download"; }
+    catch(e){ toast("Couldn't save the backup. Try again."); return; }
+  }
+  try { await Store.setSettings({lastBackup: Date.now()}); } catch(e){}
+  toast(how === "download" ? "Backup saved to your Downloads folder" : "Backup saved");
 }
 document.addEventListener("change", e => {
   if (e.target.id !== "restore-file" || !e.target.files[0]) return;
