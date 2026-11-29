@@ -502,10 +502,10 @@ function formatLine(ctx){
 
 /* ============ Store: account db with local fallback ============ */
 const IS_APP = !!window.DH_APP;
-const COLLS = ["sessions","benchmarks","bikes","crashes","checkins"];
+const COLLS = ["sessions","benchmarks","bikes","crashes","checkins","assessments"];
 const isStrength = s => ["A","B","C","AC"].includes(s.w);
 const Store = {
-  mode:"pending", sessions:[], benchmarks:[], bikes:[], crashes:[], checkins:[], settings:{offset:0}, db:null, ready:false,
+  mode:"pending", sessions:[], benchmarks:[], bikes:[], crashes:[], checkins:[], assessments:[], settings:{offset:0}, db:null, ready:false,
   async init(){
     let use = null;
     for (let i=0; i<30 && !use && !IS_APP; i++){ if (window.claude && typeof window.claude.use==="function") use = window.claude.use.bind(window.claude); else await new Promise(r=>setTimeout(r,100)); }
@@ -651,6 +651,12 @@ function renderToday(c){
     const bar = Store.settings.hasBar===true;
     h += `<section class="card row between" style="gap:14px"><div style="min-width:0;flex:1"><span class="label">Pull-up bar</span><div style="font-weight:700">${bar ? "Bar moves are on" : "No bar yet: doorframe holds instead"}</div><div class="small muted">${bar ? "Dead hangs in the warm-up and Workout B finisher." : "Turn this on when your bar arrives after Christmas. Phase 2 (Jan 12) needs it."}</div></div><button class="btn sm ${bar?"ghost":"primary"}" data-act="togglebar" aria-pressed="${bar}">${bar?"Turn off":"I have it"}</button></section>`;
   }
+  // rider skills nudge: once per phase
+  if (c.phase!=="M" && !c.before){
+    const phStart = (c.phase-1)*6;
+    if (!Store.assessments.some(x=>x.wk>=phStart && x.wk<=c.wk)) h += `<div class="banner info"><div><strong>Rate your riding skills</strong> for Phase ${c.phase}. Two minutes, and the app suggests which drills to focus on. <button class="linkbtn" data-act="assess">Rate now</button></div></div>`;
+  }
+  h += `<section class="card row between" style="gap:14px"><div style="min-width:0;flex:1"><span class="label">Tools</span><div style="font-weight:700">Breathing and pre-race routine</div><div class="small muted">Guided breathing for focus or calm, and a 25-minute race-day warm-up.</div></div><button class="btn sm ghost" data-act="tools">Open</button></section>`;
   // plan adjust
   h += `<details class="ref card"><summary>Missed a week? Adjust the plan</summary>
     <p>If you miss a week, repeat the last week you finished. If you miss two or more, restart the current phase at week 2. Shift the plan back here and every screen follows.</p>
@@ -701,6 +707,7 @@ function renderProgress(c){
   let streak = 0; for (let w=c.wk; w>=0; w--){ const n = strength.filter(s=>s.wk===w).length; if (n>=2) streak++; else if (w===c.wk) continue; else break; }
   let h = `<h2 style="font-size:28px">Progress</h2>
   ${recapCard(progWk==null ? c.wk : progWk, c)}
+  ${skillsCard(c)}
   <div class="stats"><div class="stat"><b>${strength.length}</b><span>sessions done</span></div><div class="stat"><b>${Math.min(c.wk+1,18)}<span style="font-size:18px;color:var(--muted)">/18</span></b><span>program week</span></div><div class="stat"><b>${streak}</b><span>week streak (2+)</span></div></div>`;
 
   // benchmarks
@@ -747,13 +754,14 @@ function renderProgress(c){
   });
   if (IS_APP) h += `<section class="card stack"><h3 style="font-size:22px">Backup</h3><div class="small muted">Your log lives on this phone. Save a backup file now and then (to Drive or Files) so a lost or reset phone doesn't cost you the season.${Store.settings.lastBackup?` Last backup: ${esc(fmtDow(new Date(Store.settings.lastBackup)))}.`:""}</div>
     <div class="row wrap"><button class="btn sm primary" data-act="backup">Save backup file</button><label class="btn sm ghost" for="restore-file">Restore from file</label><input id="restore-file" type="file" accept=".txt,.json,text/plain,application/json" hidden></div><div id="restorebox"></div></section>`;
+  h += exportCard();
   h += `<section class="card stack"><h3 style="font-size:22px">Strength log</h3><div class="small muted">Best set from your latest session of each Phase 2 and 3 move.</div>${rows.length ? `<div class="bm">${rows.join("")}</div>` : `<div class="empty">Starts filling in from Phase 2 (Jan 12), when sets, reps and backpack load are logged.</div>`}</section>`;
   view.innerHTML = h;
 }
 
 /* ============ Overlays: preview, quick log, benchmarks ============ */
 const overlay = $("#overlay");
-function closeOverlay(){ overlay.innerHTML = ""; document.body.style.overflow = ""; }
+function closeOverlay(){ if (typeof breathStop==="function") breathStop(); overlay.innerHTML = ""; document.body.style.overflow = ""; }
 function openSheet(html){ overlay.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="in">${html}</div></div>`; document.body.style.overflow = "hidden"; overlay.querySelector(".sheet").scrollTop = 0; }
 const closeBtn = `<button class="iconbtn" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
 
@@ -1164,6 +1172,189 @@ function openCrash(id){
   });
 }
 
+/* ============ Phase B: skills assessment ============ */
+const ASSESS = [
+  {k:"position", name:"Body position", drills:["Attack position and bike-body separation"], levels:[
+    "Stiff. Weight ends up back, or over the front on steeps",
+    "Can hold the attack position on easy trails",
+    "Centred and loose on most trails. Arms and legs soak up hits",
+    "Move the bike freely under you at speed, pumping and separating",
+    "Neutral and active on rough race-pace terrain without thinking"]},
+  {k:"braking", name:"Braking", drills:["Braking stops","Brake then turn","Braking in rough terrain"], levels:[
+    "Dragging the brakes most of the way down",
+    "Mostly brake before features, sometimes still in turns",
+    "Brake hard on the straights and release into turns",
+    "Pick braking spots on smooth ground through rough sections",
+    "Brake late and short, carrying maximum speed at race pace"]},
+  {k:"cornering", name:"Cornering", drills:["Lean-the-bike corners","Figure-8s and tight slalom","Smooth lean and release","Pump the turns","Berms vs flat turns"], levels:[
+    "Lean the body, not the bike. Unsure in flat turns",
+    "OK in berms, but wash out on loose flat turns",
+    "Lean the bike, outside foot down, eyes through the turn",
+    "Pump turns for speed. Confident on loose and off-camber",
+    "Fast and consistent in any turn and on any surface"]},
+  {k:"jumps", name:"Jumps", drills:["Wheel lifts","Pump without pedalling"], levels:[
+    "Avoid jumps. Wheels stay on the ground",
+    "Small rollers and tabletops with control",
+    "Comfortable on medium tables, popping off the lip",
+    "Clear doubles, adjust in the air and land smoothly",
+    "Pump or scrub jumps to keep speed at race pace"]},
+  {k:"drops", name:"Drops", drills:["Curb and rolling drops","Wheel lifts"], levels:[
+    "Roll small drops slowly, or avoid them",
+    "Roll and drop small ledges with control",
+    "Manual off medium drops and land balanced",
+    "Hit bigger drops at speed and choose the landing",
+    "Drops and gaps at race speed with no hesitation"]},
+  {k:"lines", name:"Line choice", drills:["High in, early exit","Section and link","Trail repeats"], levels:[
+    "Ride wherever the bike goes",
+    "Look a few metres ahead and follow the obvious line",
+    "Pick lines on a track walk and ride them most of the time",
+    "Adapt lines at speed, using high entries and inside or outside lines",
+    "Read new tracks quickly and find fast lines in practice"]}];
+const LEVEL_NAMES = ["Learning","Building","Solid","Fast","Race-ready"];
+function levelOf(scores){ const v = ASSESS.map(a=>scores[a.k]||0).filter(Boolean); if (!v.length) return null; const avg = v.reduce((a,b)=>a+b,0)/v.length; return {avg, name: LEVEL_NAMES[Math.min(4, Math.max(0, Math.round(avg)-1))]}; }
+function drillWhen(name){
+  for (const ph of [1,2,3]) { const i = SKILLS[ph].blocks.findIndex(bl => bl.some(d=>d.name===name)); if (i>=0) return `Phase ${ph}, weeks ${i*2+1} to ${i*2+2}`; }
+  return "";
+}
+function skillsCard(c){
+  const list = Store.assessments.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+  const last = list[list.length-1], prev = list[list.length-2];
+  let h = `<section class="card stack"><div class="row between"><h3 style="font-size:22px">Rider skills</h3><button class="btn sm ${last?"ghost":"primary"}" data-act="assess">${last?"Reassess":"Assess"}</button></div>`;
+  if (!last){ h += `<div class="small muted">Rate yourself on six riding skills in about two minutes. You get a level, and the app points you at the drills for your weakest skills. Reassess at the start of each phase.</div></section>`; return h; }
+  const lv = levelOf(last.scores);
+  h += `<div class="row between"><div><span class="label">Level</span><div style="font-family:var(--display);font-weight:800;font-size:30px;line-height:1">${esc(lv.name)}</div></div><div class="small muted" style="text-align:right">${esc(lv.avg.toFixed(1))} / 5<br>${esc(fmtDow(parseYmd(last.date)))}</div></div><div>`;
+  ASSESS.forEach(a => { const v = last.scores[a.k]||0, pv = prev ? prev.scores[a.k]||0 : null;
+    h += `<div style="display:grid;grid-template-columns:96px 1fr 40px;gap:8px;align-items:center;padding-block:5px"><span class="small" style="font-weight:600">${esc(a.name)}</span><span style="height:10px;background:var(--surface2);border-radius:5px;position:relative;overflow:hidden">${pv!=null?`<i style="position:absolute;inset:0 auto 0 0;width:${pv*20}%;background:color-mix(in srgb,var(--accent) 35%,transparent)"></i>`:""}<i style="position:absolute;inset:0 auto 0 0;width:${v*20}%;background:var(--accent);border-radius:5px"></i></span><span class="small num" style="text-align:right">${v}${pv!=null&&v!==pv?`<b style="color:${v>pv?"var(--good)":"var(--warn)"}"> ${v>pv?"+":""}${v-pv}</b>`:""}</span></div>`; });
+  h += `</div>${prev?`<div class="small muted">Faded bar: your previous assessment (${esc(fmtD(parseYmd(prev.date)))}).</div>`:""}`;
+  const weakest = ASSESS.slice().sort((x,y)=>(last.scores[x.k]||0)-(last.scores[y.k]||0)).slice(0,2);
+  h += `<div class="stack" style="gap:6px"><span class="label">Focus next</span>${weakest.map(a=>`<div class="small"><b>${esc(a.name)}:</b> ${a.drills.map(d=>`${esc(d)}${drillWhen(d)?` <span class="muted">(${esc(drillWhen(d))})</span>`:""}`).join("; ")}</div>`).join("")}</div></section>`;
+  return h;
+}
+function openAssess(){
+  const last = Store.assessments.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||"")).pop();
+  const scores = Object.assign({}, last ? last.scores : {});
+  const draw = () => {
+    const done = ASSESS.filter(a=>scores[a.k]).length;
+    openSheet(`<div class="sheethead"><div><span class="label">${done} of 6 rated</span><h2 style="font-size:30px">Rate your riding</h2></div>${closeBtn}</div>
+      <p class="muted" style="margin:0">Pick the line that best describes how you ride right now, not on your best day.</p>
+      ${ASSESS.map(a=>`<div class="card stack" style="padding:12px"><span class="label">${esc(a.name)}</span>${a.levels.map((t,i)=>`<button type="button" class="check" data-score="${a.k}" data-v="${i+1}" aria-pressed="${scores[a.k]===i+1}"><span class="box">${i+1}</span><span style="text-decoration:none;color:var(--ink)">${esc(t)}</span></button>`).join("")}</div>`).join("")}
+      <div class="field"><label for="as-notes">Notes (optional)</label><textarea id="as-notes" placeholder="What feels weakest, what you want to work on">${esc(overlay._asNotes||"")}</textarea></div>
+      <button class="btn primary block" data-act="saveassess">${done===6?"Save assessment":`Rate all 6 to save (${done} done)`}</button>`);
+    overlay.querySelectorAll("[data-score]").forEach(b => b.addEventListener("click", () => { scores[b.dataset.score] = Number(b.dataset.v); overlay._asNotes = $("#as-notes").value; const keep = overlay.querySelector(".sheet").scrollTop; draw(); overlay.querySelector(".sheet").scrollTop = keep; }));
+    overlay._scores = scores;
+  };
+  overlay._asNotes = ""; draw();
+}
+
+/* ============ Phase B: breathing and pre-race routine ============ */
+const BREATH = [
+  {k:"box", name:"Box breathing", use:"Calm and focus at the start gate or before a hard session", phases:[["In",4],["Hold",4],["Out",4],["Hold",4]]},
+  {k:"sigh", name:"Physiological sigh", use:"Fast reset after a crash, a bad run or a nervous moment", phases:[["In",2],["Top up",1],["Long out",6]]},
+  {k:"relax", name:"4-7-8 wind-down", use:"Settle down the night before a race, or to fall asleep", phases:[["In",4],["Hold",7],["Out",8]]}];
+let breath = null;
+function openBreath(k){
+  const b = BREATH.find(x=>x.k===k) || BREATH[0];
+  openSheet(`<div class="sheethead"><div><span class="label">Breathing</span><h2 style="font-size:30px">${esc(b.name)}</h2></div>${closeBtn}</div>
+    <p class="muted" style="margin:0">${esc(b.use)}. Breathe through your nose; exhale through your mouth if it helps.</p>
+    <div class="daychips" role="group" aria-label="Duration">${[1,2,3,5].map(m=>`<button type="button" data-act="breathmin" data-k="${b.k}" data-m="${m}" aria-pressed="${(breath&&breath.min||2)===m}">${m} min</button>`).join("")}</div>
+    <div style="display:grid;place-items:center;padding-block:20px"><div id="bcirc" style="width:min(70vw,260px);aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--rest) 25%,var(--surface));border:3px solid var(--rest);display:grid;place-items:center;transform:scale(.6);transition:transform 1s linear"><div style="text-align:center"><div id="bphase" style="font-family:var(--display);font-weight:800;font-size:34px">Ready</div><div id="bcount" class="num muted" style="font-size:20px"></div></div></div></div>
+    <div id="bleft" class="small muted" style="text-align:center"></div>
+    <button class="btn primary block" data-act="breathgo" data-k="${b.k}">${breath&&breath.running?"Stop":"Start"}</button>`);
+  breath = Object.assign(breath && breath.k===b.k ? breath : {min:2}, {k:b.k, b, running:false});
+}
+function breathStop(){ if (breath){ clearInterval(breath.t); breath.running = false; } }
+function breathStart(){
+  ensureAudio(); lockScreen();
+  const b = breath.b; const total = breath.min*60; const t0 = Date.now(); breath.running = true;
+  const cyc = b.phases.reduce((a,p)=>a+p[1],0);
+  let lastPh = -1;
+  breath.t = setInterval(() => {
+    const el = (Date.now()-t0)/1000; const circ = $("#bcirc"); if (!circ){ breathStop(); return; }
+    if (el >= total){ breathStop(); $("#bphase").textContent = "Done"; $("#bcount").textContent = ""; circ.style.transform = "scale(.6)"; beep(660,.2,.15); const g = overlay.querySelector('[data-act="breathgo"]'); if (g) g.textContent = "Start again"; return; }
+    let into = el % cyc, i = 0; while (into >= b.phases[i][1]){ into -= b.phases[i][1]; i++; }
+    const [name, dur] = b.phases[i];
+    if (i !== lastPh){ lastPh = i; beep(name.startsWith("In")||name==="Top up" ? 520 : name.includes("out")||name==="Out" ? 392 : 440, .08, .08);
+      const scale = name==="In" ? 1 : name==="Top up" ? 1.05 : /out|Out/.test(name) ? .6 : null;
+      if (scale){ circ.style.transitionDuration = dur+"s"; circ.style.transform = `scale(${scale})`; } }
+    $("#bphase").textContent = name; $("#bcount").textContent = Math.ceil(dur-into);
+    $("#bleft").textContent = `${clock(total-el)} left`;
+  }, 100);
+}
+function routineSteps(){
+  const S = []; const add = o => S.push(Object.assign({part:"Routine"}, o));
+  add({k:"rest", secs:10, name:"Pre-race routine", cue:"About 25 minutes. Start it so you finish 5 to 10 minutes before your start time", sec:"Get ready"});
+  add({k:"work", secs:600, name:"Easy spin", cue:"Trainer, rollers or a gentle road loop. Raise your heart rate slowly", sec:"Warm-up", easy:1});
+  for (let i=1;i<=3;i++){ add({k:"work", secs:10, name:"Attack-position effort", cue:"Hard and smooth, out of the saddle", sec:`Efforts · ${i} of 3`}); add({k:"rest", secs:50, name:"Spin easy", sec:"Efforts"}); }
+  [["Leg swings, front to back","Each leg, hold something for balance"],["Leg swings, side to side","Each leg"],["Hip openers","Deep lunge, rotate open, both sides"],["Arm circles and wrist rolls","Loosen shoulders, forearms and grip"],["Snap-downs","5 easy reps, wake the legs up"]].forEach(([n,c],i)=>add({k:"work", secs:60, name:n, cue:c, sec:`Mobility · ${i+1} of 5`}));
+  add({k:"work", secs:120, name:"Visualise your run", cue:"Eyes closed. Ride the whole track in your head at race speed: braking points, lines, where you'll pedal", sec:"Mind"});
+  add({k:"work", secs:15, name:"Short sprint", cue:"Full gas, then ease off", sec:"Sprints · 1 of 2"}); add({k:"rest", secs:60, name:"Spin easy", sec:"Sprints"});
+  add({k:"work", secs:15, name:"Short sprint", cue:"Full gas, then ease off", sec:"Sprints · 2 of 2"});
+  add({k:"rest", secs:30, name:"Head to the start", sec:"Start gate"});
+  for (let i=0;i<8;i++) [["Breathe in",4],["Hold",4],["Breathe out",4],["Hold",4]].forEach(([n,s2])=>add({k:n.startsWith("Breathe")?"work":"rest", secs:s2, name:n, cue:"Box breathing at the gate: shoulders loose, hands relaxed on the grips", sec:"Start gate · box breathing", easy:1}));
+  return S;
+}
+
+/* ============ Phase B: export ============ */
+const csvCell = v => { const t = v==null ? "" : String(v); return /[",\n]/.test(t) ? `"${t.replace(/"/g,'""')}"` : t; };
+const toCsv = rows => rows.map(r=>r.map(csvCell).join(",")).join("\n");
+function exportData(kind){
+  const ss = Store.sessions.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+  let rows, name;
+  if (kind==="sessions"){
+    rows = [["Date","Program week","Type","Activity","Minutes","Effort (1-10)","Feel","Trail or park","Laps","Conditions","Bike","Notes"]];
+    ss.forEach(s => { const p = planAt(s.wk||0); const b = s.bike ? (Store.bikes.find(x=>x.id===s.bike)||{}).name : "";
+      rows.push([s.date, p.phase==="M"?"Maintenance":`P${p.phase} W${p.week}`, sessionTag(s), sessionTitle(s), s.dur?Math.round(s.dur/60):"", s.rpe||"", s.feel?(FEEL.find(f=>f.k===s.feel)||{}).t:"", s.place||"", s.laps||"", s.cond||"", b||"", s.notes||""]); });
+    name = "sessions";
+  } else if (kind==="sets"){
+    rows = [["Date","Workout","Station","Move","Set or round","Number","Reps or seconds","Backpack kg"]];
+    ss.forEach(s => (s.entries||[]).forEach(e => rows.push([s.date, sessionTag(s), e.st, canon(e.move), e.kind, e.n, e.reps, e.load||""])));
+    name = "sets-and-reps";
+  } else if (kind==="benchmarks"){
+    rows = [["Date"].concat(BENCH.map(b=>`${b.name} (${b.unit})`)).concat(["Notes"])];
+    Store.benchmarks.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||"")).forEach(x => rows.push([x.date].concat(BENCH.map(b=>x[b.k]??"")).concat([x.notes||""])));
+    name = "benchmarks";
+  } else {
+    rows = [["Date","Trail or park","What happened","What hurt","How bad","Days off","Damage","Notes"]];
+    Store.crashes.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||"")).forEach(x => rows.push([x.date, x.place||"", x.what||"", (x.parts||[]).join("; "), x.sev||"", x.daysOff??"", x.damage||"", x.notes||""]));
+    name = "crashes";
+  }
+  return {name:`dh-${name}-${ymd(new Date())}.csv`, text:toCsv(rows), count:rows.length-1};
+}
+async function saveFile(name, text, mime){
+  if (IS_APP){
+    try { const file = new File([text], name, {type:mime}); if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:name}); return "shared"; } }
+    catch(e){ if (e && e.name==="AbortError") return null; }
+    downloadFile(new Blob([text], {type:mime}), name); return "download";
+  }
+  try { const dl = await claude.use("downloads"); if (!dl) return "unavailable"; await dl.save({filename:name, data:text}); return "saved"; }
+  catch(e){ return null; }
+}
+function exportCard(){
+  return `<section class="card stack"><h3 style="font-size:22px">Export</h3><div class="small muted">Save your history as spreadsheet files (CSV). They open in Google Sheets or Excel.</div>
+    <div class="row wrap">${[["sessions","All activities"],["sets","Sets and reps"],["benchmarks","Benchmarks"],["crashes","Crash log"]].map(([k,l])=>`<button class="btn sm ghost" data-act="export" data-k="${k}">${l}</button>`).join("")}</div></section>`;
+}
+
+/* ============ Phase B click handling ============ */
+async function phaseBClick(a, t){
+  switch(a){
+    case "assess": openAssess(); return true;
+    case "saveassess": { const sc = overlay._scores||{}; if (ASSESS.some(x=>!sc[x.k])){ toast("Rate all six skills to save."); return true; }
+      const c = current(); try { await Store.put("assessments", {date:ymd(new Date()), wk:c.wk, scores:sc, notes:$("#as-notes").value.trim()}); closeOverlay(); toast(`Saved. Level: ${levelOf(sc).name}`); } catch(e){ toast("Couldn't save. Try again."); } return true; }
+    case "breath": breathStop(); breath = null; openBreath(t.dataset.k); return true;
+    case "breathmin": breathStop(); breath.min = Number(t.dataset.m); openBreath(t.dataset.k); return true;
+    case "breathgo": if (breath.running){ breathStop(); t.textContent = "Start"; } else { t.textContent = "Stop"; breathStart(); } return true;
+    case "routine": closeOverlay(); startRun("R"); return true;
+    case "export": { const ex = exportData(t.dataset.k); if (!ex.count){ toast("Nothing to export yet."); return true; } const r = await saveFile(ex.name, ex.text, "text/csv"); if (r==="download") toast("Saved to your Downloads folder"); else if (r==="unavailable") toast("Export isn't available here. Use the installed app."); else if (r) toast("Exported"); return true; }
+    case "tools": openTools(); return true;
+  }
+  return false;
+}
+function openTools(){
+  openSheet(`<div class="sheethead"><div><span class="label">Tools</span><h2 style="font-size:30px">Breathing and race day</h2></div>${closeBtn}</div>
+    <div class="card stack"><span class="label">Breathing</span>${BREATH.map(b=>`<button class="dayitem" data-act="breath" data-k="${b.k}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag" style="font-size:13px">${b.phases.map(p=>p[1]).join("-")}</span><div class="grow"><b>${esc(b.name)}</b><div class="small muted">${esc(b.use)}</div></div></button>`).join("")}</div>
+    <div class="card stack"><span class="label">Race day</span><div><b>Pre-race routine</b><div class="small muted">About 25 minutes, guided: easy spin, attack efforts, mobility, visualising your run, two sprints, then box breathing at the gate. Start it 30 to 35 minutes before your start time.</div></div><button class="btn primary block" data-act="routine">Start routine</button></div>`);
+}
+
 /* ============ Phase A click handling ============ */
 async function phaseAClick(a, t){
   switch(a){
@@ -1230,6 +1421,7 @@ function openBench(id){
 
 /* ============ Session runner ============ */
 function buildSteps(L, ctx){
+  if (L==="R") return routineSteps();
   const S = [];
   let part = "Warm-up";
   const add = (o) => { o.part = o.part || part; S.push(o); };
@@ -1310,7 +1502,7 @@ function buildSteps(L, ctx){
 }
 
 const PART_SECS = {"Drills":1500, "Apply it":600, "Warm-up":240, "Main block":720, "Finisher":240, "Neck":120, "Intervals":1440};
-function partTarget(part){ if (!run) return 0; if (run.L==="S" && part==="Warm-up") return 420; let t = PART_SECS[part]||0; if (part==="Warm-up" && run.steps.some(s=>s.part==="Warm-up" && s.name.startsWith("Neck"))) t += 120; return t; }
+function partTarget(part){ if (!run) return 0; if (run.L==="R") return run.steps.reduce((a,x)=>a+(x.secs||0),0); if (run.L==="S" && part==="Warm-up") return 420; let t = PART_SECS[part]||0; if (part==="Warm-up" && run.steps.some(s=>s.part==="Warm-up" && s.name.startsWith("Neck"))) t += 120; return t; }
 let run = null; // {L, ctx, steps, idx, remain, endAt, paused, log:{}, startedAt}
 let tick = null, wakeLock = null, audio = null;
 function ensureAudio(){ try { if (!audio) audio = new (window.AudioContext||window.webkitAudioContext)(); if (audio.state==="suspended") audio.resume(); } catch(e){} }
@@ -1323,8 +1515,8 @@ function saveRun(){ if (run) lsSet("dh-run", run); }
 function startRun(L){
   const c = current();
   const ctx = {phase:c.phase, week:c.week, deload:c.deload, wk:c.wk, sets: (previewSets && previewSets.L===L) ? previewSets.n : null};
-  if (ctx.phase!==1 && ctx.phase!=="M" && !ctx.sets && L!=="I" && L!=="S") ctx.sets = setsFor(ctx);
-  if (ctx.phase==="M" && !ctx.sets && L!=="I" && L!=="S") ctx.sets = 2;
+  if (ctx.phase!==1 && ctx.phase!=="M" && !ctx.sets && L!=="I" && L!=="S" && L!=="R") ctx.sets = setsFor(ctx);
+  if (ctx.phase==="M" && !ctx.sets && L!=="I" && L!=="S" && L!=="R") ctx.sets = 2;
   ensureAudio(); lockScreen();
   run = {L, ctx, steps:buildSteps(L, ctx), idx:0, log:{}, startedAt:Date.now(), paused:false};
   enterStep(0, true);
@@ -1429,7 +1621,7 @@ function drawRunner(){
   const mainBtn = (st.k==="set"||st.k==="reps") ? `<button class="btn primary" data-act="rdone">${st.k==="set"?"Done, log set":"Done"}</button>`
     : `<button class="btn ${run.paused?"primary":""}" data-act="rplay">${run.paused?(run.idx===0?"Start":"Resume"):"Pause"}</button>`;
   overlay.innerHTML = `<div class="runner ${cls}" role="dialog" aria-modal="true" aria-label="Workout in progress"><div class="in">
-    <div class="rtop"><div class="sec"><span class="label">${run.L==="I"?"Bike intervals":run.L==="S"?"Skills session":`Workout ${run.L==="AC"?"A+C":esc(run.L)}`}</span><div>${esc(st.sec)}</div></div>
+    <div class="rtop"><div class="sec"><span class="label">${run.L==="I"?"Bike intervals":run.L==="R"?"Pre-race routine":run.L==="S"?"Skills session":`Workout ${run.L==="AC"?"A+C":esc(run.L)}`}</span><div>${esc(st.sec)}</div></div>
       ${st.k==="rest"||st.k==="work" ? `<button class="iconbtn" data-act="radd" aria-label="Add 15 seconds" style="width:auto;padding:0 10px;font-weight:700">+15s</button>` : ""}
       <button class="iconbtn" data-act="rexit" aria-label="Exit workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="rparts"><span><span class="label">${esc(st.part||"")}</span> <b id="rpart" class="num"></b></span><span class="small muted">Session <b id="rtotal" class="num">0:00</b></span></div>
@@ -1449,6 +1641,7 @@ function finishRun(){
   clearInterval(tick);
   try { wakeLock && wakeLock.release(); } catch(e){}
   beep(988,.15); setTimeout(()=>beep(1319,.3),180); buzz([100,50,100,50,200]);
+  if (run.L==="R"){ run = null; lsDel("dh-run"); closeOverlay(); render(); toast("Routine done. Have a great run."); return; }
   run.summary = true; run.dur = Math.round((Date.now()-run.startedAt)/1000);
   saveRun(); drawSummary();
 }
@@ -1519,7 +1712,7 @@ document.addEventListener("click", async e => {
     case "start": startRun(t.dataset.w); break;
     case "quicklog": openQuickLog(t.dataset.w, t.dataset.date); break;
     case "editact": openActivity({editId:t.dataset.id}); break;
-    default: if (await phaseAClick(a, t, e)) break;
+    default: if (await phaseAClick(a, t, e)) break; if (await phaseBClick(a, t)) break;
     case "bench": openBench(t.dataset.id); break;
     case "shift": await Store.setSettings({offset: Math.min(0, (Store.settings.offset||0) + Number(t.dataset.d))}); toast(Number(t.dataset.d)<0 ? "Plan shifted back a week" : "Plan shifted forward a week"); break;
     case "togglebar": await Store.setSettings({hasBar: !(Store.settings.hasBar===true)}); toast(Store.settings.hasBar ? "Bar moves on" : "Back to doorframe holds"); break;
