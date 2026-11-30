@@ -1515,7 +1515,7 @@ function nextRace(from){ const k = ymd(from || new Date()); return racesSorted()
 function daysTo(ds){ return Math.round((parseYmd(ds) - new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()))/86400000); }
 function seasonWeek(wk){
   const cw = wk - (Store.settings.offset||0);
-  const rs = racesSorted();
+  const rs = racesSorted().filter(r => r.date >= ymd(START));
   const rw = r => calWkOf(raceDay(r));
   if (!rs.length) return {block:"maint", title:"In-season maintenance", letters:["AC","B"], sets:2, note:"Two short sessions a week. Add your races and the plan builds toward them."};
   const inWk = rs.filter(r => rw(r)===cw);
@@ -2810,6 +2810,7 @@ function fuelPlanCard(r){
       <li><b>${esc(day(-3))} on:</b> top up carbs at every meal (extra rice, pasta, bread). Don't try new foods.</li>
       <li><b>Track walk and practice days:</b> snack between lifts, a bottle an hour, salty snacks in the heat. No caffeine after 2 pm, it costs sleep.</li>
       <li><b>Race day:</b> meal, fluid, caffeine and last snack are on the timeline above${r.start?" at clock times":" once you add your start time"}.</li>
+      ${Store.settings.crampHistory?`<li><b>You've cramped on long events before:</b> start well hydrated, drink a sodium-rich mix all day (Skratch, with a higher-sodium sachet for the second half), and don't skip food on practice days.</li>`:""}
       <li><b>After:</b> carbs plus protein within an hour (recovery shake or chocolate milk). Drink back 150% of what you lost.</li></ul>`}
     <div class="small muted">General guidance from sports-nutrition position stands, not a personal plan.</div></section>`;
 }
@@ -2916,6 +2917,16 @@ document.addEventListener("submit", async e => {
 
 TEAM.status.trainer.push(c => { const g = legGap(); return g ? {t:`Leg gap ${g.gap}%: extra ${g.weak}-leg set`, dot:false} : null; });
 TEAM.brief.push(c => { const g = legGap(); if (!g || ![1,3,5].includes(c.today.getDay())) return []; return [{p:4.8, role:"trainer", t:`Your ${g.weak} leg is ${g.gap}% behind on single-leg squats. Lead with it and add one extra set.`}]; });
+/* ----- race history: splits on the Result tab, health and fuel history on role homes ----- */
+function splitsHtml(r){
+  const sp = r.splits||[]; if (!sp.length) return "";
+  return `<section class="card stack"><span class="label">Splits</span><div class="kv">${sp.map(x=>`<span><b>${esc(x.n)}</b>${x.rank?`<br><span class="small muted">${esc(x.rank)}</span>`:""}</span><span>${esc(fmtTime(x.t))}${x.med!=null?`<br><span class="small muted">+${esc(x.med)} s to median</span>`:""}</span>`).join("")}</div></section>`;
+}
+{ const _resH = raceResultHtml; raceResultHtml = r => splitsHtml(r) + _resH(r); }
+TEAM.home.trainer.push({o:91, fn:c => { const hs = (Store.niggles||[]).filter(n=>n.resolved).sort((a,b)=>(b.date||"").localeCompare(a.date||"")); if (!hs.length) return "";
+  return `<section class="card stack"><span class="label">Health history</span><div class="small muted">Past niggles, for context. Not a diagnosis.</div>${hs.map(n=>`<div class="small" style="border-top:1px solid var(--line);padding-top:6px"><b>${esc(n.area)}</b> · ${esc(fmtD(parseYmd(n.date)))} ${esc(n.date.slice(0,4))}${n.note?`<br>${esc(n.note)}`:""}</div>`).join("")}</section>`; }});
+TEAM.home.fuel.push({o:12, fn:c => { const h = Store.settings.fuelHistory||[]; if (!h.length) return "";
+  return `<section class="card stack"><span class="label">Your history</span><ul class="evlist">${h.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></section>`; }});
 /* ============ Phase A click handling ============ */
 async function phaseAClick(a, t){
   switch(a){
