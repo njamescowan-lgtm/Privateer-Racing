@@ -293,6 +293,13 @@ details.ref p{margin:8px 0 0;font-size:14px;color:var(--muted)}
 .ico{width:34px;height:34px;border-radius:10px;background:var(--surface2);display:grid;place-items:center;flex:none}
 .ico svg{width:20px;height:20px}
 .ico.big{width:48px;height:48px}.ico.big svg{width:26px;height:26px}
+.mdots{display:flex;gap:6px}.mdots i{flex:1;height:10px;border-radius:5px;background:var(--surface2)}.mdots i.on{background:var(--rest)}
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.mgrid .btn{justify-content:space-between;min-width:0;white-space:normal;text-align:left;line-height:1.15}
+#suppadd input{min-width:0;width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)}
+.cue{border-radius:12px;padding:10px 14px;background:color-mix(in srgb,var(--accent) 16%,var(--surface));display:flex;flex-direction:column;gap:2px}
+.cue b{font-family:var(--display);font-size:24px;font-weight:800;line-height:1.1}
+.evlist{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.card>.bar{height:8px;border-radius:4px;background:var(--surface2);overflow:hidden}.card>.bar i{display:block;height:100%;background:var(--good)}
 details.more{border-top:1px solid var(--line);padding-top:12px}
 details.more>summary{font-family:var(--display);font-weight:600;text-transform:uppercase;letter-spacing:.06em;font-size:14px;color:var(--muted);cursor:pointer;min-height:32px}
 .advice.ok{background:color-mix(in srgb,var(--good) 14%,var(--surface))}
@@ -904,6 +911,7 @@ function openPreview(L){
   const neckWarm = L==="A" && c.phase===3;
   let h = `<div class="sheethead"><div><span class="label">${esc(planLabel(c))}</span><h2 style="font-size:30px">Workout ${L==="AC"?"A+C":L}: ${esc(def.name)}</h2></div>${closeBtn}</div>
   <div class="small muted">${esc(def.blurb)}</div>
+  ${nigglePreview(def, ctx)}
   <div class="card stack"><div class="row between wrap"><div><span class="label">Main block</span><div style="font-weight:700">${esc(formatLine(ctx))}</div></div>
   ${pairs && c.week===5 ? `<div class="seg" role="group" aria-label="Sets per pair">${[3,4].map(n=>`<button data-act="sets" data-n="${n}" aria-pressed="${previewSets.n===n}">${n}</button>`).join("")}</div>` : ""}</div>
   ${pairs ? `<div class="small muted">Pair 1 is moves 1 and 2, pair 2 is moves 3 and 4. A set of each, then rest. Aim for 5 to 8 hard reps, or 3 to 5 crisp jumps.</div>` : `<div class="small muted">All four moves back to back, ${P1.rounds[c.week-1]} times. Count your reps; the app asks during each rest.</div>`}
@@ -1386,6 +1394,7 @@ function openBreath(k){
   const b = BREATH.find(x=>x.k===k) || BREATH[0];
   openSheet(`<div class="sheethead"><div><span class="label">Breathing</span><h2 style="font-size:30px">${esc(b.name)}</h2></div>${closeBtn}</div>
     <p class="muted" style="margin:0">${esc(b.use)}. Breathe through your nose; exhale through your mouth if it helps.</p>
+    ${cueChip()}
     <div class="daychips" role="group" aria-label="Duration">${[1,2,3,5].map(m=>`<button type="button" data-act="breathmin" data-k="${b.k}" data-m="${m}" aria-pressed="${(breath&&breath.min||2)===m}">${m} min</button>`).join("")}</div>
     <div style="display:grid;place-items:center;padding-block:20px"><div id="bcirc" style="width:min(70vw,260px);aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--rest) 25%,var(--surface));border:3px solid var(--rest);display:grid;place-items:center;transform:scale(.6);transition:transform 1s linear"><div style="text-align:center"><div id="bphase" style="font-family:var(--display);font-weight:800;font-size:34px">Ready</div><div id="bcount" class="num muted" style="font-size:20px"></div></div></div></div>
     <div id="bleft" class="small muted" style="text-align:center"></div>
@@ -1400,7 +1409,7 @@ function breathStart(){
   let lastPh = -1;
   breath.t = setInterval(() => {
     const el = (Date.now()-t0)/1000; const circ = $("#bcirc"); if (!circ){ breathStop(); return; }
-    if (el >= total){ breathStop(); $("#bphase").textContent = "Done"; $("#bcount").textContent = ""; circ.style.transform = "scale(.6)"; beep(660,.2,.15); const g = overlay.querySelector('[data-act="breathgo"]'); if (g) g.textContent = "Start again"; return; }
+    if (el >= total){ breathStop(); $("#bphase").textContent = "Done"; $("#bcount").textContent = ""; circ.style.transform = "scale(.6)"; beep(660,.2,.15); const g = overlay.querySelector('[data-act="breathgo"]'); if (g) g.textContent = "Start again"; mindLog("breath", breath.min, b.name, true); return; }
     let into = el % cyc, i = 0; while (into >= b.phases[i][1]){ into -= b.phases[i][1]; i++; }
     const [name, dur] = b.phases[i];
     if (i !== lastPh){ lastPh = i; beep(name.startsWith("In")||name==="Top up" ? 520 : name.includes("out")||name==="Out" ? 392 : 440, .08, .08);
@@ -1420,7 +1429,7 @@ function routineSteps(){
   add({k:"work", secs:15, name:"Short sprint", cue:"Full gas, then ease off", sec:"Sprints · 1 of 2"}); add({k:"rest", secs:60, name:"Spin easy", sec:"Sprints"});
   add({k:"work", secs:15, name:"Short sprint", cue:"Full gas, then ease off", sec:"Sprints · 2 of 2"});
   add({k:"rest", secs:30, name:"Head to the start", sec:"Start gate"});
-  for (let i=0;i<8;i++) [["Breathe in",4],["Hold",4],["Breathe out",4],["Hold",4]].forEach(([n,s2])=>add({k:n.startsWith("Breathe")?"work":"rest", secs:s2, name:n, cue:"Box breathing at the gate: shoulders loose, hands relaxed on the grips", sec:"Start gate · box breathing", easy:1}));
+  for (let i=0;i<8;i++) [["Breathe in",4],["Hold",4],["Breathe out",4],["Hold",4]].forEach(([n,s2])=>add({k:n.startsWith("Breathe")?"work":"rest", secs:s2, name:n, cue:`Box breathing at the gate. Cue: ${cueOfDay()}. Shoulders loose, hands relaxed on the grips`, sec:"Start gate · box breathing", easy:1}));
   return S;
 }
 
@@ -1821,6 +1830,7 @@ function raceTrackHtml(r){
       ${sec.photo?`<canvas data-ph="${esc(r.id)}|${esc(sec.id)}" style="width:100%;border-radius:10px;background:var(--surface2)"></canvas>`:""}
       ${(sec.tags||[]).length?`<div class="row wrap">${sec.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>`:""}
       ${sec.note?`<div class="note">${esc(sec.note)}</div>`:""}
+      ${sec.cue?`<div class="small"><b>Cue:</b> ${esc(sec.cue)}</div>`:""}
       ${sec.video?`<a class="small" href="${esc(sec.video)}" target="_blank" rel="noopener">Video</a>`:""}
       <div class="row wrap">${sec.photo?`<button class="btn sm primary" data-act="secdraw" data-id="${esc(r.id)}" data-s="${esc(sec.id)}">Draw lines</button>`:""}<button class="btn sm ghost" data-act="secedit" data-id="${esc(r.id)}" data-s="${esc(sec.id)}">Edit</button></div></section>`).join("")}
     ${secs.length?"":`<div class="empty">No sections yet. Walk the track top to bottom and add each key section: the start, any steep or technical crux, jumps, and the finish.</div>`}
@@ -1834,6 +1844,7 @@ function openSection(r, sid){
       <div class="field"><label for="se-photo">Photo</label><input id="se-photo" type="file" accept="image/*"><div class="small muted">${ex&&ex.photo?"Pick a new photo to replace the current one.":"Take one on the track walk, or pick from your gallery."}</div></div>
       <div class="field"><label>Terrain</label><div class="daychips">${SEC_TAGS.map(t=>`<button type="button" data-tag="${esc(t)}" aria-pressed="${tags.has(t)}">${esc(t)}</button>`).join("")}</div></div>
       <div class="field"><label for="se-note">Notes</label><textarea id="se-note" placeholder="Line choice, where to brake, what to look at">${esc(sec.note||"")}</textarea></div>
+      <div class="field"><label for="se-cue">Cue words for this section</label><input id="se-cue" maxlength="40" value="${esc(sec.cue||"")}" placeholder="e.g. Eyes up, off the brakes"></div>
       <div class="field"><label for="se-video">Video link (optional)</label><input id="se-video" type="url" maxlength="300" value="${esc(sec.video||"")}" placeholder="Google Photos or YouTube link"></div>
       <button class="btn primary block" type="submit">Save section</button></form>
     ${ex?`<button class="btn ghost block" data-act="secdel" data-id="${esc(r.id)}" data-s="${esc(ex.id)}">Delete section</button>`:""}`);
@@ -1841,7 +1852,7 @@ function openSection(r, sid){
   $("#secform").addEventListener("submit", async e => { e.preventDefault(); const btn = e.target.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = "Saving…";
     let photo = sec.photo || null; const f = $("#se-photo").files[0]; let fresh = false;
     if (f){ try { photo = await savePhoto(f); fresh = true; } catch(err){ toast("Couldn't read that photo."); btn.disabled = false; btn.textContent = "Save section"; return; } }
-    const doc = Object.assign({}, sec, {id: sec.id || Date.now().toString(36), name:$("#se-name").value.trim(), photo, tags:[...tags], note:$("#se-note").value.trim(), video:$("#se-video").value.trim()||null, marks: fresh ? [] : (sec.marks||[])});
+    const doc = Object.assign({}, sec, {id: sec.id || Date.now().toString(36), name:$("#se-name").value.trim(), photo, tags:[...tags], note:$("#se-note").value.trim(), video:$("#se-video").value.trim()||null, cue:$("#se-cue").value.trim()||null, marks: fresh ? [] : (sec.marks||[])});
     const list = (r.sections||[]).slice(); const i = list.findIndex(x=>x.id===doc.id); if (i>=0) list[i] = doc; else list.push(doc);
     await raceSave(r.id, {sections:list}); raceTab = "track";
     if (fresh) openMarkup(raceById(r.id), doc.id); else openRace(r.id); });
@@ -2065,17 +2076,19 @@ const DAILY_Q = [
   {k:"stress", t:"Stress", lo:"Calm", hi:"Very stressed"},
   {k:"mood", t:"Mood", lo:"Low", hi:"Great"}];
 function dailyLine(d){ if (!d) return ""; return [d.sleepH?`slept ${d.sleepH<6?"under 6":d.sleepH>=9?"9+":d.sleepH} h`:"", d.energy?`energy ${d.energy}/5`:"", d.sore?`soreness ${d.sore}/5`:""].filter(Boolean).join(", "); }
-function openDaily(ds){
+let nigReturn = null;
+function openDaily(ds, preset){
   ds = ds || todayKey(); const ex = dailyFor(ds) || {};
   const last = (Store.daily||[]).slice().sort((a,b)=>b.date.localeCompare(a.date))[0] || {};
-  const st = Object.assign({sleepH: ex.sleepH ?? null}, ex);
+  const st = Object.assign({sleepH: ex.sleepH ?? null}, ex, preset||{});
   const qs = DAILY_Q.concat(TEAM.daily);
   const scale = q => `<div class="field"><label>${esc(q.t)}</label><div class="scale" data-dq="${q.k}">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-pressed="${st[q.k]===n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>${esc(q.lo)}</span><span>${esc(q.hi)}</span></div></div>`;
   openSheet(`<div class="sheethead"><div><span class="label">Check-in · ${esc(fmtDow(parseYmd(ds)))}</span><h2 style="font-size:30px">Morning check-in</h2></div>${closeBtn}</div>
     <div class="small muted">20 seconds. Skip anything you like. The whole team reads it, so you only answer once.</div>
     <div class="field"><label>Sleep last night (hours)</label><div class="daychips" id="dq-sleep">${SLEEP_OPTS.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${st.sleepH===v}">${l}</button>`).join("")}</div>${!ex.date && last.sleepH?`<div class="small muted">Last time: ${esc(last.sleepH)} h</div>`:""}</div>
     ${qs.map(scale).join("")}
-    <div class="field"><label for="dq-note">Anything sore or niggly? (optional)</label><input id="dq-note" maxlength="120" value="${esc(ex.note||"")}" placeholder="e.g. left knee a bit achy"></div>
+    <div class="row between small"><span class="muted">${nigActive().length?`Niggles: ${esc(nigActive().map(n=>`${n.area} ${nigPain(n)}/10`).join(", "))}`:"Something sore?"}</span><button type="button" class="linkbtn" data-act="dniggle" data-d="${esc(ds)}">${nigActive().length?"Update":"Log a niggle"}</button></div>
+    <div class="field"><label for="dq-note">Anything else? (optional)</label><input id="dq-note" maxlength="120" value="${esc(st.note||"")}" placeholder="e.g. left knee a bit achy"></div>
     <button class="btn primary block" data-act="savedaily" data-d="${esc(ds)}">Save check-in</button>`);
   overlay._daily = st;
   $("#dq-sleep").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = Number(b.dataset.v); st.sleepH = st.sleepH===v ? null : v; $("#dq-sleep").querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(Number(x.dataset.v)===st.sleepH))); });
@@ -2213,11 +2226,11 @@ function itemBtn(x, cls){
 }
 function briefCard(c){
   const items = briefItems(c); const nextIt = items.find(x => x.next); const d = dailyFor(ymd(c.today));
-  const rest = items.filter(x => x!==nextIt).slice(0, nextIt ? 4 : 5);
+  const rest = items.filter(x => x!==nextIt && !(nextIt && nextIt.next.act==="mobility" && /^Rest day\./.test(x.t))).slice(0, nextIt ? 4 : 5);
   const n = nextIt && nextIt.next;
   let h = `<section class="card stack brief"><div class="row between"><span class="label">Head coach · today</span><button class="linkbtn small" data-act="role" data-k="coach">Team</button></div>
     <div class="briefhead">${esc(briefHeader(c))}</div>`;
-  if (n) h += `<div class="nextact"><span class="label">Do this next</span><div style="font-weight:600">${esc(nextIt.t)}</div><button class="btn primary block" data-act="${n.mini?"startmini":n.act}" data-w="${esc(n.w)}">${esc(n.label)}</button>${n.mini?"":(["S","I"].includes(n.w)?"":`<button class="linkbtn small" data-act="startmini" data-w="${esc(n.w)}" style="align-self:center">Low energy? Do the 10-minute version</button>`)}</div>`;
+  if (n) h += `<div class="nextact"><span class="label">Do this next</span><div style="font-weight:600">${esc(nextIt.t)}</div><button class="btn primary block" data-act="${n.mini?"startmini":n.act}" data-w="${esc(n.w)}">${esc(n.label)}</button>${n.mini||n.act!=="preview"||!isStrength({w:n.w})?"":(["S","I"].includes(n.w)?"":`<button class="linkbtn small" data-act="startmini" data-w="${esc(n.w)}" style="align-self:center">Low energy? Do the 10-minute version</button>`)}</div>`;
   h += `<ul class="brieflist">${rest.map(x => `<li class="${x.p<=1?"warn":""}"><span class="who">${roleIco(x.role)}</span><span><b>${esc(roleName(x.role))}:</b> ${esc(x.t)} ${itemBtn(x)}</span></li>`).join("")}</ul>`;
   h += d ? `<div class="row between small"><span class="muted">✓ Checked in: ${esc(dailyLine(d)||"saved")}</span><button class="linkbtn small" data-act="daily">Edit</button></div>`
          : `<button class="btn ghost block" data-act="daily">Morning check-in · 20 s</button>`;
@@ -2303,6 +2316,256 @@ document.addEventListener("submit", async e => {
 });
 TEAM.brief.push(c => { if (c.before || c.today.getDay()!==1) return []; const has = Store.checkins.some(x=>x.wk===c.wk); return has ? [] : [{p:4.8, role:"coach", t:"Last day of the training week. Your week in one screen.", act:"checkin", wk:c.wk, btn:"See recap"}]; });
 
+/* ============ Team phase 2: mind log, cue words, confidence and nerves, protein, supplements, niggles, mobility ============ */
+COLLS.push("mind","niggles","food");
+COLLS.forEach(cn => { if (!Store[cn]) Store[cn] = []; });
+const wkRange = c => { const a = ymd(c.weekStart), b = ymd(addDays(c.weekStart, 6)); return x => x.date >= a && x.date <= b; };
+
+/* ----- Sports psych: mind log and weekly goal ----- */
+const MIND_TYPES = [
+  {k:"med", t:"Meditation", min:10}, {k:"happier", t:"Happier", min:10}, {k:"breath", t:"Breathing", min:3},
+  {k:"imagery", t:"Imagery", min:8}, {k:"sim", t:"Race sim", min:5}, {k:"journal", t:"Journal", min:5}];
+const mindType = k => MIND_TYPES.find(m=>m.k===k) || {t:k, min:5};
+const mindGoal = () => Store.settings.mindGoal || 4;
+const MIND_IDEAS = ["3 minutes of box breathing", "a 10-minute Happier session", "imagery: ride your first three turns at race speed", "journal one thing that went well on the bike this week", "imagery: the hardest section you know, ridden clean", "a physiological sigh, 5 rounds, then 5 minutes of quiet", "imagery: the start gate, beep to first pedal strokes", "journal: what you'll say to yourself in the gate"];
+function mindWeek(c){ return (Store.mind||[]).filter(wkRange(c)); }
+function mindStreak(c){ // weeks in a row at goal; the current week never breaks it
+  let n = 0; for (let w=0; w<52; w++){ const st = addDays(c.weekStart, -7*w); const a = ymd(st), b = ymd(addDays(st,6)); const k = (Store.mind||[]).filter(x=>x.date>=a && x.date<=b).length; if (k >= mindGoal()) n++; else if (w===0) continue; else break; } return n; }
+async function mindLog(k, min, note, quiet){
+  const c = current(); try { await Store.put("mind", {date:todayKey(), type:k, min:Number(min)||mindType(k).min, note:note||"", savedAt:Date.now()}); } catch(e){ toast("Couldn't save. Try again."); return; }
+  const n = mindWeek(c).length, g = mindGoal();
+  if (!quiet) toast(n===g ? `Goal hit: ${n} of ${g} this week` : n>g ? `${n} this week. Bonus round.` : `Logged · ${n} of ${g} this week`);
+  else toast(`${mindType(k).t} logged · ${n} of ${g} this week`);
+}
+function mindCard(c){
+  const ws = mindWeek(c), g = mindGoal(), n = ws.length, st = mindStreak(c);
+  const dots = Array.from({length:Math.max(g, n)}, (_,i) => `<i class="${i<n?"on":""}"></i>`).join("");
+  const idea = MIND_IDEAS[(dayIdx(new Date())+70) % MIND_IDEAS.length];
+  return `<section class="card stack"><div class="row between"><span class="label">Mind sessions this week</span><span class="small muted">${st?`🔥 ${st} week${st>1?"s":""} at goal`:"Goal: "+g+" a week"}</span></div>
+    <div class="mdots" aria-label="${n} of ${g}">${dots}</div>
+    <div class="small">${n>=g?"<b>Goal hit.</b> Anything more is a bonus.":`Idea for today: ${esc(idea)}.`}</div>
+    <span class="label" style="margin-top:4px">One tap to log</span>
+    <div class="mgrid">${MIND_TYPES.map(m=>`<button class="btn sm ghost" data-act="mindlog" data-k="${m.k}">${esc(m.t)}<span class="small muted" style="font-family:var(--body);text-transform:none;letter-spacing:0;font-weight:500">${m.min}m</span></button>`).join("")}</div>
+    ${ws.length?`<details class="ref"><summary>This week (${ws.length})</summary>${ws.slice().sort(byDate).map(x=>`<div class="row between small" style="border-top:1px solid var(--line);padding-block:6px"><span>${esc(fmtDow(parseYmd(x.date)))} · ${esc(mindType(x.type).t)} · ${esc(x.min)} min</span><button class="linkbtn" data-act="minddel" data-id="${esc(x.id)}">Remove</button></div>`).join("")}</details>`:""}
+    <div class="row between small"><span class="muted">Weekly goal</span><span class="row" style="gap:6px">${[2,3,4,5,6].map(v=>`<button class="chip" data-act="mindgoal" data-v="${v}" aria-pressed="${v===g}" style="${v===g?"background:var(--accent);color:var(--accent-ink);border-color:var(--accent)":""}">${v}</button>`).join("")}</span></div>
+    <div class="small muted">Breathing timers log themselves when they finish.</div></section>`;
+}
+TEAM.home.psych.push({o:10, fn:c => mindCard(c)});
+TEAM.status.psych.length = 0;
+TEAM.status.psych.push(c => { const n = mindWeek(c).length, g = mindGoal(); const dow = c.today.getDay(); const late = [0,1].includes(dow); return {t:`Mind ${n} of ${g} this week${mindStreak(c)?` · 🔥 ${mindStreak(c)}`:""}`, dot: late && n < g}; });
+TEAM.brief.push(c => {
+  if (c.before) return []; const n = mindWeek(c).length, g = mindGoal(); if (n >= g) return [];
+  const daysIn = Math.round((c.today - c.weekStart)/86400000) + 1; const pace = Math.floor(g * daysIn / 7);
+  if (n >= pace && daysIn < 6) return [];
+  const idea = MIND_IDEAS[(dayIdx(c.today)+70) % MIND_IDEAS.length];
+  return [{p:4.2, role:"psych", t:`${n} of ${g} mind sessions this week. Tonight: ${idea}.`, act:"role", k:"psych", btn:"Log one"}];
+});
+
+/* ----- Sports psych: cue words, rotating ----- */
+const CUE_IDEAS = ["Eyes up","Off the brakes","Heavy feet, light hands","Breathe and commit","Look further","Smooth is fast","Loose arms","Attack","Pedal out","Trust the bike","Elbows out","Quiet hands","Exit speed","Chin over the bars","Let it run","One turn at a time"];
+const myCues = () => (Store.settings.cues && Store.settings.cues.length) ? Store.settings.cues : ["Eyes up","Off the brakes","Breathe and commit"];
+const cueOfDay = d => { const cs = myCues(); return cs[(dayIdx(d||new Date())+100) % cs.length]; };
+function cueChip(){ return `<div class="cue"><span class="label">Cue word today</span><b>${esc(cueOfDay())}</b></div>`; }
+function cuesCard(){
+  const cs = myCues(); const today = cueOfDay(); const fresh = CUE_IDEAS.filter(x=>!cs.includes(x));
+  const pick = fresh[(dayIdx(new Date())*7+3) % Math.max(1,fresh.length)];
+  return `<section class="card stack"><span class="label">Cue words</span>
+    <div class="small muted">Short words that snap your focus back. A different one each day shows on breathing, the pre-race routine and race day.</div>
+    <div class="row wrap">${cs.map(x=>`<span class="chip" style="${x===today?"background:var(--accent);color:var(--accent-ink);border-color:var(--accent)":""}">${esc(x)} <button class="linkbtn" data-act="cuerm" data-t="${esc(x)}" aria-label="Remove ${esc(x)}" style="text-decoration:none">×</button></span>`).join("")}</div>
+    <form id="cueadd" class="row" style="gap:8px"><input id="cue-new" maxlength="30" placeholder="Your own cue" aria-label="New cue word" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)"><button class="btn sm" type="submit">Add</button></form>
+    ${pick?`<div class="row between small"><span>Try a fresh one: <b>${esc(pick)}</b></span><button class="btn sm ghost" data-act="cueadd" data-t="${esc(pick)}">Add it</button></div>`:""}</section>`;
+}
+TEAM.home.psych.push({o:20, fn:c => cuesCard()});
+
+/* ----- Sports psych: confidence, nerves, evidence bank ----- */
+TEAM.daily.push({k:"conf", t:"Confidence on the bike", lo:"Low", hi:"High"});
+function evidence(){
+  const out = [];
+  (Store.goals||[]).filter(g=>g.done).forEach(g => out.push({t:`Season goal done: ${g.text}`}));
+  racesSorted().filter(r=>r.result&&r.result.time).forEach(r => { const pb = pctBehind(r.result); out.push({t:`${r.name}: ${fmtTime(r.result.time)}${r.result.place?`, ${r.result.place}${r.result.field?` of ${r.result.field}`:""}`:""}${pb!=null?` (${pb.toFixed(1)}% back)`:""}`}); });
+  const bms = Store.benchmarks.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+  BENCH.forEach(b => { const v = bms.map(x=>x[b.k]).filter(x=>x!=null && x!==""); if (v.length>1 && Number(v[v.length-1])>Number(v[0])) out.push({t:`${b.name}: ${v[0]} → ${v[v.length-1]} ${b.unit}`}); });
+  const tests = Store.sessions.filter(s=>s.w==="X"&&s.act==="test"&&s.time).sort((a,b)=>a.time-b.time); if (tests.length) out.push({t:`Best test run: ${fmtTime(tests[0].time)}${tests[0].place?` at ${tests[0].place}`:""}`});
+  const n = Store.sessions.filter(isStrength).length; if (n >= 5) out.push({t:`${n} strength sessions in the bank`});
+  (Store.settings.evidence||[]).forEach((t,i) => out.push({t, mine:i}));
+  return out;
+}
+function evidenceCard(){
+  const ev = evidence();
+  return `<section class="card stack"><span class="label">Evidence bank</span><div class="small muted">Proof you're ready. Read it on race morning. The app adds results, benchmark gains and goals; add your own good runs and moments.</div>
+    ${ev.length?`<ul class="evlist">${ev.map(x=>`<li>${esc(x.t)}${x.mine!=null?` <button class="linkbtn small" data-act="evrm" data-i="${x.mine}">Remove</button>`:""}</li>`).join("")}</ul>`:`<div class="small muted">Empty for now. It fills in as you train.</div>`}
+    <form id="evadd" class="row" style="gap:8px"><input id="ev-new" maxlength="120" placeholder="e.g. Cleaned the rock garden at Squamish" aria-label="Add evidence" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)"><button class="btn sm" type="submit">Add</button></form></section>`;
+}
+TEAM.home.psych.push({o:30, fn:c => evidenceCard()});
+TEAM.brief.push(c => { const nr = nextRace(c.today); if (!nr) return []; const k = ymd(c.today); if (!(k >= startDate(nr) && k <= raceDay(nr)) && daysTo(startDate(nr)) !== 0) return []; return [{p:1.5, role:"psych", t:`Race day. Read your evidence bank, then your cue: "${cueOfDay(c.today)}".`, act:"evidence", btn:"Read it"}]; });
+const RM_SCALE = (r, f, label, lo, hi) => { const v = (r.mind||{})[f]; return `<div class="field"><label>${label}</label><div class="scale">${[1,2,3,4,5].map(n=>`<button type="button" data-act="rmind" data-id="${esc(r.id)}" data-f="${f}" data-v="${n}" aria-pressed="${v===n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>${lo}</span><span>${hi}</span></div></div>`; };
+function raceMindPre(r){
+  const secCues = (r.sections||[]).filter(s=>s.cue);
+  return `<section class="card stack"><span class="label">Head space</span>
+    <div class="cue"><span class="label">Your cues</span><b>${esc(cueOfDay())}</b>${secCues.length?`<div class="small" style="margin-top:6px">${secCues.map(s=>`<b>${esc(s.name)}:</b> ${esc(s.cue)}`).join(" · ")}</div>`:""}</div>
+    ${RM_SCALE(r, "preNerves", "Nerves before your run", "Calm", "Very nervous")}
+    ${RM_SCALE(r, "preConf", "Confidence before your run", "Low", "High")}
+    <div class="small muted">Nerves are normal and mean you care. Box breathing at the gate turns the volume down.</div>
+    <button class="btn ghost block" data-act="evidence">Read your evidence bank</button></section>`;
+}
+function raceMindPost(r){
+  const m = r.mind||{};
+  return `<section class="card stack"><span class="label">Mental debrief</span>
+    ${RM_SCALE(r, "postNerves", "How nervous were you in the gate?", "Calm", "Very nervous")}
+    ${RM_SCALE(r, "postConf", "How confident did you ride?", "Held back", "Full send")}
+    <div class="field"><label for="rm-told">What did I tell myself?</label><textarea id="rm-told" data-rmind="told" data-id="${esc(r.id)}">${esc(m.told||"")}</textarea></div>
+    <div class="field"><label for="rm-calm">What helped me stay calm?</label><textarea id="rm-calm" data-rmind="calm" data-id="${esc(r.id)}">${esc(m.calm||"")}</textarea></div>
+    <div class="small muted">Saves as you type. What worked goes into next race's plan.</div></section>`;
+}
+{ const _day = raceDayHtml, _res = raceResultHtml;
+  raceDayHtml = r => raceMindPre(r) + _day(r);
+  raceResultHtml = r => _res(r) + raceMindPost(r); }
+document.addEventListener("change", async e => { const f = e.target.dataset && e.target.dataset.rmind; if (!f) return; const r = raceById(e.target.dataset.id); if (!r) return; await raceSave(r.id, {mind:Object.assign({}, r.mind||{}, {[f]:e.target.value.trim()})}); toast("Saved"); });
+function openEvidence(){ openSheet(`<div class="sheethead"><div><span class="label">Sports psych</span><h2 style="font-size:30px">You're ready</h2></div>${closeBtn}</div>${cueChip()}${evidenceCard()}`); }
+
+/* ----- Nutritionist: protein, four feedings ----- */
+const PORTIONS = [["Chicken or turkey (palm)",30],["Fish or steak (palm)",28],["Protein shake",25],["Greek yogurt (cup)",20],["Cottage cheese (cup)",25],["3 eggs",18],["Tofu or tempeh (cup)",20],["Beans or lentils (cup)",15],["Milk (big glass)",10],["Jerky (bag)",15]];
+function proteinFactor(c){ const b = c.block; if (c.phase===2 || c.phase===3 || b==="build" || b==="spring") return 1.6; return 1.4; }
+function proteinTarget(c){ const w = Number(Store.settings.weight); return w ? Math.round(w * proteinFactor(c) / 5) * 5 : null; }
+const foodFor = ds => (Store.food||[]).find(x=>x.date===ds) || null;
+const foodG = ds => ((foodFor(ds)||{}).items||[]).reduce((a,x)=>a+(x.g||0),0);
+function proteinCard(c){
+  const t = proteinTarget(c); if (!t) return `<section class="card stack"><span class="label">Protein</span><div class="small muted">Set your body weight above to get a daily target.</div></section>`;
+  const g = foodG(todayKey()), y = foodG(ymd(addDays(new Date(),-1))); const items = (foodFor(todayKey())||{}).items||[];
+  const pct = Math.min(100, Math.round(g/t*100)); const per = Math.round(t/4/5)*5;
+  return `<section class="card stack"><div class="row between"><span class="label">Protein today</span><span class="small muted">${proteinFactor(c)} g/kg · ${c.phase===2||c.phase===3?"strength phase":"base"}</span></div>
+    <div class="row between" style="align-items:flex-end"><div class="big">${g}<span style="font-size:18px;color:var(--muted)"> / ${t} g</span></div><span class="small ${g>=t?"":"muted"}" style="${g>=t?"color:var(--good);font-weight:700":""}">${g>=t?"✓ Target hit":`${items.length} of 4 feedings`}</span></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="small muted">Aim for about ${per} g at each of 4 meals or snacks. Spreading it out matters more than the total. Tap what you ate:</div>
+    <div class="mgrid">${PORTIONS.map(([n,gr],i)=>`<button class="btn sm ghost" data-act="food" data-i="${i}" style="text-transform:none;letter-spacing:0;font-family:var(--body);font-weight:600;font-size:14px;justify-content:space-between">${esc(n)}<span class="muted">${gr}g</span></button>`).join("")}</div>
+    ${items.length?`<div class="row between small"><span class="muted">${items.map(x=>esc(x.n.split(" (")[0])).join(", ")}</span><button class="linkbtn" data-act="foodundo">Undo last</button></div>`:""}
+    ${y?`<div class="small muted">Yesterday: ${y} g${y>=t?" ✓":""}</div>`:""}
+    <div class="small muted">General guidance (ISSN), not a personal plan. A sports dietitian can set exact numbers.</div></section>`;
+}
+TEAM.home.fuel.push({o:20, fn:c => proteinCard(c)});
+TEAM.status.fuel.length = 0;
+TEAM.status.fuel.push(c => { const t = proteinTarget(c); if (!t) return {t:"Set your body weight to get targets", dot:true}; return {t:`Protein ${foodG(todayKey())} of ${t} g today`}; });
+TEAM.brief.push(c => { const t = proteinTarget(c); if (!t || c.before) return []; const y = foodG(ymd(addDays(c.today,-1))); return [{p:4.4, role:"fuel", t:`${t} g protein today, about ${Math.round(t/4/5)*5} g a meal.${y?` Yesterday ${y} g${y>=t?", nailed it":""}.`:""}`, act:"role", k:"fuel", btn:"Log"}]; });
+
+/* ----- Nutritionist: supplements ----- */
+function suppsCard(){
+  const ss = Store.settings.supps || [];
+  return `<section class="card stack"><span class="label">Supplements</span>
+    ${ss.length?ss.map((x,i)=>`<div class="row between small" style="border-top:1px solid var(--line);padding-top:6px"><span><b>${esc(x.n)}</b>${x.when?` · ${esc(x.when)}`:""}</span><button class="linkbtn" data-act="supprm" data-i="${i}">Remove</button></div>`).join(""):`<div class="small muted">List what you take and when. Creatine and caffeine are the two with good evidence, and only once everyday eating is right.</div>`}
+    <form id="suppadd" class="grid2" style="gap:8px"><input id="sp-n" maxlength="40" placeholder="e.g. Creatine 5 g" aria-label="Supplement"><input id="sp-w" maxlength="40" placeholder="When, e.g. daily with breakfast" aria-label="When"><button class="btn sm" type="submit" style="grid-column:1/-1">Add</button></form>
+    <div class="advice warn small">BC Cup and Crankworx are sanctioned events. Pick third-party tested products (NSF Certified for Sport or Informed Sport) so nothing banned sneaks in.</div></section>`;
+}
+TEAM.home.fuel.push({o:40, fn:c => suppsCard()});
+
+/* ----- Trainer (physio side): niggles ----- */
+const NIG_AREAS = ["Neck","Shoulder","Elbow","Wrist or hand","Lower back","Hip","Knee","Ankle","Other"];
+const NIG_MOVES = {"Knee":["squat","lunge","jump","step","snap"], "Lower back":["deadlift","hinge","swing","good morning","row"], "Shoulder":["push","press","pull","hang","plank"], "Wrist or hand":["push","plank","hang","pull","row"], "Hip":["lunge","squat","bridge","step"], "Ankle":["jump","lunge","step","snap","calf"], "Neck":["neck"], "Elbow":["pull","row","push","hang"]};
+const nigActive = () => (Store.niggles||[]).filter(n=>!n.resolved).sort((a,b)=>(b.pain||0)-(a.pain||0));
+const nigPain = n => { const u = (n.updates||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)).pop(); return u ? u.pain : n.pain; };
+function openNiggle(id){
+  const ex = id ? Store.niggles.find(n=>n.id===id) : null; const st = {area: ex?ex.area:null, pain: ex?nigPain(ex):null, affects: ex?!!ex.affects:false};
+  openSheet(`<div class="sheethead"><div><span class="label">Trainer · body</span><h2 style="font-size:30px">${ex?"Niggle":"Log a niggle"}</h2></div>${closeBtn}</div>
+    <div class="field"><label>Where</label><div class="daychips" id="ng-area">${NIG_AREAS.map(a=>`<button type="button" data-v="${a}" aria-pressed="${st.area===a}">${a}</button>`).join("")}</div></div>
+    <div class="field"><label>Pain right now, 0 to 10</label><div class="scale" id="ng-pain" style="grid-template-columns:repeat(11,1fr);gap:3px">${Array.from({length:11},(_,n)=>`<button type="button" data-v="${n}" aria-pressed="${st.pain===n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>None</span><span>Worst</span></div></div>
+    <button type="button" class="check" id="ng-aff" aria-pressed="${st.affects}"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)">It affects my riding</span></button>
+    <div class="field"><label for="ng-note">Note</label><input id="ng-note" maxlength="120" value="${esc(ex?ex.note||"":"")}" placeholder="What makes it worse"></div>
+    <div class="small muted">At 4 or more, the trainer flags moves that load it. Sharp pain, swelling, numbness or anything after a crash: see a physio or doctor.</div>
+    <button class="btn primary block" data-act="nigsave" data-id="${esc(ex?ex.id:"")}">Save</button>
+    ${ex?`<button class="btn ghost block" data-act="nigok" data-id="${esc(ex.id)}">It's gone. Mark it healed</button>`:""}`);
+  overlay._nig = st;
+  const pick = (sel, k, num) => $(sel).addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; st[k] = num ? Number(b.dataset.v) : b.dataset.v; $(sel).querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(x===b))); });
+  pick("#ng-area","area"); pick("#ng-pain","pain",1);
+  $("#ng-aff").addEventListener("click", e => { st.affects = !st.affects; e.currentTarget.setAttribute("aria-pressed", String(st.affects)); });
+}
+function niggleCard(){
+  const ns = nigActive();
+  return `<section class="card stack"><div class="row between"><span class="label">Niggles</span><button class="btn sm ghost" data-act="niggle">+ Log</button></div>
+    ${ns.length?ns.map(n=>{ const p = nigPain(n); return `<button class="dayitem" data-act="niggle" data-id="${esc(n.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag" style="${p>=4?"background:var(--danger);color:#fff":""}">${p}/10</span><div class="grow"><b>${esc(n.area)}</b><div class="small muted">Since ${esc(fmtD(parseYmd(n.date)))}${n.affects?" · affects riding":""}${n.note?` · ${esc(n.note)}`:""}</div></div></button>`; }).join(""):`<div class="small muted">Nothing logged. Log a niggle early, before it becomes an injury.</div>`}</section>`;
+}
+TEAM.home.trainer.push({o:8, fn:c => niggleCard()});
+function nigglePreview(def, ctx){
+  const hot = nigActive().filter(n => nigPain(n) >= 4); if (!hot.length) return "";
+  const names = def.st.map(st => moveFor(st, ctx).move); const hit = new Set();
+  hot.forEach(n => (NIG_MOVES[n.area]||[]).forEach(kw => names.forEach(nm => { if (nm.toLowerCase().includes(kw)) hit.add(nm); })));
+  return `<div class="banner warn"><div><strong>${esc(hot.map(n=>`${n.area} ${nigPain(n)}/10`).join(", "))}.</strong> ${hit.size?`Go easy or use the easier version of: ${esc([...hit].join(", "))}. Skip anything that makes it worse.`:"Nothing in this workout loads it much, but stop any move that hurts."}</div></div>`;
+}
+TEAM.brief.push(c => {
+  const out = []; const hot = nigActive().filter(n => nigPain(n) >= 4);
+  if (hot.length) out.push({p:1.2, role:"trainer", t:`${hot[0].area} niggle at ${nigPain(hot[0])}/10. Today's workout flags the moves to ease off.`, act:"niggle", id:hot[0].id, btn:"Update"});
+  const old = nigActive().filter(n => nigPain(n) >= 3 && daysTo(n.date) <= -3);
+  if (old.length && !hot.length) out.push({p:1.6, role:"trainer", t:`${old[0].area} still sore after ${-daysTo(old[0].date)} days. If it isn't easing, book a physio.`, act:"niggle", id:old[0].id, btn:"Update"});
+  return out;
+});
+TEAM.status.trainer.push(c => { const hot = nigActive().filter(n => nigPain(n) >= 4); return hot.length ? {t:`${hot[0].area} niggle ${nigPain(hot[0])}/10`, dot:true} : null; });
+
+/* ----- Trainer: 10-minute mobility block ----- */
+function mobilitySteps(){
+  const S = []; const add = (n, secs, cue, sec) => S.push({k:"work", secs, name:n, cue, sec, part:"Mobility"});
+  const sw = sec => S.push({k:"rest", secs:5, name:"Switch sides", sw:1, sec, part:"Mobility"});
+  S.push({k:"rest", secs:10, name:"Mobility block", cue:"Ten minutes: hips, upper back, wrists. Slow and easy, breathe out into each stretch", sec:"Get ready", part:"Mobility"});
+  add("90/90 hip switches", 60, "Sit tall, knees at 90 degrees, rotate side to side slowly", "Hips · 1 of 4");
+  add("Hip flexor stretch", 40, "Half kneeling, squeeze the back glute, shift forward", "Hips · 2 of 4 · side 1"); sw("Hips"); add("Hip flexor stretch", 40, "Other side", "Hips · 2 of 4 · side 2");
+  add("World's greatest stretch", 40, "Long lunge, elbow to instep, then rotate the arm to the sky", "Hips · 3 of 4 · side 1"); sw("Hips"); add("World's greatest stretch", 40, "Other side", "Hips · 3 of 4 · side 2");
+  add("Deep squat hold", 45, "Heels down, elbows push knees out, chest up. Hold a door frame if needed", "Hips · 4 of 4");
+  add("Cat-cow", 45, "On hands and knees, round then arch, slow with the breath", "Upper back · 1 of 3");
+  add("Thread the needle", 35, "On all fours, slide one arm under, then open it to the sky", "Upper back · 2 of 3 · side 1"); sw("Upper back"); add("Thread the needle", 35, "Other side", "Upper back · 2 of 3 · side 2");
+  add("Open book", 35, "Lie on your side, knees bent, open the top arm across", "Upper back · 3 of 3 · side 1"); sw("Upper back"); add("Open book", 35, "Other side", "Upper back · 3 of 3 · side 2");
+  add("Wrist circles and finger spreads", 40, "Both directions, then open and close the hands", "Wrists · 1 of 3");
+  add("Wrist flexor stretch", 40, "Arm straight, palm up, gently pull the fingers back", "Wrists · 2 of 3");
+  add("Forearm extensor stretch", 40, "Arm straight, palm down, gently pull the hand toward you. Great for arm pump", "Wrists · 3 of 3");
+  add("Child's pose breathing", 45, "Long slow breaths into your back. Done", "Finish");
+  return S;
+}
+function mobilityCard(c){
+  const last = Store.sessions.filter(s=>s.w==="X" && s.act==="mobility").map(s=>s.date).sort().pop();
+  return `<section class="card row between" style="gap:12px"><div style="min-width:0;flex:1"><span class="label">Mobility · 10 min</span><div style="font-weight:700">Hips, upper back, wrists</div><div class="small muted">${last?`Last done ${esc(fmtDow(parseYmd(last)))}. `:""}Great on rest days and after long park days.</div></div><button class="btn sm primary" data-act="mobility">Start</button></section>`;
+}
+TEAM.home.trainer.push({o:12, fn:c => mobilityCard(c)});
+ACT_TYPES.splice(ACT_TYPES.length-1, 0, {k:"mobility", name:"Mobility", tag:"Mob"});
+// rest days and the day after a long park day offer mobility as the one next action
+TEAM.brief.push(c => {
+  const ts = todaysSession(c); const yPark = Store.sessions.some(s => s.w==="X" && s.act==="park" && s.date===ymd(addDays(c.today,-1)) && (s.dur||0) >= 3*3600);
+  const doneMob = Store.sessions.some(s => s.w==="X" && s.act==="mobility" && s.date===ymd(c.today));
+  if (doneMob || activeRtr()) return [];
+  if (ts.kind==="rest" || (yPark && ts.kind!=="str")) return [{p:2.1, role:"trainer", t: yPark ? "Long park day yesterday. Ten minutes of mobility helps tomorrow's legs and forearms." : "Rest day. If you feel like it, 10 minutes of mobility: a small win with a big payoff on the bike.", next:{act:"mobility", label:"Start 10-min mobility"}}];
+  return [];
+});
+
+/* ----- clicks and forms ----- */
+async function team2Click(a, t){
+  const c = current();
+  switch(a){
+    case "mindlog": await mindLog(t.dataset.k); return true;
+    case "minddel": await Store.del("mind", t.dataset.id); return true;
+    case "mindgoal": await Store.setSettings({mindGoal:Number(t.dataset.v)}); return true;
+    case "cuerm": { const cs = myCues().filter(x=>x!==t.dataset.t); await Store.setSettings({cues:cs}); return true; }
+    case "cueadd": { const cs = myCues(); if (!cs.includes(t.dataset.t)) await Store.setSettings({cues:cs.concat([t.dataset.t])}); toast("Cue added"); return true; }
+    case "evrm": { const ev = (Store.settings.evidence||[]).slice(); ev.splice(Number(t.dataset.i),1); await Store.setSettings({evidence:ev}); if (overlay.innerHTML) openEvidence(); return true; }
+    case "evidence": openEvidence(); return true;
+    case "rmind": { const r = raceById(t.dataset.id); if (!r) return true; await raceSave(r.id, {mind:Object.assign({}, r.mind||{}, {[t.dataset.f]:Number(t.dataset.v)})}); openRace(r.id); return true; }
+    case "food": { const [n,g] = PORTIONS[Number(t.dataset.i)]; const ex = foodFor(todayKey()); const items = ((ex||{}).items||[]).concat([{n, g, at:Date.now()}]); await Store.put("food", Object.assign({}, ex||{}, {id: ex?ex.id:"f"+todayKey().replace(/-/g,""), date:todayKey(), items})); const tg = proteinTarget(c), tot = foodG(todayKey()); toast(tot>=tg ? `${tot} g. Target hit` : `+${g} g · ${tot} of ${tg} g`); return true; }
+    case "foodundo": { const ex = foodFor(todayKey()); if (ex){ await Store.put("food", Object.assign({}, ex, {items:(ex.items||[]).slice(0,-1)})); } return true; }
+    case "supprm": { const ss = (Store.settings.supps||[]).slice(); ss.splice(Number(t.dataset.i),1); await Store.setSettings({supps:ss}); return true; }
+    case "niggle": openNiggle(t.dataset.id); return true;
+    case "dniggle": nigReturn = {d:t.dataset.d, st:Object.assign({}, overlay._daily||{}, {note:($("#dq-note")||{value:""}).value})}; openNiggle(nigActive()[0] ? nigActive()[0].id : null); return true;
+    case "nigsave": { const st = overlay._nig||{}; if (!st.area || st.pain==null){ toast("Pick where and how much it hurts."); return true; }
+      const ex = t.dataset.id ? Store.niggles.find(n=>n.id===t.dataset.id) : null; const note = $("#ng-note").value.trim();
+      const doc = ex ? Object.assign({}, ex, {area:st.area, affects:st.affects, note, updates:(ex.updates||[]).filter(u=>u.date!==todayKey()).concat([{date:todayKey(), pain:st.pain}])}) : {area:st.area, pain:st.pain, affects:st.affects, note, date:todayKey(), updates:[{date:todayKey(), pain:st.pain}], savedAt:Date.now()};
+      await Store.put("niggles", doc); closeOverlay(); toast(st.pain>=4 ? "Logged. The trainer will flag moves that load it." : "Logged");
+      if (nigReturn){ const nr0 = nigReturn; nigReturn = null; openDaily(nr0.d, nr0.st); if (nr0.st.note) $("#dq-note").value = nr0.st.note; } return true; }
+    case "nigok": { const ex = Store.niggles.find(n=>n.id===t.dataset.id); if (ex) await Store.put("niggles", Object.assign({}, ex, {resolved:todayKey()})); closeOverlay(); toast("Healed. Nice."); return true; }
+    case "mobility": closeOverlay(); startRun("MOB"); return true;
+  }
+  return false;
+}
+TEAM.clicks.push(team2Click);
+document.addEventListener("submit", async e => {
+  const id = e.target.id; if (!["cueadd","evadd","suppadd"].includes(id)) return; e.preventDefault();
+  if (id==="cueadd"){ const v = $("#cue-new").value.trim(); if (!v) return; const cs = myCues(); if (!cs.includes(v)) await Store.setSettings({cues:cs.concat([v])}); }
+  if (id==="evadd"){ const v = $("#ev-new").value.trim(); if (!v) return; await Store.setSettings({evidence:(Store.settings.evidence||[]).concat([v])}); if (overlay.querySelector("#evadd")) openEvidence(); toast("Added to your evidence bank"); }
+  if (id==="suppadd"){ const n = $("#sp-n").value.trim(); if (!n) return; await Store.setSettings({supps:(Store.settings.supps||[]).concat([{n, when:$("#sp-w").value.trim()}])}); }
+});
+
 /* ============ Phase A click handling ============ */
 async function phaseAClick(a, t){
   switch(a){
@@ -2370,6 +2633,7 @@ function openBench(id){
 /* ============ Session runner ============ */
 function buildSteps(L, ctx){
   if (L==="R") return routineSteps();
+  if (L==="MOB") return mobilitySteps();
   if (ctx.mini) return miniSteps(L, ctx);
   const S = [];
   let part = "Warm-up";
@@ -2446,7 +2710,7 @@ function buildSteps(L, ctx){
 }
 
 const PART_SECS = {"Drills":1500, "Apply it":600, "Warm-up":240, "Main block":720, "Finisher":240, "Neck":120, "Intervals":1440};
-function partTarget(part){ if (!run) return 0; if (run.L==="R" || run.L==="I") return run.steps.reduce((a,x)=>a+(x.secs||0),0); if (run.L==="S" && part==="Warm-up") return 420; let t = PART_SECS[part]||0; if (part==="Warm-up" && run.steps.some(s=>s.part==="Warm-up" && s.name.startsWith("Neck"))) t += 120; return t; }
+function partTarget(part){ if (!run) return 0; if (run.L==="MOB" || (run.ctx && run.ctx.mini)) return run.steps.filter(x=>x.part===part).reduce((a,x)=>a+(x.secs||0),0); if (run.L==="R" || run.L==="I") return run.steps.reduce((a,x)=>a+(x.secs||0),0); if (run.L==="S" && part==="Warm-up") return 420; let t = PART_SECS[part]||0; if (part==="Warm-up" && run.steps.some(s=>s.part==="Warm-up" && s.name.startsWith("Neck"))) t += 120; return t; }
 let run = null; // {L, ctx, steps, idx, remain, endAt, paused, log:{}, startedAt}
 let tick = null, wakeLock = null, audio = null;
 function ensureAudio(){ try { if (!audio) audio = new (window.AudioContext||window.webkitAudioContext)(); if (audio.state==="suspended") audio.resume(); } catch(e){} }
@@ -2566,7 +2830,7 @@ function drawRunner(){
   const mainBtn = (st.k==="set"||st.k==="reps") ? `<button class="btn primary" data-act="rdone">${st.k==="set"?"Done, log set":"Done"}</button>`
     : `<button class="btn ${run.paused?"primary":""}" data-act="rplay">${run.paused?(run.idx===0?"Start":"Resume"):"Pause"}</button>`;
   overlay.innerHTML = `<div class="runner ${cls}" role="dialog" aria-modal="true" aria-label="Workout in progress"><div class="in">
-    <div class="rtop"><div class="sec"><span class="label">${run.L==="I"?"Bike intervals":run.L==="R"?"Pre-race routine":run.L==="S"?"Skills session":`Workout ${run.L==="AC"?"A+C":esc(run.L)}`}</span><div>${esc(st.sec)}</div></div>
+    <div class="rtop"><div class="sec"><span class="label">${run.L==="I"?"Bike intervals":run.L==="R"?"Pre-race routine":run.L==="MOB"?"Mobility":run.L==="S"?"Skills session":`Workout ${run.L==="AC"?"A+C":esc(run.L)}`}</span><div>${esc(st.sec)}</div></div>
       ${st.k==="rest"||st.k==="work" ? `<button class="iconbtn" data-act="radd" aria-label="Add 15 seconds" style="width:auto;padding:0 10px;font-weight:700">+15s</button>` : ""}
       <button class="iconbtn" data-act="rexit" aria-label="Exit workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="rparts"><span><span class="label">${esc(st.part||"")}</span> <b id="rpart" class="num"></b></span><span class="small muted">Session <b id="rtotal" class="num">0:00</b></span></div>
@@ -2587,6 +2851,7 @@ function finishRun(){
   try { wakeLock && wakeLock.release(); } catch(e){}
   beep(988,.15); setTimeout(()=>beep(1319,.3),180); buzz([100,50,100,50,200]);
   if (run.L==="R"){ run = null; lsDel("dh-run"); closeOverlay(); render(); toast("Routine done. Have a great run."); return; }
+  if (run.L==="MOB"){ const d0 = new Date(run.startedAt); const doc = {w:"X", act:"mobility", date:ymd(d0), wk:run.ctx.wk, phase:run.ctx.phase, dur:Math.round((Date.now()-run.startedAt)/1000), notes:"10-minute mobility block", quick:1, savedAt:Date.now()}; run = null; lsDel("dh-run"); closeOverlay(); Store.put("sessions", doc).then(()=>toast("Mobility done and logged. Small win.")).catch(()=>toast("Couldn't save. Try again.")); return; }
   run.summary = true; run.dur = Math.round((Date.now()-run.startedAt)/1000);
   saveRun(); drawSummary();
 }
