@@ -1,8 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Privateer Racing</title>
-<meta name="theme-color" content="#F2ECDF" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0C0C0D" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D0D0D" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="noquarter.webmanifest">
 <link rel="icon" href="noquarter-192.png">
 <link rel="apple-touch-icon" href="noquarter-192.png">
@@ -15,22 +15,23 @@
 <style>
 /* Layout: phone-first app shell. Sticky header, one scrolling view, bottom tab bar; a full-screen runner takes over during a session. */
 :root{
-  /* Black Flag: colours from the no-quarter flag. Light mode = parchment. */
-  --bg:#F2ECDF; --surface:#FFFCF6; --surface2:#E9E1D0; --ink:#15130F; --muted:#665F53; --line:#DDD3C0;
-  --accent:#B51C2A; --accent-ink:#FFF7EA; --rest:#2C6E8F; --good:#1E7566; --warn:#8F6410; --danger:#B51C2A;
-  --p1:#1E7566; --p2:#8F6410; --p3:#B51C2A; --pm:#665F53;
+  /* Desert Run: retro off-road stripes (red, flame, orange, gold). Race white by day, black at night. */
+  --bg:#FFFFFF; --surface:#F3EFE8; --surface2:#E7E1D6; --ink:#141414; --muted:#5F5A52; --line:#DCD4C6;
+  --accent:#F28C1E; --accent-ink:#141414; --rest:#2C6E8F; --good:#9A6A00; --warn:#B8400F; --danger:#D52B1E;
+  --p1:#A87A00; --p2:#C25E0A; --p3:#D52B1E; --pm:#5F5A52;
+  --s1:#D52B1E; --s2:#E9531F; --s3:#F28C1E; --s4:#F6C02A;
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
   --radius:14px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0C0C0D; --surface:#18181B; --surface2:#26262B; --ink:#EFE7D6; --muted:#A69F92; --line:#2C2C31;
-  --accent:#C41E2E; --accent-ink:#FFF7EA; --rest:#6FB2D6; --good:#4FB3A1; --warn:#E0AE4C; --danger:#F0525E;
-  --p1:#4FB3A1; --p2:#E0AE4C; --p3:#F0525E; --pm:#A69F92; color-scheme:dark}}
+  --bg:#0D0D0D; --surface:#1A1A1A; --surface2:#2A2A2A; --ink:#F7F3EA; --muted:#A8A196; --line:#333333;
+  --accent:#F28C1E; --accent-ink:#141414; --rest:#6FB2D6; --good:#F6C02A; --warn:#FF8A4C; --danger:#FF5A4A;
+  --p1:#F6C02A; --p2:#F28C1E; --p3:#FF5A4A; --pm:#A8A196; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0C0C0D; --surface:#18181B; --surface2:#26262B; --ink:#EFE7D6; --muted:#A69F92; --line:#2C2C31;
-  --accent:#C41E2E; --accent-ink:#FFF7EA; --rest:#6FB2D6; --good:#4FB3A1; --warn:#E0AE4C; --danger:#F0525E;
-  --p1:#4FB3A1; --p2:#E0AE4C; --p3:#F0525E; --pm:#A69F92; color-scheme:dark}
+  --bg:#0D0D0D; --surface:#1A1A1A; --surface2:#2A2A2A; --ink:#F7F3EA; --muted:#A8A196; --line:#333333;
+  --accent:#F28C1E; --accent-ink:#141414; --rest:#6FB2D6; --good:#F6C02A; --warn:#FF8A4C; --danger:#FF5A4A;
+  --p1:#F6C02A; --p2:#F28C1E; --p3:#FF5A4A; --pm:#A8A196; color-scheme:dark}
 
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -380,6 +381,23 @@ main>div>h2,main>.row>h2{text-transform:uppercase}
 .logbox{border:0}
 .stepper button{border:0;background:var(--surface2);border-radius:999px}
 .daychips button,.scale button,.rpe button,.feel button{border-color:var(--line)}
+.brand h1,.herot{font-style:italic}
+/* ===== Desert Run layer: stripes wrap the action card only ===== */
+.brief{position:relative;overflow:hidden;padding:44px 46px 20px 20px}
+.brief>*:not(.stripes){position:relative}
+.stripes{position:absolute;inset:0;pointer-events:none}
+.stripes i{position:absolute;left:-40px;bottom:-40px;box-sizing:border-box;border-style:solid;border-width:6px 6px 0 0}
+.stripes i:nth-child(1){top:0;right:0;border-color:var(--s4);border-top-right-radius:28px}
+.stripes i:nth-child(2){top:6px;right:6px;border-color:var(--s3);border-top-right-radius:22px}
+.stripes i:nth-child(3){top:12px;right:12px;border-color:var(--s2);border-top-right-radius:16px}
+.stripes i:nth-child(4){top:18px;right:18px;border-color:var(--s1);border-top-right-radius:10px}
+.wtile.done{background:var(--s4);color:#141414}
+.wtile.done .t,.wtile.done .st{color:#141414}
+.season i.p1{background:color-mix(in srgb,var(--s4) 35%,var(--surface2))}
+.season i.p2{background:color-mix(in srgb,var(--s3) 35%,var(--surface2))}
+.season i.p3{background:color-mix(in srgb,var(--s1) 35%,var(--surface2))}
+.season i.past.p1{background:var(--s4)}.season i.past.p2{background:var(--s3)}.season i.past.p3{background:var(--s1)}
+nav.tabs button[aria-selected="true"] svg{box-shadow:inset 0 -3px 0 var(--s3)}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
 
@@ -2321,7 +2339,7 @@ function briefCard(c){
   const {nextIt, rest} = briefRest(c);
   const n = nextIt && nextIt.next;
   const alert = rest.find(x => x.p<=1);
-  let h = `<section class="card stack brief"><span class="label">${esc(fmtDow(c.today))} · ${n?"Do this next":"Head coach"}</span>`;
+  let h = `<section class="card stack brief"><span class="stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="label">${esc(fmtDow(c.today))} · ${n?"Do this next":"Head coach"}</span>`;
   if (n){
     const sp = briefSplit(nextIt.t, n.label);
     h += `<h2 class="herot">${esc(sp.title)}</h2>${sp.sub?`<p class="herosub">${esc(sp.sub)}</p>`:""}<button class="btn primary block" data-act="${n.mini?"startmini":n.act}" data-w="${esc(n.w||"")}" ${n.id?`data-id="${esc(n.id)}"`:""} ${n.tab?`data-tab2="${esc(n.tab)}"`:""}>${esc(n.label)}</button>${n.mini||n.act!=="preview"||!isStrength({w:n.w})?"":(["S","I"].includes(n.w)?"":`<button class="linkbtn small" data-act="startmini" data-w="${esc(n.w)}" style="align-self:center">Low energy? 10-minute version</button>`)}`;
@@ -2364,7 +2382,7 @@ function renderTeam(c){
   let h = `<div><h2 style="font-size:40px;font-weight:800;text-transform:uppercase;line-height:1">Crew</h2><div class="small muted" style="margin-top:4px">${waiting.length?`<b style="color:var(--warn)">${waiting.length} need${waiting.length===1?"s":""} you</b> · `:""}${quiet.length} all quiet</div></div>`;
   if (waiting.length){
     const f = waiting[0];
-    h += `<section class="card stack brief"><span class="label">${esc(f.r.name)} · first up</span><h2 class="herot" style="font-size:clamp(30px,9vw,38px)">${esc(f.s.t||f.r.sub)}</h2><button class="btn primary block rolecard" data-act="role" data-k="${f.r.k}">Open ${esc(f.r.name.toLowerCase())}</button></section>`;
+    h += `<section class="card stack brief"><span class="stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="label">${esc(f.r.name)} · first up</span><h2 class="herot" style="font-size:clamp(30px,9vw,38px)">${esc(f.s.t||f.r.sub)}</h2><button class="btn primary block rolecard" data-act="role" data-k="${f.r.k}">Open ${esc(f.r.name.toLowerCase())}</button></section>`;
     if (waiting.length>1) h += `<span class="label" style="margin-top:6px">Waiting on you</span><div class="crewlist">${waiting.slice(1).map(x => row(x)).join("")}</div>`;
   }
   if (quiet.length) h += `<span class="label" style="margin-top:6px">All quiet</span><div class="crewlist">${quiet.map(x => row(x, "quiet")).join("")}</div>`;
