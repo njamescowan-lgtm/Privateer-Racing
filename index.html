@@ -392,6 +392,8 @@ const NECK = [["Neck: front","Palm on forehead, press and resist, half effort"],
 
 // m(move, detail, target, flags)
 function m(move, detail, target, f){ return Object.assign({move, detail, target}, f||{}); }
+const SLS_FIN = [["n2","Single-leg squat to couch, left leg","Stand on one leg in front of the couch, other leg held forward. Sit back slowly until you touch the couch, then stand up without the other foot touching down. Knee tracks over toes. Stop 2 reps short of failure","1 set · controlled reps"],["r",10],["n2","Single-leg squat to couch, right leg","Other leg now. Stand on one leg in front of the couch, other leg held forward. Sit back slowly until you touch the couch, then stand up without the other foot touching down. Knee tracks over toes. Stop 2 reps short of failure","1 set · controlled reps"],["r",20]];
+const BALL_CATCH = ["Tennis-ball reaction catches","Throw a tennis ball at a wall and catch it. Mix up height, speed and hand"];
 const W = {
   A:{name:"Legs and landing", blurb:"Single-leg strength, knee control and absorbing impacts.",
     st:[
@@ -413,8 +415,8 @@ const W = {
         m("Hanging knee raise","From the pull-up bar, slow, no swing","6–8")]}],
     fin:[
       {title:"Attack-position hold, 3 × 40s", steps:[["rounds",3,[["w",40,"Attack-position hold","Feet about shoulder-width, weight through the balls and mid-foot, heels dropped. Hips back (a hinge, not a squat), knees slightly bent, flat back, core braced. Chest low and forward, hands on invisible bars, elbows out. Eyes 3 to 4 m ahead. Heavy feet, light hands"],["r",20]]]]},
-      {title:"Attack hold with pulses, 3 × 50s", steps:[["rounds",3,[["w",50,"Attack hold with pulses","Attack position (hips back, flat back, elbows out, heavy feet, light hands), with small up-down pulses like a rough trail"],["r",20]]]]},
-      {title:"Race-run circuit, done once", steps:[["w",40,"Attack-position hold","Feet about shoulder-width, weight through the balls and mid-foot, heels dropped. Hips back (a hinge, not a squat), knees slightly bent, flat back, core braced. Chest low and forward, hands on invisible bars, elbows out. Eyes 3 to 4 m ahead. Heavy feet, light hands"],["n",10,"Snap-downs","Snap arms down, drop fast, land on the balls of your feet, freeze 2s"],["w",40,"Attack-position hold","Breathe, stay low"],["n","6/side","Lateral bounds to stick","Land soft, knee over toes"],["w",40,"Attack-position hold","Last section. Stay loose"]]}]},
+      {title:"Single-leg squats + attack hold with pulses, 2 × 50s", steps:SLS_FIN.concat([["rounds",2,[["w",50,"Attack hold with pulses","Attack position (hips back, flat back, elbows out, heavy feet, light hands), with small up-down pulses like a rough trail"],["r",20]]]])},
+      {title:"Single-leg squats, then race-run circuit", steps:SLS_FIN.concat([["w",40,"Attack-position hold","Feet about shoulder-width, weight through the balls and mid-foot, heels dropped. Hips back (a hinge, not a squat), knees slightly bent, flat back, core braced. Chest low and forward, hands on invisible bars, elbows out. Eyes 3 to 4 m ahead. Heavy feet, light hands"],["n",10,"Snap-downs","Snap arms down, drop fast, land on the balls of your feet, freeze 2s"],["w",40,"Attack-position hold","Breathe, stay low"],["n","6/side","Lateral bounds to stick","Land soft, knee over toes"],["w",40,"Attack-position hold","Last section. Stay loose"]])}]},
   B:{name:"Upper body and grip", blurb:"Arm and shoulder strength to absorb hits, hold the bars and push the bike around.",
     st:[
       {k:"B1", label:"Push", p:[
@@ -436,7 +438,7 @@ const W = {
     fin:[
       {title:"Dead hang + fingertip plank, 3 rounds", steps:[["rounds",3,[["w",20,"Dead hang","Pull-up bar, full grip"],["w",20,"Fingertip plank","On spread fingertips, knees down if needed"],["r",20]]]]},
       {title:"Dead hang + push-up bottom hold, 3 rounds", steps:[["rounds",3,[["w",30,"Dead hang","Pull-up bar, full grip"],["w",15,"Push-up bottom hold","Chest 2cm off the floor"],["r",15]]]]},
-      {title:"Hang, fast push-ups, bear crawl, 3 rounds", steps:[["rounds",3,[["w",30,"Dead hang, active shoulders","Shoulders pulled down, away from ears"],["w",15,"Fast push-ups","Quick and clean"],["w",15,"Bear crawl","Knees 2cm off the floor"],["r",20]]]]}]},
+      {title:"Hang, plyo push-ups, bear crawl, 3 rounds", steps:[["rounds",3,[["w",30,"Dead hang, active shoulders","Shoulders pulled down, away from ears"],["w",15,"Plyo push-ups","Push hard so your hands leave the floor, land soft with elbows bent"],["w",15,"Bear crawl","Knees 2cm off the floor"],["r",20]]]]}]},
   C:{name:"Posterior chain", blurb:"Hamstrings, glutes and back for the hip hinge in the attack position, plus side-to-side stability.",
     st:[
       {k:"C1", label:"Hinge", p:[
@@ -453,7 +455,7 @@ const W = {
         m("Skater hops","Stick 2s on each landing","4–5 per side",{side:1,jump:1})]},
       {k:"C4", label:"Side core", p:[
         m("Side plank","On knees or feet","20–30s per side",{side:1,hold:1,uni:1,cap:30}),
-        m("Side plank with hip dips","Slow and controlled","8 per side",{side:1,uni:1,ps:30}),
+        m("Side plank with top-leg raise","Hips stacked and high. Raise the top leg slowly, lower with control","8–10 raises per side",{side:1,uni:1,ps:30}),
         m("Copenhagen plank","Top leg on couch, lift your hips","15–20s per side",{side:1,hold:1,uni:1,ps:20})]}],
     fin:[
       {title:"Bear hold + reverse lunge, 2 rounds, then neck", steps:[["rounds",2,[["w",30,"Bear hold","Knees 2cm off the floor, back flat"],["w",30,"Reverse lunge","Alternate legs, controlled"]]]]},
@@ -462,7 +464,7 @@ const W = {
 };
 const MAINT = {
   AC:{name:"Legs and posterior chain", blurb:"In-season: A and C stations mixed, Phase 2 moves, 2 sets.",
-      st:[W.A.st[0],W.C.st[0],W.A.st[2],W.C.st[2]], fin:W.A.fin[1]},
+      st:[W.A.st[0],W.C.st[0],W.A.st[2],W.C.st[2]], fin:{title:W.A.fin[1].title+", then hanging leg raises", steps:W.A.fin[1].steps.concat([["n2","Hanging straight-leg raises","From the bar, legs straight, raise to hip height, 2s pause at the top, lower slowly. No swing","6–8 reps"]])}},
   B:{name:"Upper body and grip", blurb:"In-season: Phase 2 moves, 2 sets.", st:W.B.st, fin:W.B.fin[1]}
 };
 // Weekly on-bike skills session: two drills per 2-week block.
@@ -504,7 +506,10 @@ const BENCH = [
   {k:"broad",name:"Broad jump",sub:"Best of 3, stick the landing",unit:"cm"},
   {k:"attack",name:"Attack-position hold",sub:"Time until form breaks",unit:"s",timed:1},
   {k:"bridge",name:"Single-leg glute bridge",sub:"Max reps, weaker side",unit:"reps"},
-  {k:"plank",name:"Side plank",sub:"Max time, weaker side",unit:"s",timed:1}];
+  {k:"plank",name:"Side plank",sub:"Max time, weaker side",unit:"s",timed:1},
+  {k:"slsqL",name:"Single-leg squat to couch, left",sub:"Max controlled reps",unit:"reps"},
+  {k:"slsqR",name:"Single-leg squat to couch, right",sub:"Max controlled reps",unit:"reps"}];
+function legGap(){ const b = Store.benchmarks.filter(x=>x.slsqL!=null && x.slsqL!=="" && x.slsqR!=null && x.slsqR!=="").sort((a,b)=>(a.date||"").localeCompare(b.date||"")).pop(); if (!b) return null; const L = Number(b.slsqL), R = Number(b.slsqR), hi = Math.max(L,R); if (!hi) return null; const gap = Math.abs(L-R)/hi*100; return gap > 20 ? {gap:Math.round(gap), weak: L<R ? "left" : "right", L, R} : null; }
 
 /* ============ Helpers ============ */
 const $ = (s, r=document) => r.querySelector(s);
@@ -637,7 +642,7 @@ function renderSync(){
 const byDate = (a,b) => (b.date||"").localeCompare(a.date||"") || (b.savedAt||0)-(a.savedAt||0);
 
 /* last logged result for a station + move */
-const MOVE_ALIAS = {"Squat-to-stick":"Snap-down"}; // renamed moves: old log entries still count
+const MOVE_ALIAS = {"Squat-to-stick":"Snap-down", "Side plank with hip dips":"Side plank with top-leg raise"}; // renamed moves: old log entries still count
 const canon = n => MOVE_ALIAS[n] || n;
 function lastFor(stKey, move){
   move = canon(move);
@@ -823,6 +828,7 @@ function renderProgress(c){
   const bms = Store.benchmarks.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||""));
   h += `<section class="card stack"><div class="row between"><h3 style="font-size:22px">Benchmarks</h3><button class="btn sm primary" data-act="bench">Record</button></div>
     <div class="small muted">Test in week 1 and each deload week: Dec 1, Jan 5, Feb 16, Mar 30. Pull-ups and dead hang start Jan 5, once you have the bar.</div>`;
+  { const g = legGap(); if (g) h += `<div class="advice warn"><b>Single-leg squat gap: ${g.gap}%</b> (left ${g.L}, right ${g.R}). Start each set with your ${g.weak} leg and add one extra set on it until the gap is under 20%.</div>`; }
   if (!bms.length) h += `<div class="empty">No benchmarks yet. Your first test is week 1. Each line here gets a trend once you have two tests.</div>`;
   else {
     h += `<div class="bm">` + BENCH.map(b => {
@@ -918,7 +924,7 @@ function openPreview(L){
   ${pairs ? `<div class="small muted">Pair 1 is moves 1 and 2, pair 2 is moves 3 and 4. A set of each, then rest. Aim for 5 to 8 hard reps, or 3 to 5 crisp jumps.</div>` : `<div class="small muted">All four moves back to back, ${P1.rounds[c.week-1]} times. Count your reps; the app asks during each rest.</div>`}
   ${c.deload ? `<div class="banner warn"><div><strong>Deload week:</strong> lighter, no jumps.${pairs?" Lighter backpack.":""}</div></div>` : ""}
   </div>
-  <div class="card"><span class="label">Warm-up · 4 min${neckWarm?" + neck":""}</span><div class="small muted" style="margin-top:4px">${warmupList(hasBar(ctx)).map(w=>esc(w[0])).join(", ")}${neckWarm?". Then neck isometrics.":"."}</div></div>
+  <div class="card"><span class="label">Warm-up · 5 min${neckWarm?" + neck":""}</span><div class="small muted" style="margin-top:4px">${warmupList(hasBar(ctx)).map(w=>esc(w[0])).join(", ")}, then 2 min of tennis-ball reaction catches${neckWarm?". Then neck isometrics.":"."}</div></div>
   <div class="card"><div class="stack" style="gap:0">`;
   def.st.forEach((st,i) => {
     const mv = moveFor(st, ctx); const last = lastFor(st.k, mv.move);
@@ -2908,6 +2914,8 @@ document.addEventListener("submit", async e => {
     await Store.put("tires", {bike:b.id, pos:tirePos, model, psi:$("#ti-psi").value.trim(), insert:$("#ti-ins").value.trim(), fitted:$("#ti-date").value||todayKey(), savedAt:Date.now()}); tirePos = "F"; toast("Tire logged"); return; }
 });
 
+TEAM.status.trainer.push(c => { const g = legGap(); return g ? {t:`Leg gap ${g.gap}%: extra ${g.weak}-leg set`, dot:false} : null; });
+TEAM.brief.push(c => { const g = legGap(); if (!g || ![1,3,5].includes(c.today.getDay())) return []; return [{p:4.8, role:"trainer", t:`Your ${g.weak} leg is ${g.gap}% behind on single-leg squats. Lead with it and add one extra set.`}]; });
 /* ============ Phase A click handling ============ */
 async function phaseAClick(a, t){
   switch(a){
@@ -2996,7 +3004,8 @@ function buildSteps(L, ctx){
   if (L==="I") return ivSteps(ctx.preset || "std");
   const def = workoutDef(L, ctx);
   add({k:"rest", secs:10, name:"Get ready", cue:"Mat out"+(hasBar(ctx)?", pull-up bar up":"")+(ctx.phase!==1?", backpack loaded":""), sec:"Warm-up"});
-  warmupList(hasBar(ctx)).forEach((w,i) => add({k:"work", secs:30, name:w[0], cue:w[1], sec:`Warm-up · ${i+1} of 8`}));
+  warmupList(hasBar(ctx)).forEach((w,i) => add({k:"work", secs:20, name:w[0], cue:w[1], sec:`Warm-up · ${i+1} of 9`}));
+  add({k:"work", secs:120, name:BALL_CATCH[0], cue:BALL_CATCH[1], sec:"Warm-up · 9 of 9"});
   if (L==="A" && ctx.phase===3){ add({k:"rest", secs:5, name:"Neck isometrics next", sec:"Warm-up"}); neck("Warm-up · Neck"); }
   part = "Main block";
   if (ctx.phase===1){
@@ -3043,6 +3052,7 @@ function buildSteps(L, ctx){
     if (y[0]==="w") add({k:"work", secs:y[1], name:y[2], cue:y[3], sec});
     else if (y[0]==="r") add({k:"rest", secs:y[1], name:"Rest", sec});
     else if (y[0]==="n") add({k:"reps", name:`${y[1]} ${y[2]}`, cue:y[3], sec, target:"Tap Done when finished"});
+    else if (y[0]==="n2") add({k:"reps", name:y[1], cue:y[2], sec, target:`${y[3]} · tap Done when finished`});
   };
   part = "Finisher";
   if (ctx.phase===1) add({k:"rest", secs:10, name:"Finisher next", sec:"Finisher"});
@@ -3051,7 +3061,7 @@ function buildSteps(L, ctx){
   return S;
 }
 
-const PART_SECS = {"Drills":1500, "Apply it":600, "Warm-up":240, "Main block":720, "Finisher":240, "Neck":120, "Intervals":1440};
+const PART_SECS = {"Drills":1500, "Apply it":600, "Warm-up":300, "Main block":720, "Finisher":240, "Neck":120, "Intervals":1440};
 function partTarget(part){ if (!run) return 0; if (run.L==="MOB" || (run.ctx && run.ctx.mini)) return run.steps.filter(x=>x.part===part).reduce((a,x)=>a+(x.secs||0),0); if (run.L==="R" || run.L==="I") return run.steps.reduce((a,x)=>a+(x.secs||0),0); if (run.L==="S" && part==="Warm-up") return 420; let t = PART_SECS[part]||0; if (part==="Warm-up" && run.steps.some(s=>s.part==="Warm-up" && s.name.startsWith("Neck"))) t += 120; return t; }
 let run = null; // {L, ctx, steps, idx, remain, endAt, paused, log:{}, startedAt}
 let tick = null, wakeLock = null, audio = null;
