@@ -1,8 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Privateer Racing</title>
-<meta name="theme-color" content="#ECEEE9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0F1310" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F2ECDF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C0C0D" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="noquarter.webmanifest">
 <link rel="icon" href="noquarter-192.png">
 <link rel="apple-touch-icon" href="noquarter-192.png">
@@ -15,21 +15,22 @@
 <style>
 /* Layout: phone-first app shell. Sticky header, one scrolling view, bottom tab bar; a full-screen runner takes over during a session. */
 :root{
-  --bg:#ECEEE9; --surface:#FFFFFF; --surface2:#E2E6DF; --ink:#18201B; --muted:#5A645D; --line:#CBD1C9;
-  --accent:#F0B400; --accent-ink:#1E1700; --rest:#2A7884; --good:#2E8A4D; --warn:#B26B12; --danger:#B83A2A;
-  --p1:#356AA0; --p2:#B8720E; --p3:#B93C28; --pm:#4F6B57;
+  /* Black Flag: colours from the no-quarter flag. Light mode = parchment. */
+  --bg:#F2ECDF; --surface:#FFFCF6; --surface2:#E9E1D0; --ink:#15130F; --muted:#665F53; --line:#DDD3C0;
+  --accent:#B51C2A; --accent-ink:#FFF7EA; --rest:#2C6E8F; --good:#1E7566; --warn:#8F6410; --danger:#B51C2A;
+  --p1:#1E7566; --p2:#8F6410; --p3:#B51C2A; --pm:#665F53;
   --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
   --radius:14px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0F1310; --surface:#181E1A; --surface2:#222924; --ink:#E5EAE4; --muted:#97A199; --line:#2D3530;
-  --accent:#F5C12E; --accent-ink:#1E1700; --rest:#4CB0BD; --good:#5DBF7D; --warn:#E3A04A; --danger:#E8705C;
-  --p1:#6E9FD6; --p2:#E3A04A; --p3:#E8705C; --pm:#8DB59A; color-scheme:dark}}
+  --bg:#0C0C0D; --surface:#18181B; --surface2:#26262B; --ink:#EFE7D6; --muted:#A69F92; --line:#2C2C31;
+  --accent:#C41E2E; --accent-ink:#FFF7EA; --rest:#6FB2D6; --good:#4FB3A1; --warn:#E0AE4C; --danger:#F0525E;
+  --p1:#4FB3A1; --p2:#E0AE4C; --p3:#F0525E; --pm:#A69F92; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0F1310; --surface:#181E1A; --surface2:#222924; --ink:#E5EAE4; --muted:#97A199; --line:#2D3530;
-  --accent:#F5C12E; --accent-ink:#1E1700; --rest:#4CB0BD; --good:#5DBF7D; --warn:#E3A04A; --danger:#E8705C;
-  --p1:#6E9FD6; --p2:#E3A04A; --p3:#E8705C; --pm:#8DB59A; color-scheme:dark}
+  --bg:#0C0C0D; --surface:#18181B; --surface2:#26262B; --ink:#EFE7D6; --muted:#A69F92; --line:#2C2C31;
+  --accent:#C41E2E; --accent-ink:#FFF7EA; --rest:#6FB2D6; --good:#4FB3A1; --warn:#E0AE4C; --danger:#F0525E;
+  --p1:#4FB3A1; --p2:#E0AE4C; --p3:#F0525E; --pm:#A69F92; color-scheme:dark}
 
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -238,7 +239,7 @@ details.ref p{margin:8px 0 0;font-size:14px;color:var(--muted)}
 .pill.done{background:var(--good);border-color:var(--good);color:#fff}
 .pill.act{background:var(--rest);border-color:var(--rest);color:#fff}
 .pill.miss{border-style:dashed}
-.pill.race{background:var(--accent);border-color:var(--accent);color:#111;font-weight:700}
+.pill.race{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
 .dayitem{display:flex;align-items:center;gap:10px;padding-block:10px;border-top:1px solid var(--line)}
 .dayitem:first-child{border-top:0}
 .dayitem .tag{font-family:var(--display);font-weight:800;font-size:18px;width:46px;text-align:center;border-radius:8px;background:var(--surface2);padding:6px 0;flex:none}
@@ -305,6 +306,80 @@ details.more{border-top:1px solid var(--line);padding-top:12px}
 details.more>summary{font-family:var(--display);font-weight:600;text-transform:uppercase;letter-spacing:.06em;font-size:14px;color:var(--muted);cursor:pointer;min-height:32px}
 .advice.ok{background:color-mix(in srgb,var(--good) 14%,var(--surface))}
 .advice.warn{background:color-mix(in srgb,var(--warn) 16%,var(--surface))}
+/* ===== Black Flag layer (Nov 30 redesign): one red thing per screen, tone not lines, big numbers ===== */
+:root{--radius:20px}
+header.top{border-bottom:0;padding-block:14px 8px}
+.brand h1{font-weight:800;font-size:19px;letter-spacing:.14em;text-transform:uppercase}
+.brand small{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.sync{font-size:0}.sync b{margin:0;width:8px;height:8px}
+.hdrrace{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase;background:var(--surface2);border-radius:999px;padding:6px 12px;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
+.hdrrace span{color:var(--muted)}.hdrrace b{font-style:italic;font-weight:800}
+main{gap:14px}
+.label{font-weight:700;letter-spacing:.14em}
+.card{border:0;border-radius:var(--radius);padding:18px}
+.btn{border-radius:999px;font-weight:800;letter-spacing:.06em}
+.btn.sm{border-radius:999px}
+.btn.ghost{border:0;box-shadow:inset 0 0 0 1.5px var(--line)}
+.iconbtn{border:0;background:var(--surface2);border-radius:999px}
+.chip{border:0}
+.banner{border-radius:16px}
+.empty{border:0;background:var(--surface);border-radius:var(--radius);padding:24px 20px}
+nav.tabs{background:var(--bg);border-top:0}
+nav.tabs button{font-family:var(--body);text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;gap:4px;padding:8px 2px 12px}
+nav.tabs button svg{width:60px;height:32px;padding:5px 19px;border-radius:999px;box-sizing:border-box}
+nav.tabs button[aria-selected="true"]{font-weight:700}
+nav.tabs button[aria-selected="true"] svg{color:var(--ink);background:var(--surface2)}
+/* Today */
+.phaseline{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted)}
+.phaseline b{color:var(--ink)}
+.season{gap:2px}.season i{height:4px;border-radius:2px}
+.season i.now{outline:0;background:var(--ink)}
+.brief{border:0;border-radius:28px;padding:22px 20px 20px;gap:12px}
+.herot{font-family:var(--display);font-weight:800;font-size:clamp(38px,12vw,52px);line-height:.92;text-transform:uppercase;text-wrap:balance;margin:0}
+.herosub{margin:0;font-size:17px;line-height:1.35;color:var(--muted)}
+.herosub b{color:var(--ink)}
+.brief .btn.primary{min-height:62px;font-size:21px;margin-top:6px}
+.heroalert{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--ink);background:color-mix(in srgb,var(--warn) 14%,transparent);border-radius:14px;padding:10px 12px}
+.heroalert .who svg{width:20px;height:20px;color:var(--warn)}
+.week3{gap:10px}
+.wtile{border:0;border-radius:16px;padding:12px 14px;min-height:78px;justify-content:space-between}
+.wtile .L{font-style:italic;font-size:40px}
+.wtile.done{background:color-mix(in srgb,var(--good) 18%,var(--surface))}
+.todayrow{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;border:0;border-radius:16px;background:var(--surface);padding:8px 10px 8px 16px;text-align:left;font-size:16px;color:var(--ink)}
+.todayrow .grow{flex:1;min-width:0}
+.todayrow .grow small{display:block;color:var(--muted);font-size:14px;line-height:1.3}
+.todayrow>svg{width:20px;height:20px;color:var(--muted);flex:none}
+.todayrow .btn.sm{min-height:40px}
+details.more{border-top:0;padding-top:0}
+details.more>summary{padding:10px 16px;font-family:var(--body);text-transform:none;letter-spacing:0;font-size:16px;font-weight:600}
+/* Crew */
+.crewlist{display:flex;flex-direction:column;gap:8px}
+.rolecard.rolerow{min-height:60px;flex-direction:row;align-items:center;gap:12px;padding:8px 16px;border:0;border-radius:16px}
+.rolecard.rolerow b{font-family:var(--body);font-size:16px}
+.rolecard.rolerow .grow{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rolecard.rolerow .dot{position:static;width:8px;height:8px;background:var(--warn);flex:none}
+.rolecard.rolerow .dot.ok{background:var(--good)}
+.rolecard.rolerow.quiet{background:transparent;color:var(--muted)}
+.rolecard{border:0}
+a{color:var(--ink);text-underline-offset:3px}
+details.more .btn.primary{background:var(--surface2);color:var(--ink)}
+main>div>h2,main>.row>h2{text-transform:uppercase}
+.btn.rolecard{background:var(--accent);color:var(--accent-ink);min-height:62px;padding:13px 18px;flex-direction:row;align-items:center;justify-content:center;text-align:center;border-radius:999px;font-size:21px}
+/* Plan */
+.calgrid{gap:2px}
+.cday{border:0;background:none;aspect-ratio:auto;min-height:54px;padding:2px 0}
+.cday .dn{width:34px;height:34px;border-radius:999px;display:grid;place-items:center;font-size:16px}
+.cday.today{border:0;padding:2px 0}.cday.today .dn{box-shadow:inset 0 0 0 2px var(--ink)}
+.cday.sel{background:none}.cday.sel .dn{background:var(--ink);color:var(--bg);font-weight:800}
+.pill{border:0;padding:1px 3px;font-style:italic;font-weight:800}
+.pill:not(.done):not(.act):not(.race){color:var(--muted)}
+/* lists, fields, sheets */
+.hitem{border:0;border-radius:16px}
+.stat{border:0;border-radius:16px}
+.field input,.field textarea,.field select{border-color:var(--line);border-radius:12px}
+.logbox{border:0}
+.stepper button{border:0;background:var(--surface2);border-radius:999px}
+.daychips button,.scale button,.rpe button,.feel button{border-color:var(--line)}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
 
@@ -342,9 +417,9 @@ details.more>summary{font-family:var(--display);font-weight:600;text-transform:u
  <path d="M410 404 C372 378 356 356 360 336 C364 316 390 310 410 330 C430 310 456 316 460 336 C464 356 448 378 410 404z" fill="#D7263D"/>
  <g fill="#D7263D"><path d="M392 414 q11 18 0 30 q-11 -12 0 -30z"/><path d="M412 428 q11 18 0 30 q-11 -12 0 -30z"/><path d="M432 414 q11 18 0 30 q-11 -12 0 -30z"/></g>
 </g></svg></div>
-      <div><h1>Privateer Racing</h1><small id="hdrSub">Strength program</small></div>
+      <div><h1>Privateer</h1><small id="hdrSub" hidden>Strength program</small></div>
     </div>
-    <div class="sync" id="sync"><b></b>Connecting…</div>
+    <div class="row" style="gap:10px"><span class="hdrrace" id="hdrRace" hidden></span><div class="sync" id="sync" title="Save status"><b></b>Connecting…</div></div>
   </header>
   <main id="view" aria-live="polite"></main>
   <nav class="tabs" aria-label="Sections">
@@ -354,7 +429,7 @@ details.more>summary{font-family:var(--display);font-weight:600;text-transform:u
       <button role="tab" id="tab-cal" data-tab="cal" aria-selected="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Plan</button>
       <button role="tab" id="tab-team" data-tab="team" aria-selected="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 5.5 5.8"/></svg>Team</button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 5.5 5.8"/></svg>Crew</button>
       <button role="tab" id="tab-race" data-tab="race" aria-selected="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Race</button>
       <button role="tab" id="tab-log" data-tab="log" aria-selected="false">
@@ -668,6 +743,7 @@ function render(){
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab===tab)));
   const c = current();
   $("#hdrSub").textContent = c.phase==="M" ? (c.title||"Race season") : `Phase ${c.phase} · Week ${c.week}`;
+  try { const nr = Store.ready && nextRace(c.today), hr = $("#hdrRace"); if (nr){ const d = daysTo(nr.date); hr.innerHTML = `<span>${esc(raceShort(nr))}</span><b>${d<=0?"Race day":d+" d"}</b>`; hr.hidden = false; } else hr.hidden = true; } catch(e){}
   if (!Store.ready){ view.innerHTML = `<div class="empty">Loading your training log…</div>`; return; }
   if (tab==="progress"){ tab = "log"; logSub = "progress"; }
   if (tab==="garage"){ tab = "team"; teamRole = "mech"; }
@@ -690,11 +766,9 @@ function renderToday(c){
 
   // phase header
   const seasonBars = Array.from({length:18}, (_,i) => `<i class="p${Math.floor(i/6)+1} ${i<c.wk?"past":""} ${i===c.wk?"now":""}"></i>`).join("");
-  h += `<section class="phasehead">
-    <div class="row between wrap">${phaseChip(c.phase)}<span class="small muted num">${c.before ? "Starts Tue Dec 1" : `${fmtD(c.weekStart)} – ${fmtD(weekEnd)}`}</span></div>
-    <h2>${c.phase==="M" ? esc(c.title) : `${esc(PHASES[c.phase])}, week ${c.week}`}</h2>
-    ${c.phase!=="M" ? `<div class="season" aria-label="Season progress: week ${c.wk+1} of 18">${seasonBars}</div>
-    <div class="small muted">${c.phase===1 ? formatLine(ctx) : formatLine(ctx)}${(c.phase===1?P1:PAIRS).notes[c.week-1] ? ` · ${esc((c.phase===1?P1:PAIRS).notes[c.week-1])}` : ""}</div>` : `<div class="small muted">${esc(c.note||"")}</div>`}
+  h += `<section class="phasehead" style="gap:8px">
+    <div class="phaseline"><span>${c.phase==="M" ? `<b>${esc(c.title||"Race season")}</b>` : `<b>${esc(PHASES[c.phase])}</b> · week ${c.wk+1} of 18`}</span><span class="num">${c.before ? "Starts Tue Dec 1" : `${fmtD(c.weekStart)} – ${fmtD(weekEnd)}`}</span></div>
+    ${c.phase!=="M" ? `<div class="season" aria-label="Season progress: week ${c.wk+1} of 18">${seasonBars}</div>` : ""}
   </section>`;
 
   h += briefCard(c);
@@ -706,7 +780,6 @@ function renderToday(c){
   const rsoon = raceSoon(c.today);
   if (rsoon && false) h += `<div class="banner warn"><div><strong>${esc(rsoon.name)} ${daysTo(rsoon.date)<=0?"is on":`in ${daysTo(rsoon.date)} day${daysTo(rsoon.date)>1?"s":""}`}.</strong> No strength work now: easy spins, mobility, and the pre-race routine on race day. <button class="linkbtn" data-act="tools">Tools</button></div></div>`;
   if (false){ const lastTest = Store.sessions.filter(s=>s.w==="X"&&s.act==="test").map(s=>s.date).sort().pop(); if (!lastTest || daysTo(lastTest) < -28) h += `<div class="banner info"><div><strong>Monthly timed test run.</strong> Time yourself on the same 1 to 3 minute section and film it. <button class="linkbtn" data-act="quicklog" data-w="test">Log a test run</button></div></div>`; }
-  if (c.before) h += `<div class="banner info"><div>The program starts <strong>Tuesday, December 1</strong>. You can preview or try any workout now.</div></div>`;
   if (c.phase!=="M" && c.deload){
     const tested = Store.benchmarks.some(b => b.wk===c.wk);
     h += `<div class="banner"><div><strong>Deload week.</strong> Lighter, no jumps. Recovery is part of the plan.</div></div>`;
@@ -741,10 +814,11 @@ function renderToday(c){
   h += `<section class="stack"><div class="row between"><span class="label">This week</span><span class="small muted num">${doneL.size} of ${letters.length}</span></div>
     <div class="week3" style="grid-template-columns:repeat(${letters.length},1fr)">${letters.map(L => {
       const s = wkSessions.filter(x=>x.w===L).sort(byDate)[0];
-      return `<button class="wtile ${s?"done":""}" data-act="preview" data-w="${L}"><span class="L">${L==="AC"?"A+C":L}</span><span class="t">${esc(workoutDef(L,ctx).name)}</span><span class="st">${s ? "✓ "+esc(fmtDow(parseYmd(s.date))) : "Not yet"}</span></button>`;}).join("")}</div></section>`;
+      return `<button class="wtile ${s?"done":""}" data-act="preview" data-w="${L}"><span class="L">${L==="AC"?"A+C":L}</span><span class="t">${esc(workoutDef(L,ctx).name)}</span>${s ? `<span class="st">✓ ${esc(DOW[parseYmd(s.date).getDay()])}</span>` : ""}</button>`;}).join("")}</div></section>`;
+  h += checkinRow(c);
   h += commuteCard(c);
 
-  h += `<details class="more"><summary>More this week: skills, rides, extras</summary><div class="stack" style="margin-top:12px">`;
+  h += `<details class="more"><summary>More this week</summary><div class="stack" style="margin-top:12px">${briefMore(c)}${commuteLoadCard(c)}`;
   // skills
   const sk = skillsFor(ctx);
   if (sk){
@@ -1073,12 +1147,12 @@ function renderCal(c){
       + racesSorted().filter(r => k>=r.date && k<=raceDay(r)).map(r=>`<span class="pill race">Race</span>`).join("");
     h += `<button class="cday ${d.getMonth()!==first.getMonth()?"out":""} ${k===tk?"today":""} ${k===calSel?"sel":""}" data-act="calday" data-date="${k}" aria-label="${esc(fmtDow(d))}"><span class="dn">${d.getDate()}</span><span class="ch">${chips}</span></button>`;
   }
-  h += `</div><div class="small muted">Outlined: planned. Green: done. Dashed: missed. Blue: rides and other training.</div>`;
+  h += `</div><div class="small muted">Letters: <b>planned</b>. Green: <b>done</b>. Dashed: <b>missed</b>. Blue: <b>rides</b>.</div>`;
   // selected day
   const sd = parseYmd(calSel); const pl = plannedFor(sd);
   const daySessions = Store.sessions.filter(s=>s.date===calSel);
   h += `<section class="card stack"><div class="row between"><h3 style="font-size:22px">${esc(fmtDow(sd))}</h3><button class="btn sm ghost" data-act="quicklog" data-date="${calSel}">+ Log</button></div><div>`;
-  racesSorted().filter(r => calSel>=r.date && calSel<=raceDay(r)).forEach(r => { h += `<div class="dayitem"><span class="tag" style="background:var(--accent);color:#111;border-color:var(--accent)">${r.pri==="B"?"B":"A"}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(r.venue||"")}${r.confirmed?"":" · date not confirmed"}</div></div><button class="btn sm ghost" data-act="raceedit" data-id="${esc(r.id)}">Edit</button></div>`; });
+  racesSorted().filter(r => calSel>=r.date && calSel<=raceDay(r)).forEach(r => { h += `<div class="dayitem"><span class="tag" style="background:var(--accent);color:var(--accent-ink);border-color:var(--accent)">${r.pri==="B"?"B":"A"}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(r.venue||"")}${r.confirmed?"":" · date not confirmed"}</div></div><button class="btn sm ghost" data-act="raceedit" data-id="${esc(r.id)}">Edit</button></div>`; });
   if (!pl.length && !daySessions.length && !racesSorted().some(r => calSel>=r.date && calSel<=raceDay(r))) h += `<div class="small muted">Nothing planned. A rest day, or tap + Log for a ride or other training.</div>`;
   pl.forEach(it => {
     const done = isDone(it);
@@ -1739,7 +1813,7 @@ function raceLine(r){
 function renderRace(){
   const rs = racesSorted(); const today = ymd(new Date());
   const up = rs.filter(r => raceDay(r) >= today), past = rs.filter(r => raceDay(r) < today);
-  let h = `<div class="row between"><h2 style="font-size:28px">Racing</h2><button class="btn sm primary" data-act="races">Races</button></div>`;
+  let h = `<div class="row between"><h2 style="font-size:40px;font-weight:800;text-transform:uppercase;line-height:1">Race</h2><button class="btn sm ghost" data-act="races">Races</button></div>`;
   if (!rs.length){ view.innerHTML = h + `<div class="empty">Add your 2027 races and each one gets a page: race info and start time, a race-day timeline for your phone's calendar, a kit list, a track map with your lines drawn on photos, a practice-run log, and your result and debrief.<br><br><button class="btn primary" data-act="races">Add races</button></div>`; return; }
   const nr = up[0];
   if (nr){ const d = daysTo(nr.date); const kit = nr.kit||{}; const nk = (kit.items||DEFAULT_KIT).length, dk = (kit.done||[]).length;
@@ -2001,7 +2075,7 @@ function openRtr(id){
   const r = x.rtr; const hrs = (Date.now() - r.since)/3600000; const ready = hrs >= 24; const nextNeedsClear = RTR_STEPS[r.step] && RTR_STEPS[r.step].clear && !r.cleared;
   openSheet(`<div class="sheethead"><div><span class="label">Crash on ${esc(fmtD(parseYmd(x.date)))}</span><h2 style="font-size:28px">Return to ride</h2></div>${closeBtn}</div>
     <p class="muted" style="margin:0">Six steps from Canada's 2024 concussion guideline. Each step takes at least 24 hours. If symptoms come back or get worse, drop back a step. If symptoms are severe or getting worse, see a doctor now.</p>
-    <div class="card">${RTR_STEPS.map((s,i)=>`<div class="dayitem"><span class="tag ${i+1<r.step||r.done?"done":""}" style="${i+1===r.step&&!r.done?"background:var(--accent);color:#111;border-color:var(--accent)":""}">${i+1}</span><div class="grow"><b>${esc(s.t)}</b><div class="small muted">${esc(s.d)}</div></div></div>`).join("")}</div>
+    <div class="card">${RTR_STEPS.map((s,i)=>`<div class="dayitem"><span class="tag ${i+1<r.step||r.done?"done":""}" style="${i+1===r.step&&!r.done?"background:var(--accent);color:var(--accent-ink);border-color:var(--accent)":""}">${i+1}</span><div class="grow"><b>${esc(s.t)}</b><div class="small muted">${esc(s.d)}</div></div></div>`).join("")}</div>
     ${r.done ? `<div class="advice ok">All six steps done. Welcome back.</div>` : `
     <div class="small muted">On step ${r.step} for ${hrs<48?`${Math.floor(hrs)} hours`:`${Math.floor(hrs/24)} days`}.${ready?"":` You can move on after ${Math.ceil(24-hrs)} more hours.`}</div>
     ${RTR_STEPS[r.step] && RTR_STEPS[r.step].clear ? `<button type="button" class="check" data-act="rtrclear" data-id="${esc(x.id)}" aria-pressed="${!!r.cleared}"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)">I have a clearance letter from a doctor or nurse practitioner</span></button>` : ""}
@@ -2231,17 +2305,39 @@ function itemBtn(x, cls){
   const attrs = [`data-act="${x.act}"`, x.wk!=null?`data-wk="${x.wk}"`:"", x.id?`data-id="${esc(x.id)}"`:"", x.w?`data-w="${esc(x.w)}"`:"", x.k?`data-k="${esc(x.k)}"`:"", x.tab?`data-tab2="${esc(x.tab)}"`:""].join(" ");
   return `<button class="${cls||"linkbtn small"}" ${attrs}>${esc(x.btn||"Open")}</button>`;
 }
+function briefSplit(t, label){
+  // Big hero title = the first short sentence; the rest becomes the one-line sub.
+  const m = String(t||"").match(/^([^.:!?]+[.!?])\s+([\s\S]*)$/);
+  if (m && m[1].split(/\s+/).length <= 6) return {title:m[1], sub:m[2]};
+  return {title:(label||"Today")+".", sub:t||""};
+}
+function briefRest(c){
+  const items = briefItems(c); const nextIt = items.find(x => x.next);
+  const rest = items.filter(x => x!==nextIt && !(nextIt && nextIt.next.act==="mobility" && /^Rest day\./.test(x.t)));
+  return {nextIt, rest};
+}
 function briefCard(c){
-  const items = briefItems(c); const nextIt = items.find(x => x.next); const d = dailyFor(ymd(c.today));
-  const rest = items.filter(x => x!==nextIt && !(nextIt && nextIt.next.act==="mobility" && /^Rest day\./.test(x.t))).slice(0, nextIt ? 4 : 5);
+  const {nextIt, rest} = briefRest(c);
   const n = nextIt && nextIt.next;
-  let h = `<section class="card stack brief"><div class="row between"><span class="label">Head coach · today</span><button class="linkbtn small" data-act="role" data-k="coach">Team</button></div>
-    <div class="briefhead">${esc(briefHeader(c))}</div>`;
-  if (n) h += `<div class="nextact"><span class="label">Do this next</span><div style="font-weight:600">${esc(nextIt.t)}</div><button class="btn primary block" data-act="${n.mini?"startmini":n.act}" data-w="${esc(n.w||"")}" ${n.id?`data-id="${esc(n.id)}"`:""} ${n.tab?`data-tab2="${esc(n.tab)}"`:""}>${esc(n.label)}</button>${n.mini||n.act!=="preview"||!isStrength({w:n.w})?"":(["S","I"].includes(n.w)?"":`<button class="linkbtn small" data-act="startmini" data-w="${esc(n.w)}" style="align-self:center">Low energy? Do the 10-minute version</button>`)}</div>`;
-  h += `<ul class="brieflist">${rest.map(x => `<li class="${x.p<=1?"warn":""}"><span class="who">${roleIco(x.role)}</span><span><b>${esc(roleName(x.role))}:</b> ${esc(x.t)} ${itemBtn(x)}</span></li>`).join("")}</ul>`;
-  h += d ? `<div class="row between small"><span class="muted">✓ Checked in: ${esc(dailyLine(d)||"saved")}</span><button class="linkbtn small" data-act="daily">Edit</button></div>`
-         : `<button class="btn ghost block" data-act="daily">Morning check-in · 20 s</button>`;
+  const alert = rest.find(x => x.p<=1);
+  let h = `<section class="card stack brief"><span class="label">${esc(fmtDow(c.today))} · ${n?"Do this next":"Head coach"}</span>`;
+  if (n){
+    const sp = briefSplit(nextIt.t, n.label);
+    h += `<h2 class="herot">${esc(sp.title)}</h2>${sp.sub?`<p class="herosub">${esc(sp.sub)}</p>`:""}<button class="btn primary block" data-act="${n.mini?"startmini":n.act}" data-w="${esc(n.w||"")}" ${n.id?`data-id="${esc(n.id)}"`:""} ${n.tab?`data-tab2="${esc(n.tab)}"`:""}>${esc(n.label)}</button>${n.mini||n.act!=="preview"||!isStrength({w:n.w})?"":(["S","I"].includes(n.w)?"":`<button class="linkbtn small" data-act="startmini" data-w="${esc(n.w)}" style="align-self:center">Low energy? 10-minute version</button>`)}`;
+  } else h += `<h2 class="herot">${esc(briefHeader(c))}</h2>`;
+  if (alert) h += `<div class="heroalert"><span class="who">${roleIco(alert.role)}</span><span><b>${esc(roleName(alert.role))}:</b> ${esc(alert.t)} ${itemBtn(alert)}</span></div>`;
   return h + `</section>`;
+}
+function briefMore(c){
+  const {rest} = briefRest(c);
+  const list = rest.filter(x => x.p>1 || x!==rest.find(y => y.p<=1));
+  return list.length ? `<section class="card stack"><span class="label">From your crew</span><ul class="brieflist">${list.map(x => `<li><span class="who">${roleIco(x.role)}</span><span><b>${esc(roleName(x.role))}:</b> ${esc(x.t)} ${itemBtn(x)}</span></li>`).join("")}</ul></section>` : "";
+}
+function checkinRow(c){
+  const d = dailyFor(ymd(c.today));
+  const chev = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+  return d ? `<button class="todayrow" data-act="daily"><span class="grow"><b>Checked in</b> <span class="muted">· ${esc(dailyLine(d)||"saved")}</span></span>${chev}</button>`
+           : `<button class="todayrow" data-act="daily"><span class="grow"><b>Check-in</b> <span class="muted">· 20 s</span></span>${chev}</button>`;
 }
 
 /* ----- Team tab and role homes ----- */
@@ -2260,14 +2356,23 @@ TEAM.status.psych.push(c => ({t:"Breathing tools and pre-race routine"}));
 
 function renderTeam(c){
   if (teamRole && ROLES.some(r=>r.k===teamRole)) return renderRole(teamRole, c);
-  let h = `<div><h2 style="font-size:28px">Your team</h2><div class="small muted">Each role owns one part of your season. A dot means something's waiting.</div></div>`;
-  if (!dailyFor(ymd(c.today))) h += `<button class="btn ghost block" data-act="daily">Morning check-in · 20 s</button>`;
-  h += `<div class="rolegrid">${ROLES.map(r => { const s = roleStatus(r.k, c); return `<button class="rolecard" data-act="role" data-k="${r.k}">${s.dot?`<i class="dot" aria-label="Needs attention"></i>`:""}<span class="ico">${roleIco(r.k)}</span><b>${esc(r.name)}</b><span class="small muted">${esc(s.t||r.sub)}</span></button>`; }).join("")}</div>`;
+  const st = ROLES.map(r => ({r, s: roleStatus(r.k, c)}));
+  const waiting = st.filter(x => x.s.dot), quiet = st.filter(x => !x.s.dot);
+  const chev = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+  const row = (x, cls) => `<button class="rolecard rolerow ${cls||""}" data-act="role" data-k="${x.r.k}"><i class="dot ${x.s.dot?"":"ok"}" aria-label="${x.s.dot?"Needs attention":"All quiet"}"></i><span class="grow"><b>${esc(x.r.name)}</b> <span class="muted">· ${esc(x.s.t||x.r.sub)}</span></span>${chev}</button>`;
+  let h = `<div><h2 style="font-size:40px;font-weight:800;text-transform:uppercase;line-height:1">Crew</h2><div class="small muted" style="margin-top:4px">${waiting.length?`<b style="color:var(--warn)">${waiting.length} need${waiting.length===1?"s":""} you</b> · `:""}${quiet.length} all quiet</div></div>`;
+  if (waiting.length){
+    const f = waiting[0];
+    h += `<section class="card stack brief"><span class="label">${esc(f.r.name)} · first up</span><h2 class="herot" style="font-size:clamp(30px,9vw,38px)">${esc(f.s.t||f.r.sub)}</h2><button class="btn primary block rolecard" data-act="role" data-k="${f.r.k}">Open ${esc(f.r.name.toLowerCase())}</button></section>`;
+    if (waiting.length>1) h += `<span class="label" style="margin-top:6px">Waiting on you</span><div class="crewlist">${waiting.slice(1).map(x => row(x)).join("")}</div>`;
+  }
+  if (quiet.length) h += `<span class="label" style="margin-top:6px">All quiet</span><div class="crewlist">${quiet.map(x => row(x, "quiet")).join("")}</div>`;
+  if (!dailyFor(ymd(c.today))) h += checkinRow(c);
   view.innerHTML = h;
 }
 function renderRole(k, c){
   const r = ROLES.find(x=>x.k===k);
-  let h = `<div class="stack" style="gap:6px"><button class="linkbtn small" data-act="teamback" style="align-self:flex-start">‹ Team</button><div class="row" style="gap:12px"><span class="ico big">${roleIco(k)}</span><div style="min-width:0"><h2 style="font-size:28px">${esc(r.name)}</h2><div class="small muted">${esc(r.sub)}</div></div></div></div>`;
+  let h = `<div class="stack" style="gap:6px"><button class="linkbtn small" data-act="teamback" style="align-self:flex-start">‹ Crew</button><div class="row" style="gap:12px"><span class="ico big">${roleIco(k)}</span><div style="min-width:0"><h2 style="font-size:28px">${esc(r.name)}</h2><div class="small muted">${esc(r.sub)}</div></div></div></div>`;
   TEAM.home[k].slice().sort((a,b)=>a.o-b.o).forEach(s => { try { h += s.fn(c) || ""; } catch(e){ console.warn("home", k, e); } });
   view.innerHTML = h;
   hydratePhotos(view);
@@ -3418,12 +3523,13 @@ function commuteCard(c){
   const todayK = ymd(c.today); const doneToday = commutes().filter(s=>s.date===todayK).length;
   const strToday = plannedFor(c.today).some(it => ["B","C"].includes(it.L)) || Store.sessions.some(s => s.date===todayK && ["B","C"].includes(s.w));
   const cue = dow===2 ? "Tuesday: no commute. Workout A day." : strToday ? "Strength day: Tour+ or Cargo on the ride home." : "Easy and conversational. Set the assist so it stays easy.";
-  let h = `<section class="card stack" style="gap:10px"><div class="row between"><span class="label">Commute · your aerobic base</span><span class="small muted num">${wl.rides} ride${wl.rides===1?"":"s"} this week</span></div>
-    <div class="small"><b>${wl.comMin} min</b> commuting + <b>${wl.sessMin} min</b> training = load <b class="num">${wl.load}</b>${wl.avg?` <span class="muted">(4-week avg ${Math.round(wl.avg)})</span>`:""}</div>`;
+  let h = `<div class="todayrow"><span class="grow"><b>Commute</b> <span class="muted">· ${wl.comMin} min this week</span><small>${doneToday?`✓ ${doneToday} logged today. `:""}${esc(cue)}</small></span>${lc?`<button class="btn sm ghost" data-act="comsame" aria-label="Log same as last: ${Math.round((lc.dur||0)/60)} min">Same</button>`:""}<button class="btn sm" data-act="comlog">+ Log</button></div>`;
   if (wl.heavy) h += `<div class="banner warn" style="margin:0"><div><strong>Heavy week, ${wl.pct}% above your average.</strong> ${HEAVY_TIP}</div></div>`;
-  h += `<div class="small muted">${doneToday?`✓ ${doneToday} logged today. `:""}${esc(cue)}</div>
-    <div class="row wrap" style="gap:8px">${lc?`<button class="btn sm primary" data-act="comsame">Same as last · ${Math.round((lc.dur||0)/60)} min${lc.assist?` · ${esc(assistName(lc.assist))}`:""}</button>`:""}<button class="btn sm ${lc?"ghost":"primary"}" data-act="comlog">Log commute</button></div></section>`;
   return h;
+}
+function commuteLoadCard(c){
+  const wl = weekLoad(c.wk);
+  return `<section class="card stack" style="gap:6px"><span class="label">Training load · this week</span><div class="small"><b>${wl.comMin} min</b> commuting + <b>${wl.sessMin} min</b> training = load <b class="num">${wl.load}</b>${wl.avg?` <span class="muted">(4-week avg ${Math.round(wl.avg)})</span>`:""}</div><div class="small muted">${wl.rides} ride${wl.rides===1?"":"s"} logged.</div></section>`;
 }
 function openCommute(o){
   const ex = o.editId ? Store.sessions.find(x=>x.id===o.editId) : null;
