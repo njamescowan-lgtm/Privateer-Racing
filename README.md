@@ -1,4 +1,4 @@
-# DH Off-Season Tracker
+# Privateer Racing
 
 Installable phone app for the 18-week DH off-season strength program (Dec 1 to Apr 5): guided timers for workouts A, B and C, a training log with reps and backpack load, benchmarks and season progress.
 
