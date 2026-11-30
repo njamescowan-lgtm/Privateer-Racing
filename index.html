@@ -1769,12 +1769,12 @@ function venueTwin(r){ const v = (r.venue||"").trim().toLowerCase(); if (!v) ret
 /* photos: stored as JPEG blobs in IndexedDB, keyed by id */
 const photoUrls = {};
 async function photoUrl(key){ if (!key) return null; if (photoUrls[key]) return photoUrls[key]; try { const b = await IDB.get("photos", key); if (!b) return null; return (photoUrls[key] = URL.createObjectURL(b)); } catch(e){ return null; } }
-async function savePhoto(file){
+async function savePhoto(file, max, q){
   const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
-  const sc = Math.min(1, 1600/Math.max(img.naturalWidth, img.naturalHeight));
+  const sc = Math.min(1, (max||1600)/Math.max(img.naturalWidth, img.naturalHeight));
   const cv = document.createElement("canvas"); cv.width = Math.round(img.naturalWidth*sc); cv.height = Math.round(img.naturalHeight*sc);
   cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(img.src);
-  const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", 0.82));
+  const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", q||0.82));
   const key = "ph-" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
   await IDB.set("photos", key, blob); return key;
 }
@@ -2952,8 +2952,8 @@ function suggestSetup(r, cond){
   return (cond && all.find(s=>s.cond===cond)) || all[0] || null;
 }
 function setupLibCard(){
-  const ss = (Store.setups||[]).slice().sort(byDate); const b = mainBike();
-  return `<section class="card stack"><span class="label">Setup library</span><div class="small muted">Save what worked at a track in given conditions. Race pages suggest the last one used there.</div>
+  const b = mechBike(); const ss = (Store.setups||[]).filter(x => !b || !x.bike || x.bike===b.id).sort(byDate);
+  return `<section class="card stack"><span class="label">Setup library${b?` · ${esc(b.name)}`:""}</span>${mechBikeRow()}<div class="small muted">Save what worked at a track in given conditions. Race pages suggest the last one used there.</div>
     ${ss.length?ss.map(s=>`<div class="stack" style="gap:2px;border-top:1px solid var(--line);padding-top:8px"><div class="row between"><b>${esc(s.venue)} · ${esc(s.cond||"Any")}</b><button class="linkbtn small" data-act="setuprm" data-id="${esc(s.id)}">Remove</button></div><div class="small muted">${esc(fmtD(parseYmd(s.date)))} · ${esc(setupSummary(s.vals)||"no numbers")}</div>${s.notes?`<div class="small">${esc(s.notes)}</div>`:""}</div>`).join(""):""}
     ${b?`<form id="setupsave" class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:10px"><div class="small">Save <b>${esc(b.name)}</b>'s setup as it is now:</div><input id="su-venue" maxlength="60" placeholder="Track or venue" aria-label="Venue" list="su-venues"><datalist id="su-venues">${venues().map(v=>`<option value="${esc(v.name)}">`).join("")}</datalist><div class="daychips" id="su-cond">${SETUP_CONDS.map(x=>`<button type="button" data-v="${x}" aria-pressed="${x==="Dry"}">${x}</button>`).join("")}</div><input id="su-notes" maxlength="100" placeholder="How it felt" aria-label="Notes"><button class="btn sm primary" type="submit">Save to library</button></form>`:`<div class="small muted">Add your bike first.</div>`}</section>`;
 }
@@ -2965,8 +2965,8 @@ TEAM.home.mech.push({o:30, fn:c => setupLibCard()});
 /* ----- Mechanic: tire log ----- */
 const tiresOn = () => (Store.tires||[]).filter(t=>!t.removed).sort((a,b)=>(a.pos||"").localeCompare(b.pos||""));
 function tireCard(){
-  const ts = tiresOn(); const b = mainBike();
-  return `<section class="card stack"><span class="label">Tires</span>
+  const b = mechBike(); const ts = tiresOn().filter(x => !b || !x.bike || x.bike===b.id);
+  return `<section class="card stack"><span class="label">Tires${b?` · ${esc(b.name)}`:""}</span>${mechBikeRow()}
     ${ts.length?ts.map(t=>{ const bk = Store.bikes.find(x=>x.id===t.bike); const h = bk ? rideHours(bk, t.fitted) : 0; return `<div class="dayitem"><span class="tag">${esc(t.pos)}</span><div class="grow"><b>${esc(t.model||"Tire")}</b><div class="small muted">Fitted ${esc(fmtD(parseYmd(t.fitted)))} · ${h} h ridden${t.psi?` · ${esc(t.psi)} psi`:""}${t.insert?` · ${esc(t.insert)}`:""}${t.notes?` · ${esc(t.notes)}`:""}</div></div><button class="linkbtn small" data-act="tireoff" data-id="${esc(t.id)}">Replaced</button></div>`; }).join(""):`<div class="small muted">Log the tires you're running. Your 2026 baseline: High Roller III, about 22 to 23 psi front and 25 to 26 rear.</div>`}
     ${b?`<form id="tireadd" class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:10px"><div class="seg" style="display:flex" id="ti-pos"><button type="button" data-v="F" aria-pressed="true" style="flex:1;min-height:40px">Front</button><button type="button" data-v="R" aria-pressed="false" style="flex:1;min-height:40px">Rear</button></div><input id="ti-model" maxlength="50" placeholder="Model, e.g. High Roller III 2.5 DH casing" aria-label="Tire model"><div class="grid2"><input id="ti-psi" maxlength="10" placeholder="psi" aria-label="Pressure"><input id="ti-ins" maxlength="30" placeholder="Insert (optional)" aria-label="Insert"></div><input id="ti-date" type="date" value="${todayKey()}" aria-label="Date fitted"><button class="btn sm ghost" type="submit">Log tire fitted</button></form>`:""}</section>`;
 }
@@ -3014,9 +3014,9 @@ document.addEventListener("submit", async e => {
   if (f.id==="hydform"){ e.preventDefault(); const pre = Number($("#hy-pre").value), post = Number($("#hy-post").value); if (!pre || !post){ toast("Enter both weights."); return; }
     await Store.put("fuel", {kind:"hyd", date:todayKey(), pre, post, drank:Number($("#hy-drank").value)||null, hot:$("#hy-hot").getAttribute("aria-pressed")==="true", savedAt:Date.now()});
     const loss = (pre-post)/pre*100; toast(loss>=2 ? `Lost ${loss.toFixed(1)}%. Drink about ${((pre-post)*1.5).toFixed(1)} L over the next few hours` : `Lost ${loss.toFixed(1)}%. Nicely managed`); return; }
-  if (f.id==="setupsave"){ e.preventDefault(); const b = mainBike(); const v = $("#su-venue").value.trim(); if (!b || !v){ toast("Name the track."); return; } const cond = (f.querySelector('#su-cond [aria-pressed="true"]')||{dataset:{}}).dataset.v || null;
+  if (f.id==="setupsave"){ e.preventDefault(); const b = mechBike(); const v = $("#su-venue").value.trim(); if (!b || !v){ toast("Name the track."); return; } const cond = (f.querySelector('#su-cond [aria-pressed="true"]')||{dataset:{}}).dataset.v || null;
     await Store.put("setups", {bike:b.id, venue:v, cond, vals:setupVals(b), notes:$("#su-notes").value.trim(), date:todayKey(), savedAt:Date.now()}); toast("Setup saved to the library"); return; }
-  if (f.id==="tireadd"){ e.preventDefault(); const b = mainBike(); if (!b) return; const model = $("#ti-model").value.trim(); if (!model){ toast("Add the tire model."); return; }
+  if (f.id==="tireadd"){ e.preventDefault(); const b = mechBike(); if (!b) return; const model = $("#ti-model").value.trim(); if (!model){ toast("Add the tire model."); return; }
     const old = tiresOn().find(t=>t.pos===tirePos && t.bike===b.id); if (old) await Store.put("tires", Object.assign({}, old, {removed:todayKey()}));
     await Store.put("tires", {bike:b.id, pos:tirePos, model, psi:$("#ti-psi").value.trim(), insert:$("#ti-ins").value.trim(), fitted:$("#ti-date").value||todayKey(), savedAt:Date.now()}); tirePos = "F"; toast("Tire logged"); return; }
 });
@@ -3559,7 +3559,7 @@ function openCommute(o){
     const date = $("#cm-date").value || ymd(new Date());
     const watts = Number($("#cm-w").value) || null;
     if (st.kind==="ptest" && !watts){ toast("Add your average watts for the test."); return; }
-    const doc = Object.assign({}, ex||{}, {w:"X", act:st.kind, date, wk:wkOfDate(date), quick:true, entries: ex ? ex.entries||[] : [], dur:(Number($("#cm-dur").value)||0)*60, rpe:st.rpe, watts, assist:st.assist, bike:null, place:null, laps:null, savedAt: ex ? ex.savedAt : Date.now(), updatedAt: Date.now()});
+    const doc = Object.assign({}, ex||{}, {w:"X", act:st.kind, date, wk:wkOfDate(date), quick:true, entries: ex ? ex.entries||[] : [], dur:(Number($("#cm-dur").value)||0)*60, rpe:st.rpe, watts, assist:st.assist, bike: overlay._cbike!==undefined ? overlay._cbike : (ex ? ex.bike||null : null), place:null, laps:null, savedAt: ex ? ex.savedAt : Date.now(), updatedAt: Date.now()});
     try { await Store.put("sessions", doc); closeOverlay(); toast(st.kind==="ptest" ? `Power test saved: ${watts} W` : "Commute logged"); }
     catch(err){ toast("Couldn't save. Try again."); }
   });
@@ -3567,7 +3567,7 @@ function openCommute(o){
 async function commuteSame(){
   const lc = lastCommute(); if (!lc) return openCommute({});
   const date = ymd(new Date());
-  const doc = {w:"X", act:"commute", date, wk:wkOfDate(date), quick:true, entries:[], dur:lc.dur||0, rpe:lc.rpe||null, watts:lc.watts||null, assist:assistName(lc.assist)||null, bike:null, place:null, laps:null, savedAt:Date.now()};
+  const doc = {w:"X", act:"commute", date, wk:wkOfDate(date), quick:true, entries:[], dur:lc.dur||0, rpe:lc.rpe||null, watts:lc.watts||null, assist:assistName(lc.assist)||null, bike:lc.bike||null, place:null, laps:null, savedAt:Date.now()};
   try { await Store.put("sessions", doc); toast(`Commute logged · ${Math.round(doc.dur/60)} min`); } catch(err){ toast("Couldn't save. Try again."); }
 }
 /* route commute and power-test logging to the short sheet */
@@ -3897,6 +3897,89 @@ TEAM.clicks.push(async (a, t) => {
   if (a==="evening"){ openEvening(); return true; }
   if (a==="habwk"){ habWk = Math.min(0, habWk + Number(t.dataset.d)); render(); return true; }
   if (a==="habtg"){ const k = t.dataset.k; const tg = Object.assign({}, Store.settings.habitTargets||{}); tg[k] = Math.max(1, Math.min(7, habTarget(k) + Number(t.dataset.d))); await Store.setSettings({habitTargets:tg}); return true; }
+  return false;
+});
+
+
+/* ============ Garage: a bike on every ride, per-bike setups and tyres, bike photos ============ */
+const BIKE_TYPES = ["DH","Enduro","Trail","Dirt jump","E-cargo","Other"];
+document.head.insertAdjacentHTML("beforeend", `<style>[hidden]{display:none!important}</style>`);
+const ECARGO_SERVICES = [
+  {k:"brakePads", name:"Brake pads check", hours:30}, {k:"brakeBleed", name:"Brake bleed", hours:150},
+  {k:"chain", name:"Chain check or replace", hours:40}, {k:"tyres", name:"Tyres check", hours:50},
+  {k:"ebike", name:"Motor, battery and lights check", hours:100}];
+const liveBikes = () => Store.bikes.filter(b=>!b.retired);
+function defaultBike(kind){
+  const bs = liveBikes(); if (!bs.length) return null;
+  const isCom = kind==="commute" || kind==="ptest";
+  const last = Store.sessions.filter(s => s.bike && bs.some(b=>b.id===s.bike) && (isCom ? ["commute","ptest"].includes(s.act) : !["commute","ptest"].includes(s.act))).sort((a,b)=>(b.date.localeCompare(a.date))||((b.savedAt||0)-(a.savedAt||0)))[0];
+  if (last) return last.bike;
+  return (isCom ? bs.find(b=>b.type==="E-cargo") : bs.find(b=>b.type==="DH")) ?.id || (isCom ? null : bs[0].id);
+}
+function bikeChips(id, sel){
+  const bs = liveBikes();
+  if (!bs.length) return `<div class="row between small" id="${id}"><span class="muted">No bikes yet. Add one and its ride hours count toward service.</span><button type="button" class="btn sm ghost" data-act="bike">+ Add bike</button></div>`;
+  return `<div class="daychips" id="${id}">${bs.map(b=>`<button type="button" data-bk="${esc(b.id)}" aria-pressed="${sel===b.id}">${esc(b.name)}</button>`).join("")}<button type="button" data-bk="" aria-pressed="${!sel}">None</button></div>`;
+}
+function bindBikeChips(id, onPick){
+  const box = $("#"+id); if (!box) return;
+  box.addEventListener("click", e => { const b = e.target.closest("[data-bk]"); if (!b) return; const v = b.dataset.bk || null; box.querySelectorAll("[data-bk]").forEach(x=>x.setAttribute("aria-pressed", String((x.dataset.bk||null)===v))); onPick(v); });
+}
+/* activity form: one-tap bike chips, default to the last bike used for that kind of ride */
+{ const _oa2 = openActivity; openActivity = o => {
+    _oa2(o); const sel = $("#ac-bike"); const box = $("#ac-ride"); if (!box || $("#ac-bikechips")) return;
+    const ex = o && o.editId ? Store.sessions.find(x=>x.id===o.editId) : null;
+    const cur = ex ? (ex.bike||null) : defaultBike("ride");
+    if (sel){ sel.value = cur || ""; sel.closest(".field").style.display = "none"; }
+    const old = box.firstElementChild && !box.firstElementChild.classList.contains("field") && /Garage/.test(box.firstElementChild.textContent) ? box.firstElementChild : null; if (old) old.remove();
+    box.insertAdjacentHTML("afterbegin", `<div class="field"><label>Bike</label>${bikeChips("ac-bikechips", cur)}</div>`);
+    bindBikeChips("ac-bikechips", v => { if (sel) sel.value = v || ""; });
+  }; }
+/* commute and power-test sheet: same chips, default to the last commute bike */
+{ const _ocm = openCommute; openCommute = o => {
+    _ocm(o); const f = $("#comform"); if (!f) return;
+    const ex = o && o.editId ? Store.sessions.find(x=>x.id===o.editId) : null;
+    overlay._cbike = ex ? (ex.bike||null) : defaultBike("commute");
+    const anchor = $("#cm-assist").closest(".field");
+    anchor.insertAdjacentHTML("beforebegin", `<div class="field"><label>Bike</label>${bikeChips("cm-bike", overlay._cbike)}</div>`);
+    bindBikeChips("cm-bike", v => { overlay._cbike = v; });
+  }; }
+
+/* mechanic cards work on one bike at a time */
+let mechBikeId = null;
+function mechBike(){ const bs = liveBikes(); return bs.find(b=>b.id===mechBikeId) || mainBike(); }
+function mechBikeRow(){ const bs = liveBikes(); if (bs.length < 2) return ""; const cur = mechBike(); return `<div class="daychips">${bs.map(b=>`<button type="button" data-act="mechbike" data-id="${esc(b.id)}" aria-pressed="${cur && cur.id===b.id}">${esc(b.name)}</button>`).join("")}</div>`; }
+
+/* bike sheet: photo, type list, per-bike tyres and setups */
+{ const _ob = openBike; openBike = id => {
+    _ob(id);
+    const b = overlay._bike; const form = $("#bikeform"); if (!form || !b) return;
+    const ts = $("#bk-type"); if (ts && ![...ts.options].some(o=>o.value==="E-cargo")){ ts.querySelector('option:last-child').insertAdjacentHTML("beforebegin", `<option>E-cargo</option>`); if (b.type==="E-cargo") ts.value = "E-cargo"; }
+    form.insertAdjacentHTML("afterbegin", `<div class="stack" style="gap:8px"><img id="bk-img" alt="${esc(b.name||"Bike")}" style="width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:16px;background:var(--surface2)" ${b.photo?"":"hidden"}><label class="btn sm ghost" for="bk-ph" style="align-self:flex-start">${b.photo?"Change photo":"+ Add photo"}</label><input id="bk-ph" type="file" accept="image/*" hidden></div>`);
+    if (b.photo) photoUrl(b.photo).then(u => { const im = $("#bk-img"); if (u && im) im.src = u; });
+    $("#bk-ph").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return;
+      try { const key = await savePhoto(f, 900, 0.72); b.photo = key; const u = await photoUrl(key); const im = $("#bk-img"); if (im){ im.src = u; im.hidden = false; }
+        form.querySelector('label[for="bk-ph"]').textContent = "Change photo";
+        if (b.id){ const cur = Store.bikes.find(x=>x.id===b.id); if (cur) await Store.put("bikes", Object.assign({}, cur, {photo:key})); toast("Photo saved"); } }
+      catch(err){ toast("Couldn't add that photo."); } e.target.value = ""; });
+    if (b.id){
+      const tyres = (Store.tires||[]).filter(t=>t.bike===b.id).sort((x,y)=>(y.fitted||"").localeCompare(x.fitted||""));
+      const sets = (Store.setups||[]).filter(s=>s.bike===b.id).sort(byDate);
+      const svc = [...form.querySelectorAll(".card .label")].find(l=>/^Service/.test(l.textContent));
+      const html = `<div class="card stack" style="padding:12px"><span class="label">Tyres on this bike</span>${tyres.length?tyres.map(t=>`<div class="row between small" style="border-top:1px solid var(--line);padding-top:6px"><span><b>${esc(t.pos==="F"?"Front":"Rear")}</b> ${esc(t.model||"")}${t.psi?` · ${esc(t.psi)} psi`:""}</span><span class="muted">${t.removed?`off ${esc(fmtD(parseYmd(t.removed)))}`:`${rideHours(b, t.fitted)} h`}</span></div>`).join(""):`<div class="small muted">None logged. Add them on the Mechanic page.</div>`}</div>
+        <div class="card stack" style="padding:12px"><span class="label">Saved setups</span>${sets.length?sets.map(s=>`<div class="small" style="border-top:1px solid var(--line);padding-top:6px"><b>${esc(s.venue)} · ${esc(s.cond||"Any")}</b> <span class="muted">${esc(fmtD(parseYmd(s.date)))}</span><br>${esc(setupSummary(s.vals||{}))}</div>`).join(""):`<div class="small muted">None yet. Save one from the Mechanic page after a good day.</div>`}</div>`;
+      if (svc) svc.closest(".card").insertAdjacentHTML("beforebegin", html); else form.querySelector('[type="submit"]').insertAdjacentHTML("beforebegin", html);
+      if (!form.querySelector('[data-act="bikeretire"]')) form.querySelector('[type="submit"]').insertAdjacentHTML("afterend", `<button type="button" class="btn sm ghost" data-act="bikeretire" data-id="${esc(b.id)}">Retire this bike (keeps its history)</button>`);
+    }
+  }; }
+{ const _cb = collectBike; collectBike = () => { const isNew = overlay._bike && !overlay._bike.id; const b = _cb(); if (b && isNew && b.type==="E-cargo") b.services = ECARGO_SERVICES.map(s=>Object.assign({}, s, {last:null})); return b; }; }
+/* garage cards show the photo */
+{ const _gh = garageHtml; garageHtml = () => { let h = _gh(); liveBikes().forEach(b => { if (!b.photo) return; const k = `data-act="bike" data-id="${esc(b.id)}" style="text-align:left;width:100%">`; h = h.replace(k, k + `<img data-bikeph="${esc(b.photo)}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:var(--surface2)">`); }); return h; }; }
+async function hydrateBikePhotos(){ for (const im of document.querySelectorAll("img[data-bikeph]")){ if (im.src) continue; const u = await photoUrl(im.dataset.bikeph); if (u) im.src = u; } }
+{ const _rd = render; render = (...a) => { const r = _rd(...a); hydrateBikePhotos(); return r; }; }
+TEAM.clicks.push(async (a, t) => {
+  if (a==="mechbike"){ mechBikeId = t.dataset.id; render(); return true; }
+  if (a==="bikeretire"){ const b = Store.bikes.find(x=>x.id===t.dataset.id); if (b){ await Store.put("bikes", Object.assign({}, b, {retired:todayKey()})); closeOverlay(); toast(`${b.name} retired. Its rides and history stay in your log.`); } return true; }
   return false;
 });
 
