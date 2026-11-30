@@ -276,6 +276,25 @@ details.ref p{margin:8px 0 0;font-size:14px;color:var(--muted)}
 .rpe button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .recap .big{font-family:var(--display);font-weight:800;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
 .advice{border-radius:12px;padding:12px 14px;font-size:15px}
+.card .big{font-family:var(--display);font-weight:800;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+/* Team */
+.brief{border:2px solid var(--ink)}
+.briefhead{font-family:var(--display);font-weight:700;font-size:24px;line-height:1.1}
+.nextact{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+.brieflist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:15px}
+.brieflist li{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:start}
+.brieflist li.warn{color:var(--ink)}
+.brieflist li.warn .who{color:var(--warn)}
+.brieflist .who svg{width:20px;height:20px;color:var(--muted)}
+.rolegrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rolecard{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px;min-width:0;min-height:120px}
+.rolecard b{font-family:var(--display);font-size:20px;font-weight:700;line-height:1.1}
+.rolecard .dot{position:absolute;top:12px;right:12px;width:10px;height:10px;border-radius:50%;background:var(--danger)}
+.ico{width:34px;height:34px;border-radius:10px;background:var(--surface2);display:grid;place-items:center;flex:none}
+.ico svg{width:20px;height:20px}
+.ico.big{width:48px;height:48px}.ico.big svg{width:26px;height:26px}
+details.more{border-top:1px solid var(--line);padding-top:12px}
+details.more>summary{font-family:var(--display);font-weight:600;text-transform:uppercase;letter-spacing:.06em;font-size:14px;color:var(--muted);cursor:pointer;min-height:32px}
 .advice.ok{background:color-mix(in srgb,var(--good) 14%,var(--surface))}
 .advice.warn{background:color-mix(in srgb,var(--warn) 16%,var(--surface))}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
@@ -326,12 +345,12 @@ details.ref p{margin:8px 0 0;font-size:14px;color:var(--muted)}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>Today</button>
       <button role="tab" id="tab-cal" data-tab="cal" aria-selected="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Plan</button>
-      <button role="tab" id="tab-log" data-tab="log" aria-selected="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Log</button>
+      <button role="tab" id="tab-team" data-tab="team" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2a5 5 0 0 1 5.5 5.8"/></svg>Team</button>
       <button role="tab" id="tab-race" data-tab="race" aria-selected="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Race</button>
-      <button role="tab" id="tab-garage" data-tab="garage" aria-selected="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l2 8M13 5h3"/></svg>Bike</button>
+      <button role="tab" id="tab-log" data-tab="log" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Log</button>
     </div>
   </nav>
 </div>
@@ -628,7 +647,7 @@ function summarize(entries){
 /* ============ Views ============ */
 let tab = "today", logSub = "log";
 const view = $("#view");
-document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => { tab = b.dataset.tab; lsSet("dh-tab", tab); render(); window.scrollTo(0,0); }));
+document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => { if (b.dataset.tab==="team") teamRole = null; tab = b.dataset.tab; lsSet("dh-tab", tab); render(); window.scrollTo(0,0); }));
 tab = lsGet("dh-tab", "today"); logSub = lsGet("dh-logsub", "log");
 
 function render(){
@@ -637,8 +656,10 @@ function render(){
   $("#hdrSub").textContent = c.phase==="M" ? (c.title||"Race season") : `Phase ${c.phase} · Week ${c.week}`;
   if (!Store.ready){ view.innerHTML = `<div class="empty">Loading your training log…</div>`; return; }
   if (tab==="progress"){ tab = "log"; logSub = "progress"; }
+  if (tab==="garage"){ tab = "team"; teamRole = "mech"; }
+  ensureTeamSnap();
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab===tab)));
-  if (tab==="today") renderToday(c); else if (tab==="cal") renderCal(c); else if (tab==="garage") renderGarage(); else if (tab==="race") renderRace();
+  if (tab==="today") renderToday(c); else if (tab==="cal") renderCal(c); else if (tab==="team") renderTeam(c); else if (tab==="race") renderRace();
   else { if (logSub==="progress") renderProgress(c); else renderLog(); view.insertAdjacentHTML("afterbegin", `<div class="seg" role="tablist" style="display:flex;margin-bottom:4px"><button data-act="logsub" data-v="log" aria-pressed="${logSub!=="progress"}" style="flex:1">Log</button><button data-act="logsub" data-v="progress" aria-pressed="${logSub==="progress"}" style="flex:1">Progress</button></div>`); }
 }
 
@@ -662,36 +683,35 @@ function renderToday(c){
     <div class="small muted">${c.phase===1 ? formatLine(ctx) : formatLine(ctx)}${(c.phase===1?P1:PAIRS).notes[c.week-1] ? ` · ${esc((c.phase===1?P1:PAIRS).notes[c.week-1])}` : ""}</div>` : `<div class="small muted">${esc(c.note||"")}</div>`}
   </section>`;
 
+  h += briefCard(c);
   // banners
   const offset = Store.settings.offset||0;
   if (offset<0) h += `<div class="banner warn"><div>You're repeating weeks: <strong>${-offset} week${offset<-1?"s":""} behind</strong> the calendar. <button class="linkbtn" data-act="resetoffset">Back on schedule</button></div></div>`;
   if (IS_APP && hasAnyData()){ const ba = backupAge(); if (ba==null || ba>=7) h += `<div class="banner warn"><div>${ba==null ? "<strong>You haven't saved a backup yet.</strong> Your log lives only on this phone." : `<strong>Last backup was ${ba} days ago.</strong>`} <button class="linkbtn" data-act="backup">Back up now</button></div></div>`; }
   if (!IS_APP) h += `<div class="banner"><div><strong>This web version is a demo.</strong> Your real log is the installed app on your phone. The two don't sync, so log everything there.</div></div>`;
-  h += rtrBanner();
   const rsoon = raceSoon(c.today);
-  if (rsoon) h += `<div class="banner warn"><div><strong>${esc(rsoon.name)} ${daysTo(rsoon.date)<=0?"is on":`in ${daysTo(rsoon.date)} day${daysTo(rsoon.date)>1?"s":""}`}.</strong> No strength work now: easy spins, mobility, and the pre-race routine on race day. <button class="linkbtn" data-act="tools">Tools</button></div></div>`;
-  if (dayIdx(c.today) >= 90){ const lastTest = Store.sessions.filter(s=>s.w==="X"&&s.act==="test").map(s=>s.date).sort().pop(); if (!lastTest || daysTo(lastTest) < -28) h += `<div class="banner info"><div><strong>Monthly timed test run.</strong> Time yourself on the same 1 to 3 minute section and film it. <button class="linkbtn" data-act="quicklog" data-w="test">Log a test run</button></div></div>`; }
+  if (rsoon && false) h += `<div class="banner warn"><div><strong>${esc(rsoon.name)} ${daysTo(rsoon.date)<=0?"is on":`in ${daysTo(rsoon.date)} day${daysTo(rsoon.date)>1?"s":""}`}.</strong> No strength work now: easy spins, mobility, and the pre-race routine on race day. <button class="linkbtn" data-act="tools">Tools</button></div></div>`;
+  if (false){ const lastTest = Store.sessions.filter(s=>s.w==="X"&&s.act==="test").map(s=>s.date).sort().pop(); if (!lastTest || daysTo(lastTest) < -28) h += `<div class="banner info"><div><strong>Monthly timed test run.</strong> Time yourself on the same 1 to 3 minute section and film it. <button class="linkbtn" data-act="quicklog" data-w="test">Log a test run</button></div></div>`; }
   if (c.before) h += `<div class="banner info"><div>The program starts <strong>Tuesday, December 1</strong>. You can preview or try any workout now.</div></div>`;
-  if (c.phase!=="M" && (c.deload || c.wk===0)){
+  if (c.phase!=="M" && c.deload){
     const tested = Store.benchmarks.some(b => b.wk===c.wk);
-    h += `<div class="banner ${tested?"":"info"}"><div>${c.deload ? "<strong>Deload week.</strong> Lighter, no jumps. " : ""}${tested ? "Benchmarks logged for this week." : "<strong>Benchmark week.</strong> Test fresh, at the start of a session."} ${tested ? "" : `<button class="linkbtn" data-act="bench">Record benchmarks</button>`}</div></div>`;
+    h += `<div class="banner"><div><strong>Deload week.</strong> Lighter, no jumps. Recovery is part of the plan.</div></div>`;
   }
   const di = dayIdx(c.today);
   if (di >= 21 && di <= 34) h += `<div class="banner"><div><strong>Holiday weeks</strong> (Dec 22 – Jan 4) are flexible. Two sessions a week is fine.</div></div>`;
 
   { const nr = nextRace(); if (nr && daysTo(nr.date) <= 14){ const kit = nr.kit||{}; const nk = (kit.items||DEFAULT_KIT).length, dk = (kit.done||[]).length; const d = daysTo(nr.date);
       h += `<section class="card next stack"><div class="row between"><span class="label">Race ${d<=0?"day":d===1?"tomorrow":`in ${d} days`}</span><span class="small muted">${nr.start?`Start ${esc(minToClock(nr.start,0))}`:"Start time not set"}</span></div><h3>${esc(nr.name)}</h3><div class="row wrap small"><span class="chip">Kit ${dk}/${nk}</span><span class="chip">${(nr.sections||[]).length} track section${(nr.sections||[]).length===1?"":"s"}</span><span class="chip">${(nr.runs||[]).length} practice run${(nr.runs||[]).length===1?"":"s"}</span></div><button class="btn primary block" data-act="race" data-id="${esc(nr.id)}">Open race</button></section>`; }
-    else h += seasonCard(c); }
-  h += focusCard();
+  }
   // weekly check-in prompt (Sat to Mon)
   const dowT = c.today.getDay();
   if (!c.before && [0,1,6].includes(dowT)){
     const ckWk = dowT===1 && dayIdx(c.today)%7===6 ? c.wk : c.wk; // program weeks run Tue to Mon
     const has = Store.checkins.some(x=>x.wk===ckWk);
-    if (!has) h += `<div class="banner info"><div><strong>Weekly check-in.</strong> See your week's recap and answer 3 quick questions. <button class="linkbtn" data-act="checkin" data-wk="${ckWk}">Check in</button></div></div>`;
+    if (false) h += `<div class="banner info"><div><strong>Weekly check-in.</strong> See your week's recap and answer 3 quick questions. <button class="linkbtn" data-act="checkin" data-wk="${ckWk}">Check in</button></div></div>`;
   }
-  // next session
-  if (nextL){
+  // next session (the brief's "Do this next" replaces the old Up next card)
+  if (false){
     const def = workoutDef(nextL, ctx);
     h += `<section class="card next stack">
       <div class="row between"><span class="label">Up next</span><span class="small muted">20–30 min</span></div>
@@ -699,7 +719,7 @@ function renderToday(c){
       <ol class="movelist">${def.st.map((st,i)=>`<li><span>${i+1}</span><span>${esc(moveFor(st,ctx).move)}</span></li>`).join("")}<li><span>F</span><span>${esc(finFor(nextL,ctx).title)}</span></li></ol>
       <button class="btn primary block" data-act="preview" data-w="${nextL}">Start workout ${nextL==="AC"?"A+C":nextL}</button>
     </section>`;
-  } else {
+  } else if (false) {
     h += `<section class="card next stack"><span class="label">This week</span><h3>All ${letters.length} sessions done</h3><div class="muted small">Rest up and ride. ${c.phase==="M"?"":"Next week starts "+fmtDow(addDays(c.weekStart,7))+"."}</div></section>`;
   }
 
@@ -709,6 +729,7 @@ function renderToday(c){
       const s = wkSessions.filter(x=>x.w===L).sort(byDate)[0];
       return `<button class="wtile ${s?"done":""}" data-act="preview" data-w="${L}"><span class="L">${L==="AC"?"A+C":L}</span><span class="t">${esc(workoutDef(L,ctx).name)}</span><span class="st">${s ? "✓ "+esc(fmtDow(parseYmd(s.date))) : "Not yet"}</span></button>`;}).join("")}</div></section>`;
 
+  h += `<details class="more"><summary>More this week: skills, rides, extras</summary><div class="stack" style="margin-top:12px">`;
   // skills
   const sk = skillsFor(ctx);
   if (sk){
@@ -731,13 +752,14 @@ function renderToday(c){
   // rider skills nudge: once per phase
   if (c.phase!=="M" && !c.before){
     const phStart = (c.phase-1)*6;
-    if (!Store.assessments.some(x=>x.wk>=phStart && x.wk<=c.wk)) h += `<div class="banner info"><div><strong>Rate your riding skills</strong> for Phase ${c.phase}. Two minutes, and the app suggests which drills to focus on. <button class="linkbtn" data-act="assess">Rate now</button></div></div>`;
+    if (false) h += `<div class="banner info"><div><strong>Rate your riding skills</strong> for Phase ${c.phase}. Two minutes, and the app suggests which drills to focus on. <button class="linkbtn" data-act="assess">Rate now</button></div></div>`;
   }
-  h += `<section class="card row between" style="gap:14px"><div style="min-width:0;flex:1"><span class="label">Tools</span><div style="font-weight:700">Breathing and pre-race routine</div><div class="small muted">Guided breathing for focus or calm, and a 25-minute race-day warm-up.</div></div><button class="btn sm ghost" data-act="tools">Open</button></section>`;
+  if (false) h += `<section class="card row between" style="gap:14px"><div style="min-width:0;flex:1"><span class="label">Tools</span><div style="font-weight:700">Breathing and pre-race routine</div><div class="small muted">Guided breathing for focus or calm, and a 25-minute race-day warm-up.</div></div><button class="btn sm ghost" data-act="tools">Open</button></section>`;
   // plan adjust
   h += `<details class="ref card"><summary>Missed a week? Adjust the plan</summary>
     <p>If you miss a week, repeat the last week you finished. If you miss two or more, restart the current phase at week 2. Shift the plan back here and every screen follows.</p>
     <div class="row wrap" style="margin-top:10px"><button class="btn sm ghost" data-act="shift" data-d="-1">Repeat a week (shift back 1)</button>${offset<0?`<button class="btn sm ghost" data-act="shift" data-d="1">Shift forward 1</button>`:""}</div></details>`;
+  h += `</div></details>`;
 
   view.innerHTML = h;
 }
@@ -754,7 +776,7 @@ function renderLog(){
     const feel = s.feel ? FEEL.find(f=>f.k===s.feel) : null;
     return `<div class="hitem"><button data-act="toggle" aria-expanded="false">
       <span class="L ${isStrength(s)?"":"I"}">${esc(sessionTag(s))}</span>
-      <span style="min-width:0"><b>${esc(title)}</b><br><span class="small muted">${esc(fmtDow(d))} · ${p.phase==="M"?esc(p.title||"Season"):`P${p.phase} W${p.week}`}${s.dur?` · ${Math.round(s.dur/60)} min`:""}${s.quick&&s.w!=="X"?" · logged after":""}</span></span>
+      <span style="min-width:0"><b>${esc(title)}</b><br><span class="small muted">${esc(fmtDow(d))} · ${p.phase==="M"?esc(p.title||"Season"):`P${p.phase} W${p.week}`}${s.dur?` · ${Math.round(s.dur/60)} min`:""}${s.quick&&s.w!=="X"?" · logged after":""}${s.mini?" · 10-min version":""}</span></span>
       <span class="small muted">${feel?esc(feel.t):s.rpe?`RPE ${esc(s.rpe)}`:""}</span></button>
       <div class="detail" hidden>
         ${Object.keys(bystation).length ? `<div class="kv">${Object.entries(bystation).map(([k,v])=>`<span>${esc(v.move)}</span><span>${esc(summarize(v.es))}</span>`).join("")}</div>` : ""}
@@ -832,7 +854,7 @@ function renderProgress(c){
     rows.push(`<div class="bmrow" style="grid-template-columns:1fr auto"><div class="nm">${esc(lm.move)}<small>${hist.length} session${hist.length>1?"s":""} · first ${esc(first.reps)}${first.load?` × ${esc(first.load)}kg`:""}</small></div><div class="v" style="font-size:20px">${esc(last.reps)}${last.load?`<span style="font-size:15px"> × ${esc(last.load)}kg</span>`:""}</div></div>`);
   });
   if (IS_APP) h += `<section class="card stack"><h3 style="font-size:22px">Backup</h3><div class="small muted">Your log lives on this phone. Save a backup file now and then (to Drive or Files) so a lost or reset phone doesn't cost you the season.${Store.settings.lastBackup?` Last backup: ${esc(fmtDow(new Date(Store.settings.lastBackup)))}.`:""}</div>
-    <div class="row wrap"><button class="btn sm primary" data-act="backup">Save backup file</button><label class="btn sm ghost" for="restore-file">Restore from file</label><input id="restore-file" type="file" accept=".txt,.json,text/plain,application/json" hidden></div><div id="restorebox"></div></section>`;
+    <div class="row wrap"><button class="btn sm primary" data-act="backup">Save backup file</button><label class="btn sm ghost" for="restore-file">Restore from file</label><input id="restore-file" type="file" accept=".txt,.json,text/plain,application/json" hidden></div>${Store.settings.teamSnap?`<button class="linkbtn small" data-act="snaprestore" style="align-self:flex-start">Restore the copy saved before the team update (${esc(fmtD(new Date(Store.settings.teamSnap)))})</button>`:""}<div id="restorebox"></div></section>`;
   h += exportCard();
   h += `<section class="card stack"><h3 style="font-size:22px">Strength log</h3><div class="small muted">Best set from your latest session of each Phase 2 and 3 move.</div>${rows.length ? `<div class="bm">${rows.join("")}</div>` : `<div class="empty">Starts filling in from Phase 2 (Jan 12), when sets, reps and backpack load are logged.</div>`}</section>`;
   view.innerHTML = h;
@@ -897,6 +919,7 @@ function openPreview(L){
   <div class="card"><span class="label">Finisher · 4 min</span><div style="font-weight:700;margin-top:2px">${esc(fin.title)}</div>${/ttack/.test(JSON.stringify(fin.steps))?`<div class="small" style="margin-top:4px"><a href="https://www.bikeradar.com/advice/skills/mtb-attack-position/" target="_blank" rel="noopener">How to hold the attack position</a>. Check it side-on in a mirror or a phone video.</div>`:""}${neckAfter?`<div class="small muted">Then neck isometrics, about 2 min: press and resist front, back, each side, 10s each, 2 rounds at half effort.</div>`:""}</div>
   <div class="small muted">Finish each set feeling you could do 2 more good reps. Joint pain (not muscle burn) means switch to the easier version.</div>
   <button class="btn primary block" data-act="start" data-w="${L}">Start · 20–30 min</button>
+  <button class="btn ghost block" data-act="startmini" data-w="${L}">Low energy? 10-minute version</button>
   <button class="btn ghost block" data-act="quicklog" data-w="${L}">Log without timer</button>`;
   openSheet(h);
 }
@@ -1084,7 +1107,7 @@ function recapData(wk){
   const rideMins = Math.round(rides.concat(ss.filter(s=>s.w==="S")).reduce((a,s)=>a+(s.dur||0),0)/60);
   const hurt = ss.some(s=>s.feel==="pain");
   const hard = ss.filter(s=>s.feel==="hard").length;
-  const ck = Store.checkins.find(x=>x.wk===wk);
+  const ck = Store.checkins.find(x=>x.wk===wk) || weekFromDaily(wk);
   const start = addDays(START, (wk-(Store.settings.offset||0))*7);
   const bms = Store.benchmarks.filter(b=>b.wk===wk);
   const load = ss.reduce((a,s)=>a+sessLoad(s),0);
@@ -1103,7 +1126,7 @@ function adviceFor(r, c){
 function recapCard(wk, c){
   wk = Math.max(0, Math.min(wk, c.wk));
   const r = recapData(wk); const a = adviceFor(r, c);
-  const ckTxt = r.ck ? `Sleep ${r.ck.sleep}/5 · Soreness ${r.ck.sore}/5 · Energy ${r.ck.energy}/5` : "";
+  const ckTxt = r.ck ? `${r.ck.fromDaily?`From ${r.ck.fromDaily} daily check-in${r.ck.fromDaily>1?"s":""}: `:""}Sleep ${r.ck.sleep??"–"}/5 · Soreness ${r.ck.sore??"–"}/5 · Energy ${r.ck.energy??"–"}/5` : "";
   return `<section class="card stack recap"><div class="row between"><button class="iconbtn" data-act="recapwk" data-d="-1" aria-label="Previous week" ${wk<=0?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
     <div style="text-align:center"><span class="label">Week recap</span><div style="font-weight:700">${esc(planLabel(r.p))} · ${esc(fmtD(r.start))}</div></div>
     <button class="iconbtn" data-act="recapwk" data-d="1" aria-label="Next week" ${wk>=c.wk?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></div>
@@ -1112,7 +1135,7 @@ function recapCard(wk, c){
     ${r.iv||r.other ? `<div class="small muted">${[r.iv?`${r.iv} interval session${r.iv>1?"s":""}`:"", r.other?`${r.other} other workout${r.other>1?"s":""}`:""].filter(Boolean).join(" · ")}</div>`:""}
     ${r.bms.length ? `<div class="small"><b>Benchmarks tested this week.</b> See the trends below.</div>`:""}
     <div class="advice ${a.cls}">${esc(a.t)}${a.repeat && wk===c.wk ? ` <button class="linkbtn" data-act="shift" data-d="-1">Repeat this week</button>`:""}</div>
-    <div class="row between wrap"><span class="small muted">${r.ck?esc(ckTxt):"No check-in yet"}</span><button class="btn sm ${r.ck?"ghost":"primary"}" data-act="checkin" data-wk="${wk}">${r.ck?"Edit check-in":"Check in"}</button></div>
+    <div class="row between wrap"><span class="small muted">${r.ck?esc(ckTxt):"No check-in yet"}</span><button class="btn sm ${r.ck?"ghost":"primary"}" data-act="checkin" data-wk="${wk}">${r.ck&&!r.ck.fromDaily?"Edit check-in":"Check in"}</button></div>
   </section>`;
 }
 function openCheckin(wk){
@@ -1164,11 +1187,10 @@ function svcStatus(bike, sv){
   const cls = h >= sv.hours ? "over" : h >= sv.hours*0.8 ? "soon" : "";
   return {h, pct, cls, txt: cls==="over" ? "Due now" : cls==="soon" ? "Due soon" : "OK"};
 }
-function renderGarage(){
+function garageHtml(){
   const bikes = Store.bikes.filter(b=>!b.retired);
   const lc = Store.settings.lastCheck;
-  let h = `<h2 style="font-size:28px">Bike</h2>
-  <section class="card row between" style="gap:12px"><div style="min-width:0;flex:1"><span class="label">Pre-ride check</span><div style="font-weight:700">${lc ? `Last done ${esc(fmtDow(new Date(lc)))}` : "Run it before every ride"}</div><div class="small muted">Two minutes on bolts, brakes, tyres and kit.</div></div><button class="btn sm primary" data-act="precheck">Start check</button></section>`;
+  let h = `<section class="card row between" style="gap:12px"><div style="min-width:0;flex:1"><span class="label">Pre-ride check</span><div style="font-weight:700">${lc ? `Last done ${esc(fmtDow(new Date(lc)))}` : "Run it before every ride"}</div><div class="small muted">Two minutes on bolts, brakes, tyres and kit.</div></div><button class="btn sm primary" data-act="precheck">Start check</button></section>`;
   h += `<section class="stack"><div class="row between"><span class="label">Bikes</span><button class="btn sm ghost" data-act="bike">+ Add bike</button></div>`;
   if (!bikes.length) h += `<div class="empty">Add your bike to keep its suspension setup and tyre pressures in one place. Ride time you log counts toward service reminders.</div>`;
   bikes.forEach(b => {
@@ -1185,13 +1207,17 @@ function renderGarage(){
   h += `</section>`;
   { const since = ymd(addDays(new Date(), -30)); const pumps = Store.sessions.filter(s => s.armpump && s.date >= since).length;
     if (pumps) h += `<div class="banner info"><div><strong>Arm pump on ${pumps} ride${pumps>1?"s":""} in the last 30 days.</strong> It's often setup: try flatter brake levers, reach set so your fingers don't stretch, grips that fit your hand, and a little less compression to take the sting out. Record changes in the Cockpit section of your bike. On the trail: heavy feet, light hands, brake less.</div></div>`; }
-  h += rtrBanner();
+  return h;
+}
+function renderGarage(){ view.innerHTML = `<h2 style="font-size:28px">Bike</h2>` + garageHtml() + rtrBanner() + crashLogHtml(); }
+function crashLogHtml(){
+  let h = "";
   const crashes = Store.crashes.slice().sort(byDate);
   h += `<section class="card stack"><div class="row between"><h3 style="font-size:22px">Crash log</h3><button class="btn sm ghost" data-act="crash">+ Log a crash</button></div>`;
   if (!crashes.length) h += `<div class="small muted">Hopefully empty. Logging crashes shows patterns, like the same shoulder or the same trail feature, and gives a doctor or physio the history.</div>`;
   else h += crashes.map(x => `<button class="dayitem" data-act="crash" data-id="${esc(x.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag" style="font-size:13px">${esc(fmtD(parseYmd(x.date)))}</span><div class="grow"><b>${esc(x.place||"Crash")}</b><div class="small muted">${esc([(x.parts||[]).join(", "), x.sev].filter(Boolean).join(" · "))}${x.daysOff?` · ${esc(x.daysOff)} days off`:""}</div></div></button>`).join("");
   h += `</section>`;
-  view.innerHTML = h;
+  return h;
 }
 function openBike(id){
   const ex = id ? Store.bikes.find(b=>b.id===id) : null;
@@ -1909,7 +1935,7 @@ function bindResult(r){
 async function raceClick(a, t){
   const id = t.dataset.id; const r = id ? raceById(id) : null;
   switch(a){
-    case "race": overlay._prun = null; if (overlay._raceId!==id) raceTab = "info"; openRace(id); return true;
+    case "race": overlay._prun = null; if (overlay._raceId!==id) raceTab = "info"; openRace(id, t.dataset.tab2); return true;
     case "racetab": raceTab = t.dataset.k; overlay._prun = overlay._prun && raceTab==="practice" ? overlay._prun : null; openRace(id); return true;
     case "racecopy": { const from = raceById(t.dataset.from); if (!from) return true; await raceSave(id, {sections:JSON.parse(JSON.stringify(from.sections||[])), setup:from.setup||null, notes:[r.notes, from.debrief&&from.debrief.lost?`Last time (${from.name}): ${from.debrief.lost}`:""].filter(Boolean).join("\n"), timeline:from.timeline||null}); toast("Copied from last time"); openRace(id); return true; }
     case "racetwinno": await raceSave(id, {twinDismissed:true}); openRace(id); return true;
@@ -1978,6 +2004,305 @@ async function rtrClick(a, t){
   return false;
 }
 
+/* ============ Team: six roles, one daily check-in, the head coach's brief, season goals ============ */
+COLLS.push("daily","goals");
+COLLS.forEach(cn => { if (!Store[cn]) Store[cn] = []; });
+const ROLE_ICO = {
+  coach:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>',
+  trainer:'<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>',
+  scout:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
+  mech:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8 6.2 21l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+  fuel:'<path d="M10 2h4v3l2 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8l2-3zM8 12h8"/>',
+  psych:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'};
+const roleIco = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ROLE_ICO[k]}</svg>`;
+const ROLES = [
+  {k:"coach", name:"Head coach", sub:"Season, goals, races, recap"},
+  {k:"trainer", name:"Trainer", sub:"Workouts, load, skills, body and crashes"},
+  {k:"scout", name:"Line scout", sub:"Tracks, sections, practice runs"},
+  {k:"mech", name:"Mechanic", sub:"Bikes, service, setup"},
+  {k:"fuel", name:"Nutritionist", sub:"Protein, race fuel, hydration"},
+  {k:"psych", name:"Sports psych", sub:"Mind sessions, cue words, breathing"}];
+const roleName = k => (ROLES.find(r=>r.k===k)||{}).name || k;
+// Later phases plug into these: status lines, home sections, brief items, daily check-in fields, click handlers.
+const TEAM = {status:{}, home:{}, brief:[], daily:[], clicks:[]};
+ROLES.forEach(r => { TEAM.status[r.k] = []; TEAM.home[r.k] = []; });
+let teamRole = lsGet("dh-role", null);
+let miniNext = false;
+const todayKey = () => ymd(new Date());
+const dailyFor = ds => (Store.daily||[]).find(x => x.date===ds) || null;
+const recentDaily = n => { const from = ymd(addDays(new Date(), -(n-1))); return (Store.daily||[]).filter(x => x.date >= from).sort((a,b)=>a.date.localeCompare(b.date)); };
+const raceShort = r => r.venue || r.name;
+function mainBike(){ const bs = Store.bikes.filter(b=>!b.retired); return bs.find(b=>b.type==="DH") || bs[0] || null; }
+function serviceDue(){ const out = []; Store.bikes.filter(b=>!b.retired).forEach(b => (b.services||[]).forEach(sv => { const st = svcStatus(b, sv); if (st.cls) out.push({b, sv, st}); })); return out.sort((a,b)=>(b.st.cls==="over")-(a.st.cls==="over")); }
+
+/* ----- safety net: one full copy of the data, taken once before any team feature writes ----- */
+let snapBusy = false;
+async function ensureTeamSnap(){
+  if (snapBusy || !Store.ready || Store.settings.teamSnap) return; snapBusy = true;
+  try {
+    const snap = {app:"dh-offseason-tracker", version:3, exportedAt:new Date().toISOString(), settings:Object.assign({}, Store.settings), snapshot:"pre-team"};
+    COLLS.forEach(cn => snap[cn] = JSON.parse(JSON.stringify(Store[cn]||[])));
+    await IDB.set("kv", "snap-pre-team", snap);
+    await Store.setSettings({teamSnap: Date.now()});
+  } catch(e){ console.warn("snapshot failed", e); }
+  snapBusy = false;
+}
+async function offerSnapRestore(){
+  let snap = null; try { snap = await IDB.get("kv", "snap-pre-team"); } catch(e){}
+  if (!snap){ toast("No saved copy on this phone."); return; }
+  pendingRestore = snap;
+  const box = $("#restorebox") || (openSheet(`<div class="sheethead"><div><span class="label">Backup</span><h2 style="font-size:30px">Restore</h2></div>${closeBtn}</div><div id="restorebox"></div>`), $("#restorebox"));
+  box.innerHTML = `<div class="banner warn"><div class="stack" style="gap:8px">Copy saved ${esc(fmtDow(new Date(snap.exportedAt)))}, just before the team update: ${(snap.sessions||[]).length} sessions, ${(snap.races||[]).length} races, ${(snap.bikes||[]).length} bikes.
+    <span><b>Merge</b> brings back anything missing and keeps everything you've logged since. <b>Replace</b> puts the phone back exactly as it was then.</span>
+    <div class="row wrap"><button class="btn sm primary" data-act="dorestore" data-how="merge">Merge (recommended)</button><button class="btn sm danger" data-act="dorestore" data-how="replace">Replace</button><button class="btn sm ghost" data-act="cancelrestore">Cancel</button></div></div></div>`;
+}
+
+/* ----- daily check-in: one 20-second form every role reads ----- */
+const SLEEP_OPTS = [[5.5,"<6"],[6,"6"],[6.5,"6.5"],[7,"7"],[7.5,"7.5"],[8,"8"],[8.5,"8.5"],[9,"9+"]];
+const DAILY_Q = [
+  {k:"energy", t:"Energy", lo:"Flat", hi:"Great"},
+  {k:"sore", t:"Muscle soreness", lo:"None", hi:"Very sore"},
+  {k:"stress", t:"Stress", lo:"Calm", hi:"Very stressed"},
+  {k:"mood", t:"Mood", lo:"Low", hi:"Great"}];
+function dailyLine(d){ if (!d) return ""; return [d.sleepH?`slept ${d.sleepH<6?"under 6":d.sleepH>=9?"9+":d.sleepH} h`:"", d.energy?`energy ${d.energy}/5`:"", d.sore?`soreness ${d.sore}/5`:""].filter(Boolean).join(", "); }
+function openDaily(ds){
+  ds = ds || todayKey(); const ex = dailyFor(ds) || {};
+  const last = (Store.daily||[]).slice().sort((a,b)=>b.date.localeCompare(a.date))[0] || {};
+  const st = Object.assign({sleepH: ex.sleepH ?? null}, ex);
+  const qs = DAILY_Q.concat(TEAM.daily);
+  const scale = q => `<div class="field"><label>${esc(q.t)}</label><div class="scale" data-dq="${q.k}">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-pressed="${st[q.k]===n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>${esc(q.lo)}</span><span>${esc(q.hi)}</span></div></div>`;
+  openSheet(`<div class="sheethead"><div><span class="label">Check-in · ${esc(fmtDow(parseYmd(ds)))}</span><h2 style="font-size:30px">Morning check-in</h2></div>${closeBtn}</div>
+    <div class="small muted">20 seconds. Skip anything you like. The whole team reads it, so you only answer once.</div>
+    <div class="field"><label>Sleep last night (hours)</label><div class="daychips" id="dq-sleep">${SLEEP_OPTS.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${st.sleepH===v}">${l}</button>`).join("")}</div>${!ex.date && last.sleepH?`<div class="small muted">Last time: ${esc(last.sleepH)} h</div>`:""}</div>
+    ${qs.map(scale).join("")}
+    <div class="field"><label for="dq-note">Anything sore or niggly? (optional)</label><input id="dq-note" maxlength="120" value="${esc(ex.note||"")}" placeholder="e.g. left knee a bit achy"></div>
+    <button class="btn primary block" data-act="savedaily" data-d="${esc(ds)}">Save check-in</button>`);
+  overlay._daily = st;
+  $("#dq-sleep").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = Number(b.dataset.v); st.sleepH = st.sleepH===v ? null : v; $("#dq-sleep").querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(Number(x.dataset.v)===st.sleepH))); });
+  overlay.querySelectorAll("[data-dq]").forEach(g => g.addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; const k = g.dataset.dq, v = Number(b.dataset.v); st[k] = st[k]===v ? null : v; g.querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(Number(x.dataset.v)===st[k]))); }));
+}
+async function saveDaily(ds){
+  const st = overlay._daily || {}; const ex = dailyFor(ds);
+  const doc = Object.assign({}, ex||{}, st, {id: ex ? ex.id : "d"+ds.replace(/-/g,""), date:ds, note:($("#dq-note")||{value:""}).value.trim(), savedAt: ex ? ex.savedAt : Date.now()});
+  try { await Store.put("daily", doc); closeOverlay(); toast(dailyStreak()>1 ? `Checked in · ${dailyStreak()} days running` : "Checked in"); } catch(e){ toast("Couldn't save. Try again."); }
+}
+function dailyStreak(){ let n = 0; for (let i=0;i<60;i++){ const k = ymd(addDays(new Date(), -i)); if (dailyFor(k)) n++; else if (i===0) continue; else break; } return n; }
+// the weekly recap can read the week's daily check-ins when there's no weekly one
+function weekFromDaily(wk){
+  const start = addDays(START, (wk-(Store.settings.offset||0))*7); const ks = Array.from({length:7}, (_,i)=>ymd(addDays(start,i)));
+  const ds = (Store.daily||[]).filter(x => ks.includes(x.date)); if (!ds.length) return null;
+  const avg = k => { const v = ds.map(x=>x[k]).filter(x=>x!=null); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; };
+  const sh = avg("sleepH"); const sleep = sh==null ? null : sh>=8?5:sh>=7.5?4:sh>=7?3:sh>=6?2:1;
+  const r = x => x==null ? null : Math.round(x);
+  return {wk, sleep, sore:r(avg("sore")), energy:r(avg("energy")), fromDaily:ds.length};
+}
+
+/* ----- season goals ----- */
+const GOAL_PRESETS = [
+  {text:"Close the Squamish top-section gap from 34 s to 20 s", roles:["scout","trainer"]},
+  {text:"Finish every race crash-free", roles:["trainer","psych"]},
+  {text:"Cut my % behind the winner at each race", roles:["coach"]},
+  {text:"2 or more strength sessions in 4 of every 5 weeks", roles:["trainer"]},
+  {text:"4 mind sessions a week from January", roles:["psych"]},
+  {text:"Bike race-ready 2 weeks before each A race", roles:["mech"]}];
+const goalsActive = () => (Store.goals||[]).filter(g=>!g.done).sort((a,b)=>(a.savedAt||0)-(b.savedAt||0));
+function openGoals(){
+  const gs = (Store.goals||[]).slice().sort((a,b)=>(a.done?1:0)-(b.done?1:0) || (a.savedAt||0)-(b.savedAt||0));
+  const have = new Set(gs.map(g=>g.text));
+  const sel = overlay._goalRoles || (overlay._goalRoles = new Set());
+  openSheet(`<div class="sheethead"><div><span class="label">Head coach</span><h2 style="font-size:30px">2027 season goals</h2></div>${closeBtn}</div>
+    <div class="small muted">Three to five is plenty. Each one belongs to the roles that work on it, and the coach checks them in the monthly review.</div>
+    ${gs.length ? `<div class="card" style="padding-block:4px">${gs.map(g=>`<div class="dayitem"><button type="button" class="check" data-act="goaldone" data-id="${esc(g.id)}" aria-pressed="${!!g.done}" style="border:0;padding:0;flex:1"><span class="box">✓</span><span><b>${esc(g.text)}</b><br><span class="small muted" style="text-decoration:none">${esc((g.roles||[]).map(roleName).join(", ")||"Head coach")}</span></span></button><button class="linkbtn small" data-act="goaldel" data-id="${esc(g.id)}">Remove</button></div>`).join("")}</div>` : ""}
+    <section class="card stack"><span class="label">Add a goal</span>
+      <form id="goaladd" class="stack" style="gap:8px"><input id="goal-new" maxlength="100" placeholder="e.g. Ride Squamish top section without dabbing" aria-label="New goal">
+      <div class="daychips" id="goal-roles">${ROLES.map(r=>`<button type="button" data-gr="${r.k}" aria-pressed="${sel.has(r.k)}">${esc(r.name)}</button>`).join("")}</div>
+      <button class="btn sm primary" type="submit">Add goal</button></form>
+      ${GOAL_PRESETS.filter(p=>!have.has(p.text)).length ? `<span class="label" style="margin-top:6px">Or tap one to add it</span>${GOAL_PRESETS.filter(p=>!have.has(p.text)).map(p=>`<button class="btn sm ghost" data-act="goalpreset" data-t="${esc(p.text)}" style="justify-content:flex-start;text-align:left;text-transform:none;letter-spacing:0;font-family:var(--body);font-weight:600">+ ${esc(p.text)}</button>`).join("")}` : ""}
+    </section>`);
+  overlay._goalRoles = sel;
+  $("#goal-roles").addEventListener("click", e => { const b = e.target.closest("[data-gr]"); if (!b) return; const k = b.dataset.gr; sel.has(k) ? sel.delete(k) : sel.add(k); b.setAttribute("aria-pressed", String(sel.has(k))); });
+  $("#goaladd").addEventListener("submit", async e => { e.preventDefault(); const t = $("#goal-new").value.trim(); if (!t) return; await Store.put("goals", {text:t, roles:[...sel], done:false, savedAt:Date.now()}); overlay._goalRoles = new Set(); openGoals(); });
+}
+function goalsCard(){
+  const gs = goalsActive();
+  return `<section class="card stack"><div class="row between"><span class="label">Season goals</span><button class="linkbtn small" data-act="goals">${gs.length?"Edit":"Set goals"}</button></div>
+    ${gs.length ? `<ol class="movelist">${gs.map((g,i)=>`<li><span>${i+1}</span><span>${esc(g.text)}</span></li>`).join("")}</ol>` : `<div class="small muted">Pick 3 to 5 goals for 2027. Tap Set goals for ready-made ones.</div>`}
+    ${(Store.goals||[]).some(g=>g.done) ? `<div class="small" style="color:var(--good);font-weight:600">✓ ${(Store.goals||[]).filter(g=>g.done).length} done</div>` : ""}</section>`;
+}
+
+/* ----- 10-minute version: for low-energy days, still counts as a session ----- */
+function miniSteps(L, ctx){
+  const S = []; const def = workoutDef(L, ctx); const add = o => S.push(Object.assign({part:o.part||"Main block"}, o));
+  add({k:"rest", secs:10, name:"10-minute version", cue:"Short and done beats skipped. Mat out, no backpack needed", sec:"Get ready", part:"Warm-up"});
+  warmupList(hasBar(ctx)).slice(0,4).forEach((w,i) => add({k:"work", secs:30, name:w[0], cue:w[1], sec:`Warm-up · ${i+1} of 4`, part:"Warm-up"}));
+  for (let r=1;r<=2;r++) def.st.forEach((st,si) => { const mv = moveFor(st, Object.assign({}, ctx, {phase:1, week:3}));
+    add({k:"work", secs:40, name:mv.move, cue:mv.detail, target:mv.target, sec:`Round ${r} of 2 · move ${si+1} of ${def.st.length}`, st:st.k});
+    add({k:"rest", secs:20, name:"Rest", sec:`Round ${r} of 2`, log:{key:`${st.k}|r${r}`, st:st.k, move:mv.move, n:r, hold:mv.hold?1:0, side:mv.side?1:0, def:firstNum(mv.target)}}); });
+  return S;
+}
+
+/* ----- the head coach's daily brief ----- */
+function todaysSession(c){
+  const items = plannedFor(c.today); const ctx = ctxOf(c);
+  const doneToday = Store.sessions.filter(s => s.date===ymd(c.today));
+  const str = items.find(it => !["S","I"].includes(it.L));
+  const wkS = Store.sessions.filter(s => s.wk===c.wk);
+  const doneL = new Set(wkS.filter(isStrength).map(s=>s.w));
+  const left = lettersOf(c).filter(L => !doneL.has(L));
+  if (str && !isDone(str)) return {L:str.L, kind:"str", name:workoutDef(str.L, ctx).name};
+  const sk = items.find(it => it.L==="S"); if (sk && !wkS.some(s=>s.w==="S")) return {L:"S", kind:"skills"};
+  if (doneToday.length) return {kind:"done", s:doneToday[0]};
+  // a planned strength day earlier this week that wasn't done: offer it as a make-up, never as a failure
+  const missed = []; for (let i=1;i<=6;i++){ const d = addDays(c.today, -i); if (d < c.weekStart) break; plannedFor(d).forEach(it => { if (!["S","I"].includes(it.L) && !isDone(it)) missed.push({it, d}); }); }
+  if (missed.length && left.length && !raceSoon(c.today)){ const m0 = missed[missed.length-1]; const L = left.includes(m0.it.L) ? m0.it.L : left[0]; return {L, kind:"catchup", name:workoutDef(L, ctx).name, day:DOW[m0.d.getDay()]}; }
+  return {kind:"rest"};
+}
+TEAM.brief.push(c => {
+  const out = []; const d = dailyFor(ymd(c.today)); const x = activeRtr();
+  if (x) out.push({p:1, role:"trainer", t:`Return to ride, step ${x.rtr.step} of 6: ${RTR_STEPS[x.rtr.step-1].t.toLowerCase()}. Nothing beyond this step today.`, act:"rtr", id:x.id, btn:"Open"});
+  else if (d && ((d.sleepH && d.sleepH < 6) || d.sore >= 4 || d.energy <= 1)) { const ts = todaysSession(c); out.push({p:1, role:"trainer", t: ["str","catchup","skills"].includes(ts.kind) ? `Rough morning (${dailyLine(d)}). Do the 10-minute version or just mobility. It still counts.` : `Rough morning (${dailyLine(d)}). Good thing it's a rest day: easy on yourself, early night.`, low:1}); }
+  const rs = raceSoon(c.today); if (rs) out.push({p:1, role:"coach", t:`${raceShort(rs)} ${daysTo(rs.date)<=0?"is on":`in ${daysTo(rs.date)} day${daysTo(rs.date)>1?"s":""}`}: no strength work now. Easy spin, sleep, and the pre-race routine.`});
+  return out;
+});
+TEAM.brief.push(c => {
+  if (activeRtr()) return [];
+  const ts = todaysSession(c); const low = (() => { const d = dailyFor(ymd(c.today)); return d && ((d.sleepH && d.sleepH < 6) || d.sore >= 4 || d.energy <= 1); })();
+  if (ts.kind==="str") return [{p:2, role:"trainer", t:`Workout ${ts.L==="AC"?"A+C":ts.L}, ${ts.name.toLowerCase()}. 20 to 30 min, or the 10-minute version if you're flat.`, next:{act:"preview", w:ts.L, label:low?`10-min version of Workout ${ts.L==="AC"?"A+C":ts.L}`:`Start Workout ${ts.L==="AC"?"A+C":ts.L}`, mini:low}}];
+  if (ts.kind==="skills") return [{p:2, role:"trainer", t:"Skills session on the bike today, 30 to 45 min. Ride it fresh.", next:{act:"preview", w:"S", label:"Open skills session"}}];
+  if (ts.kind==="catchup") return [{p:2, role:"trainer", t:`Workout ${ts.L==="AC"?"A+C":ts.L} slid from ${ts.day}. Do it today and you're right on track. No catching up beyond that.`, next:{act:"preview", w:ts.L, label:low?`10-min version of Workout ${ts.L==="AC"?"A+C":ts.L}`:`Start Workout ${ts.L==="AC"?"A+C":ts.L}`, mini:low}}];
+  if (ts.kind==="done") return [{p:2, role:"trainer", t:`✓ ${sessionTitle(ts.s)} done today. Nice. Eat, hydrate, rest.`}];
+  return [{p:2, role:"trainer", t:"Rest day. An easy ride or a walk is a bonus, not a must."}];
+});
+TEAM.brief.push(c => {
+  const out = []; const nr = nextRace(c.today); if (!nr) return out; const d = daysTo(nr.date);
+  serviceDue().filter(x => x.st.cls==="over" || d <= 42).slice(0,1).forEach(x => out.push({p:3, role:"mech", t:`${x.sv.name} ${x.st.cls==="over"?"is due now":"is due soon"} on ${x.b.name} (${x.st.h} of ${x.sv.hours} h).`, act:"role", k:"mech", btn:"Bike"}));
+  if (d <= 21 && d >= 0 && !nr.licence) out.push({p:3, role:"coach", t:`Pick your licence for ${raceShort(nr)} (${d} days).`, act:"race", id:nr.id, btn:"Race info"});
+  if (d <= 7 && d >= 0 && !(nr.sections||[]).length) out.push({p:3, role:"scout", t:`No track sections yet for ${raceShort(nr)}. Map them on the track walk.`, act:"race", id:nr.id, tab:"track", btn:"Track"});
+  if (d <= 3 && d >= 0){ const kit = nr.kit||{}; const nk = (kit.items||DEFAULT_KIT).length, dk = (kit.done||[]).length; if (dk < nk) out.push({p:3, role:"coach", t:`Kit list ${dk} of ${nk} packed for ${raceShort(nr)}.`, act:"race", id:nr.id, tab:"day", btn:"Kit"}); }
+  if (d <= 2 && d >= 0 && !nr.start) out.push({p:3, role:"coach", t:`Add your start time for ${raceShort(nr)} so the race-day timeline fills in.`, act:"race", id:nr.id, tab:"day", btn:"Add"});
+  return out;
+});
+TEAM.brief.push(c => {
+  const out = []; if (c.before) return out; const dow = c.today.getDay(); const wkS = Store.sessions.filter(s=>s.wk===c.wk);
+  if ([6,0,1].includes(dow) && skillsFor(ctxOf(c)) && !wkS.some(s=>s.w==="S") && !plannedFor(c.today).some(it=>it.L==="S")) out.push({p:4, role:"trainer", t:"Weekly skills session still open. Even 20 minutes of one drill counts.", act:"preview", w:"S", btn:"Open"});
+  if (c.phase!=="M" && (c.deload || c.wk===0) && !Store.benchmarks.some(b => b.wk===c.wk)) out.push({p:4, role:"trainer", t:"Benchmark week: test fresh at the start of a session.", act:"bench", btn:"Record"});
+  if (dayIdx(c.today) >= 90){ const lt = Store.sessions.filter(s=>s.w==="X"&&s.act==="test").map(s=>s.date).sort().pop(); if (!lt || daysTo(lt) < -28) out.push({p:4, role:"trainer", t:"Monthly timed test run: same 1 to 3 minute section, filmed.", act:"quicklog", w:"test", btn:"Log"}); }
+  if (c.phase!=="M" && !c.before){ const phStart = (c.phase-1)*6; if (!Store.assessments.some(x=>x.wk>=phStart && x.wk<=c.wk)) out.push({p:4.5, role:"trainer", t:`Rate your riding skills for Phase ${c.phase} (2 minutes).`, act:"assess", btn:"Rate"}); }
+  return out;
+});
+TEAM.brief.push(c => {
+  const f = latestFocus(); if (f) return [{p:5, role:"coach", t:`Focus from ${raceShort(f.race)}: ${f.focus[0]}.`}];
+  const g = goalsActive(); if (g.length){ const pick = g[dayIdx(c.today) % g.length]; return [{p:5, role:"coach", t:`Season goal: ${pick.text}.`}]; }
+  return [{p:5, role:"coach", t:"Set 3 to 5 season goals so the team knows what you're chasing.", act:"goals", btn:"Set goals"}];
+});
+function briefHeader(c){
+  const nr = nextRace(c.today); const parts = [];
+  if (nr){ const d = daysTo(nr.date); parts.push(`${raceShort(nr)} ${d<=0?"today":d===1?"tomorrow":d<70?`in ${d} days`:`in ${Math.round(d/7)} weeks`}.`); }
+  if (c.before) parts.push("Program starts Tue Dec 1.");
+  return parts.join(" ") || "Here's today.";
+}
+function briefItems(c){
+  const items = [];
+  TEAM.brief.forEach((f,i) => { try { (f(c)||[]).forEach(x => { if (x){ x.o = i; items.push(x); } }); } catch(e){ console.warn("brief", e); } });
+  return items.sort((a,b) => a.p-b.p || a.o-b.o);
+}
+function itemBtn(x, cls){
+  if (!x.act) return "";
+  const attrs = [`data-act="${x.act}"`, x.wk!=null?`data-wk="${x.wk}"`:"", x.id?`data-id="${esc(x.id)}"`:"", x.w?`data-w="${esc(x.w)}"`:"", x.k?`data-k="${esc(x.k)}"`:"", x.tab?`data-tab2="${esc(x.tab)}"`:""].join(" ");
+  return `<button class="${cls||"linkbtn small"}" ${attrs}>${esc(x.btn||"Open")}</button>`;
+}
+function briefCard(c){
+  const items = briefItems(c); const nextIt = items.find(x => x.next); const d = dailyFor(ymd(c.today));
+  const rest = items.filter(x => x!==nextIt).slice(0, nextIt ? 4 : 5);
+  const n = nextIt && nextIt.next;
+  let h = `<section class="card stack brief"><div class="row between"><span class="label">Head coach · today</span><button class="linkbtn small" data-act="role" data-k="coach">Team</button></div>
+    <div class="briefhead">${esc(briefHeader(c))}</div>`;
+  if (n) h += `<div class="nextact"><span class="label">Do this next</span><div style="font-weight:600">${esc(nextIt.t)}</div><button class="btn primary block" data-act="${n.mini?"startmini":n.act}" data-w="${esc(n.w)}">${esc(n.label)}</button>${n.mini?"":(["S","I"].includes(n.w)?"":`<button class="linkbtn small" data-act="startmini" data-w="${esc(n.w)}" style="align-self:center">Low energy? Do the 10-minute version</button>`)}</div>`;
+  h += `<ul class="brieflist">${rest.map(x => `<li class="${x.p<=1?"warn":""}"><span class="who">${roleIco(x.role)}</span><span><b>${esc(roleName(x.role))}:</b> ${esc(x.t)} ${itemBtn(x)}</span></li>`).join("")}</ul>`;
+  h += d ? `<div class="row between small"><span class="muted">✓ Checked in: ${esc(dailyLine(d)||"saved")}</span><button class="linkbtn small" data-act="daily">Edit</button></div>`
+         : `<button class="btn ghost block" data-act="daily">Morning check-in · 20 s</button>`;
+  return h + `</section>`;
+}
+
+/* ----- Team tab and role homes ----- */
+function roleStatus(k, c){
+  let line = null, dot = false;
+  TEAM.status[k].forEach(f => { try { const s = f(c); if (!s) return; if (s.dot) dot = true; if (!line || (s.dot && !line.dot)) line = s; } catch(e){ console.warn("status", e); } });
+  return {t: line ? line.t : "", dot};
+}
+TEAM.status.coach.push(c => { const nr = nextRace(c.today); const g = goalsActive().length; if (!g) return {t:"No season goals set yet", dot:true}; return {t: nr ? `${raceShort(nr)} in ${daysTo(nr.date)} days · ${g} goal${g>1?"s":""}` : `${g} season goal${g>1?"s":""}`}; });
+TEAM.status.trainer.push(c => { const x = activeRtr(); if (x) return {t:`Return to ride: step ${x.rtr.step} of 6`, dot:true}; const ts = todaysSession(c); return {t: ts.kind==="str" ? `Today: Workout ${ts.L==="AC"?"A+C":ts.L}` : ts.kind==="skills" ? "Today: skills session" : ts.kind==="done" ? "✓ Trained today" : "Rest day"}; });
+TEAM.status.trainer.push(c => (c.phase!=="M" && (c.deload || c.wk===0) && !Store.benchmarks.some(b => b.wk===c.wk)) ? {t:"Benchmarks due this week", dot:true} : null);
+TEAM.status.scout.push(c => { const nr = nextRace(c.today); if (!nr) return {t:"Add races to start a track page"}; const n = (nr.sections||[]).length; const d = daysTo(nr.date); return {t: n ? `${n} section${n>1?"s":""} mapped for ${raceShort(nr)}` : `${raceShort(nr)}: walk and map it in race week`, dot: !n && d <= 7}; });
+TEAM.status.mech.push(c => { if (!mainBike()) return {t:"Add your bike", dot:true}; const sd = serviceDue(); if (sd.length) return {t:`${sd[0].sv.name}: ${sd[0].st.txt.toLowerCase()}`, dot: sd[0].st.cls==="over"}; return {t:"All services OK"}; });
+TEAM.status.fuel.push(c => Store.settings.weight ? {t:`Body weight ${Store.settings.weight} kg`} : {t:"Set your body weight to get targets", dot:true});
+TEAM.status.psych.push(c => ({t:"Breathing tools and pre-race routine"}));
+
+function renderTeam(c){
+  if (teamRole && ROLES.some(r=>r.k===teamRole)) return renderRole(teamRole, c);
+  let h = `<div><h2 style="font-size:28px">Your team</h2><div class="small muted">Each role owns one part of your season. A dot means something's waiting.</div></div>`;
+  if (!dailyFor(ymd(c.today))) h += `<button class="btn ghost block" data-act="daily">Morning check-in · 20 s</button>`;
+  h += `<div class="rolegrid">${ROLES.map(r => { const s = roleStatus(r.k, c); return `<button class="rolecard" data-act="role" data-k="${r.k}">${s.dot?`<i class="dot" aria-label="Needs attention"></i>`:""}<span class="ico">${roleIco(r.k)}</span><b>${esc(r.name)}</b><span class="small muted">${esc(s.t||r.sub)}</span></button>`; }).join("")}</div>`;
+  view.innerHTML = h;
+}
+function renderRole(k, c){
+  const r = ROLES.find(x=>x.k===k);
+  let h = `<div class="stack" style="gap:6px"><button class="linkbtn small" data-act="teamback" style="align-self:flex-start">‹ Team</button><div class="row" style="gap:12px"><span class="ico big">${roleIco(k)}</span><div style="min-width:0"><h2 style="font-size:28px">${esc(r.name)}</h2><div class="small muted">${esc(r.sub)}</div></div></div></div>`;
+  TEAM.home[k].slice().sort((a,b)=>a.o-b.o).forEach(s => { try { h += s.fn(c) || ""; } catch(e){ console.warn("home", k, e); } });
+  view.innerHTML = h;
+  hydratePhotos(view);
+}
+// Head coach
+TEAM.home.coach.push({o:10, fn:c => goalsCard()});
+TEAM.home.coach.push({o:20, fn:c => seasonCard(c)});
+TEAM.home.coach.push({o:30, fn:c => focusCard()});
+TEAM.home.coach.push({o:40, fn:c => recapCard(progWk==null ? c.wk : progWk, c)});
+// Trainer
+TEAM.home.trainer.push({o:5, fn:c => rtrBanner()});
+TEAM.home.trainer.push({o:10, fn:c => { const ds = recentDaily(7); if (!ds.length) return `<section class="card row between" style="gap:12px"><div style="min-width:0;flex:1"><span class="label">Readiness</span><div class="small muted">Check in each morning and the trainer adjusts your sessions to how you slept and feel.</div></div><button class="btn sm primary" data-act="daily">Check in</button></section>`;
+  const sl = ds.map(x=>x.sleepH).filter(Boolean); const avg = sl.length ? (sl.reduce((a,b)=>a+b,0)/sl.length).toFixed(1) : null; const short = ds.slice(-3).filter(x=>x.sleepH && x.sleepH<7).length;
+  return `<section class="card stack"><span class="label">Sleep and recovery · last 7 days</span><div class="grid3"><div><div class="big">${avg??"–"}</div><div class="small muted">avg sleep (h)</div></div><div><div class="big">${ds.length}</div><div class="small muted">check-ins</div></div><div><div class="big">${dailyStreak()}</div><div class="small muted">day streak</div></div></div>${short>=3?`<div class="advice warn">Under 7 hours three nights running. Sleep is the cheapest speed you'll find: aim for an earlier night.</div>`:""}</section>`; }});
+TEAM.home.trainer.push({o:20, fn:c => loadCard(c)});
+TEAM.home.trainer.push({o:30, fn:c => skillsCard(c)});
+TEAM.home.trainer.push({o:40, fn:c => testsCard()});
+TEAM.home.trainer.push({o:50, fn:c => `<section class="card row between" style="gap:12px"><div style="min-width:0;flex:1"><span class="label">Benchmarks</span><div class="small muted">Test in week 1 and each deload week. Trends live under Log, Progress.</div></div><div class="row" style="gap:6px"><button class="btn sm ghost" data-act="gotoprog">Trends</button><button class="btn sm primary" data-act="bench">Record</button></div></section>`});
+TEAM.home.trainer.push({o:90, fn:c => crashLogHtml()});
+// Line scout
+TEAM.home.scout.push({o:10, fn:c => { const up = racesSorted().filter(r => raceDay(r) >= ymd(c.today));
+  if (!up.length) return `<div class="empty">Add your races and each one gets a track page: sections, photos with your lines drawn on, and practice runs. <br><br><button class="btn primary" data-act="races">Add races</button></div>`;
+  return `<section class="card stack"><span class="label">Upcoming tracks</span>${up.map(r => `<div class="dayitem"><span class="tag ${r.pri==="B"?"":"done"}">${r.pri==="B"?"B":"A"}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${(r.sections||[]).length} sections · ${(r.runs||[]).length} practice runs · ${daysTo(r.date)} days</div></div><button class="btn sm ghost" data-act="race" data-id="${esc(r.id)}" data-tab2="track">Track</button></div>`).join("")}</section>`; }});
+// Mechanic
+TEAM.home.mech.push({o:10, fn:c => garageHtml()});
+// Nutritionist
+TEAM.home.fuel.push({o:10, fn:c => `<section class="card stack"><span class="label">Body weight</span><div class="small muted">Most targets scale with your weight. Update it once a month or so.</div><form id="wtform" class="row" style="gap:8px"><input id="wt-kg" type="number" inputmode="decimal" step="0.1" min="40" max="150" value="${esc(Store.settings.weight||"")}" placeholder="kg" aria-label="Body weight in kg" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)"><button class="btn sm primary" type="submit">Save</button></form></section>`});
+// Sports psych
+TEAM.home.psych.push({o:50, fn:c => `<section class="card stack"><span class="label">Breathing</span>${BREATH.map(b=>`<button class="dayitem" data-act="breath" data-k="${b.k}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag" style="font-size:13px">${b.phases.map(p=>p[1]).join("-")}</span><div class="grow"><b>${esc(b.name)}</b><div class="small muted">${esc(b.use)}</div></div></button>`).join("")}</section>
+  <section class="card stack"><span class="label">Race day</span><div><b>Pre-race routine</b><div class="small muted">About 25 minutes, guided: easy spin, efforts, mobility, visualising your run, sprints, then box breathing at the gate.</div></div><button class="btn primary block" data-act="routine">Start routine</button></section>`});
+
+async function teamClick(a, t){
+  switch(a){
+    case "role": teamRole = t.dataset.k; lsSet("dh-role", teamRole); tab = "team"; lsSet("dh-tab", tab); closeOverlay(); render(); window.scrollTo(0,0); return true;
+    case "teamback": teamRole = null; lsSet("dh-role", null); render(); window.scrollTo(0,0); return true;
+    case "daily": openDaily(t.dataset.d); return true;
+    case "savedaily": await saveDaily(t.dataset.d || todayKey()); return true;
+    case "goals": openGoals(); return true;
+    case "goalpreset": { const p = GOAL_PRESETS.find(x=>x.text===t.dataset.t); if (p) await Store.put("goals", {text:p.text, roles:p.roles, done:false, savedAt:Date.now()}); openGoals(); toast("Goal added"); return true; }
+    case "goaldone": { const g = Store.goals.find(x=>x.id===t.dataset.id); if (g){ await Store.put("goals", Object.assign({}, g, {done:!g.done, doneAt:g.done?null:Date.now()})); if (!g.done) toast("Goal done. Big win."); } openGoals(); return true; }
+    case "goaldel": await Store.del("goals", t.dataset.id); openGoals(); return true;
+    case "gotoprog": tab = "log"; logSub = "progress"; lsSet("dh-tab", tab); lsSet("dh-logsub", logSub); render(); window.scrollTo(0,0); return true;
+    case "startmini": closeOverlay(); miniNext = true; startRun(t.dataset.w); return true;
+    case "snaprestore": await offerSnapRestore(); return true;
+  }
+  return false;
+}
+TEAM.clicks.push(teamClick);
+document.addEventListener("submit", async e => {
+  if (e.target.id !== "wtform") return; e.preventDefault();
+  const v = Number($("#wt-kg").value); if (!v || v < 40 || v > 150){ toast("Enter your weight in kg."); return; }
+  await Store.setSettings({weight: Math.round(v*10)/10}); toast("Weight saved");
+});
+TEAM.brief.push(c => { if (c.before || c.today.getDay()!==1) return []; const has = Store.checkins.some(x=>x.wk===c.wk); return has ? [] : [{p:4.8, role:"coach", t:"Last day of the training week. Your week in one screen.", act:"checkin", wk:c.wk, btn:"See recap"}]; });
+
 /* ============ Phase A click handling ============ */
 async function phaseAClick(a, t){
   switch(a){
@@ -2045,6 +2370,7 @@ function openBench(id){
 /* ============ Session runner ============ */
 function buildSteps(L, ctx){
   if (L==="R") return routineSteps();
+  if (ctx.mini) return miniSteps(L, ctx);
   const S = [];
   let part = "Warm-up";
   const add = (o) => { o.part = o.part || part; S.push(o); };
@@ -2132,7 +2458,8 @@ function saveRun(){ if (run) lsSet("dh-run", run); }
 
 function startRun(L){
   const c = current();
-  const ctx = Object.assign(ctxOf(c), {sets: (previewSets && previewSets.L===L) ? previewSets.n : null, preset: L==="I" ? (ivSel || ivSuggest(c)) : null});
+  const ctx = Object.assign(ctxOf(c), {sets: (previewSets && previewSets.L===L) ? previewSets.n : null, preset: L==="I" ? (ivSel || ivSuggest(c)) : null, mini: (miniNext && isStrength({w:L})) ? 1 : 0});
+  miniNext = false;
   if (ctx.phase!==1 && ctx.phase!=="M" && !ctx.sets && L!=="I" && L!=="S" && L!=="R") ctx.sets = setsFor(ctx);
   if (ctx.phase==="M" && !ctx.sets && L!=="I" && L!=="S" && L!=="R") ctx.sets = ctx.msets||2;
   ensureAudio(); lockScreen();
@@ -2272,7 +2599,7 @@ function drawSummary(){
     g.rows.push({key, n:step.log.n, kind:key.includes("|s")?"Set":"Round", v, load:step.log.load, hold:step.log.hold});
   });
   const L = run.L;
-  const title = L==="I" ? `${INTERVALS.name}${run.ctx.preset?` · ${IV_PRESETS[run.ctx.preset].name}`:""}` : L==="S" ? SKILLS_DEF.name : `Workout ${L==="AC"?"A+C":L}`;
+  const title = L==="I" ? `${INTERVALS.name}${run.ctx.preset?` · ${IV_PRESETS[run.ctx.preset].name}`:""}` : L==="S" ? SKILLS_DEF.name : `Workout ${L==="AC"?"A+C":L}${run.ctx.mini?" · 10-min version":""}`;
   let h = `<div class="sheethead"><div><span class="label">Session complete · ${Math.round((run.dur||0)/60)} min</span><h2 style="font-size:32px">Nice work. Log it.</h2></div></div>
   <div class="card"><b>${esc(title)}</b> <span class="muted">· ${run.ctx.phase==="M"?esc(planAt(run.ctx.wk).title||"Season"):`Phase ${run.ctx.phase}, week ${run.ctx.week}`}</span></div>`;
   if (Object.keys(groups).length){
@@ -2303,7 +2630,7 @@ async function saveSession(){
     entries.push(e);
   });
   const d = new Date(run.startedAt);
-  const doc = {w:run.L, date:ymd(d), wk:run.ctx.wk, phase:run.ctx.phase, week:run.ctx.week||null, sets:run.ctx.sets||null, dur:run.dur||0, entries, feel:run.feel||null, rpe:run.rpe||null, preset:run.ctx.preset||null, notes:(run.notes||"").trim(), bike:run.bike||null, savedAt:Date.now()};
+  const doc = {w:run.L, date:ymd(d), wk:run.ctx.wk, phase:run.ctx.phase, week:run.ctx.week||null, sets:run.ctx.sets||null, dur:run.dur||0, entries, feel:run.feel||null, rpe:run.rpe||null, preset:run.ctx.preset||null, mini:run.ctx.mini||null, notes:(run.notes||"").trim(), bike:run.bike||null, savedAt:Date.now()};
   const btn = overlay.querySelector('[data-act="savesession"]'); if (btn){ btn.disabled = true; btn.textContent = "Saving…"; }
   try { await Store.put("sessions", doc); run = null; lsDel("dh-run"); previewSets = null; closeOverlay(); tab="today"; render(); toast(doc.feel==="pain" ? "Saved. Use the easier version of anything that hurt next time." : "Saved to your log"); }
   catch(err){ if (btn){ btn.disabled=false; btn.textContent="Save to log"; } toast("Couldn't save. Check your connection and try again."); }
@@ -2356,7 +2683,7 @@ document.addEventListener("click", async e => {
     case "cancelrestore": pendingRestore = null; if ($("#restorebox")) $("#restorebox").innerHTML = ""; break;
     case "askdiscard": $("#discardbox").innerHTML = `<button class="btn danger" data-act="rquit" style="flex:1">Discard</button><button class="btn ghost" data-act="keepsum" style="flex:1">Keep</button>`; break;
     case "keepsum": $("#discardbox").innerHTML = `<button class="btn ghost block" data-act="askdiscard">Discard session</button>`; break;
-    default: if (await phaseAClick(a, t, e)) break; if (await phaseBClick(a, t)) break; if (await seasonClick(a, t)) break; if (await raceClick(a, t)) break; if (await rtrClick(a, t)) break; if (typeof phaseCClick==="function") await phaseCClick(a, t); break;
+    default: if (await phaseAClick(a, t, e)) break; if (await phaseBClick(a, t)) break; if (await seasonClick(a, t)) break; if (await raceClick(a, t)) break; if (await rtrClick(a, t)) break; if (typeof phaseCClick==="function" && await phaseCClick(a, t)) break; for (const f of TEAM.clicks){ if (await f(a, t)) break; } break;
   }
 });
 
