@@ -497,7 +497,7 @@ function skillsFor(ctx){
   const ph = SKILLS[ctx.phase]; return {where:ph.where, drills:ph.blocks[Math.floor((ctx.week-1)/2)], starts: ctx.phase===3 ? 1 : 0};
 }
 const SKILLS_DEF = {name:"Skills session", blurb:"On the bike, 30 to 45 min, on a non-strength day (Sat or Sun). Ride it fresh."};
-const INTERVALS = {name:"Interval commute", blurb:"One commute a week from January: race-sim efforts on the solo climb up to Lynn Valley, low assist. Never go hard with your kid on board."};
+const INTERVALS = {name:"Interval commute", blurb:"One commute a week from January: race-sim efforts on the solo climb up to Lynn Valley in Eco or Off. Never go hard with your kid on board."};
 const IV_SAFE = "Never go hard with your kid on board. Standing-start sprints are for the bike park or trails, not traffic.";
 
 const BENCH = [
@@ -756,7 +756,7 @@ function renderToday(c){
   // intervals
   const ivCount = wkSessions.filter(s=>s.w==="I").length;
   if (c.wk >= 5 || c.phase==="M"){ const ivp = IV_PRESETS[ivSuggest(c)]; const pt = ptestDue(c.today); h += `<section class="card row between wrap"><div style="min-width:0;flex:1"><span class="label">Interval commute · once a week</span><div style="font-weight:700">${pt?"Power test this week":esc(ivp.name)}</div><div class="small muted">${ivCount ? `✓ ${ivCount} done this week` : pt ? "20 min steady on the climb, then log the average watts." : `${esc(ivp.sub)}. ${esc(ivp.where||"")}`} Never go hard with your kid on board.</div></div><button class="btn sm ghost" data-act="${pt?"quicklog":"preview"}" data-w="${pt?"ptest":"I"}">${pt?"Log test":"Open"}</button></section>`; }
-  if (!(c.wk >= 5 || c.phase==="M")) h += `<details class="ref card"><summary>Interval commute (from January)</summary><p>Race runs hit your anaerobic system, which strength work doesn't build. From January, one commute a week becomes your interval session: race-sim efforts on the solo climb up to Lynn Valley, low assist. Never with your kid on board. <button class="linkbtn" data-act="preview" data-w="I">Open the interval timer</button></p></details>`;
+  if (!(c.wk >= 5 || c.phase==="M")) h += `<details class="ref card"><summary>Interval commute (from January)</summary><p>Race runs hit your anaerobic system, which strength work doesn't build. From January, one commute a week becomes your interval session: race-sim efforts on the solo climb up to Lynn Valley in Eco or Off. Never with your kid on board. <button class="linkbtn" data-act="preview" data-w="I">Open the interval timer</button></p></details>`;
 
   if (c.phase===1){
     const bar = Store.settings.hasBar===true;
@@ -887,7 +887,7 @@ function openPreview(L){
   if (L==="I"){
     const sug = ivSuggest(c); const k = ivSel || sug; const pr = IV_PRESETS[k]; const mins = Math.round(ivSteps(k).reduce((a,x)=>a+(x.secs||0),0)/60);
     openSheet(`<div class="sheethead"><div><span class="label">Conditioning</span><h2 style="font-size:30px">${INTERVALS.name}</h2></div>${closeBtn}</div>
-      <p class="muted" style="margin:0">One commute a week, on the solo climb up to Lynn Valley with low assist. The ride there is your warm-up.</p><div class="banner warn" style="margin:0"><div>${esc(IV_SAFE)}</div></div>
+      <p class="muted" style="margin:0">One commute a week, on the solo climb up to Lynn Valley in Eco or Off. The ride there is your warm-up.</p><div class="banner warn" style="margin:0"><div>${esc(IV_SAFE)}</div></div>
       <div class="card stack" style="gap:6px">${Object.entries(IV_PRESETS).filter(([kk,v])=>!v.hidden || kk===k).map(([kk,v])=>`<button type="button" class="check" data-act="ivsel" data-k="${kk}" aria-pressed="${kk===k}"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)"><b>${esc(v.name)}</b>${kk===sug?` <span class="small" style="color:var(--accent)">suggested this week</span>`:""}<br><span class="small muted">${esc(v.sub)}</span></span></button>`).join("")}</div>
       <div class="card"><b>${esc(pr.name)}</b> · about ${mins} min<div class="small muted">${pr.where?`<b>${esc(pr.where)}</b> `:""}${esc(pr.why)} Warm-up and cool-down spins are built in.</div></div>
       <button class="btn primary block" data-act="start" data-w="I">Start interval timer</button>
@@ -1548,13 +1548,13 @@ const RACE_STARTS = {name:"Race starts", detail:"From a standstill: 2 or 3 clean
 
 /* interval presets */
 const IV_PRESETS = {
-  std:{name:"Hard efforts", sub:"6 × 45s hard, 2:30 easy between", why:"General anaerobic work for repeated hard runs.", where:"Solo climb up to Lynn Valley, low assist."},
+  std:{name:"Hard efforts", sub:"6 × 45s hard, 2:30 easy between", why:"General anaerobic work for repeated hard runs.", where:"Solo climb up to Lynn Valley, in Eco or Off."},
   starts:{name:"Standing-start sprints", sub:"6 × 8s from a standstill, 2 min easy between", why:"Start power: the first 10 to 15 seconds of a run predict the rest.", where:"Bike park or trail only, never in traffic."},
-  bursts:{name:"Pedal bursts", sub:"2 sets of 6 × 15s hard, 45s easy, 3 min between sets", why:"Pedalling punch out of corners, where the flatter middle of a track is won.", where:"Solo climb up to Lynn Valley, low assist."},
-  sim3:{name:"Race sim, 3 min", sub:"3 × 3 min at race effort, 5 min easy between", why:"Short-track race length.", hidden:1, where:"Solo climb up to Lynn Valley, low assist."},
-  sim4:{name:"Race sim, 4 min", sub:"3 × 4 min at race effort, 6 min easy between", why:"About your race-run length at most BC Cup tracks. Hold position, pump, and pedal in bursts all the way down.", where:"Solo climb up to Lynn Valley, low assist."},
-  sim5:{name:"Race sim, 5 min", sub:"2 × 5 min at race effort, 6 min easy between", why:"Squamish and Crankworx length. Builds the fatigue resistance a 5-minute run needs.", where:"Solo climb up to Lynn Valley, low assist."},
-  sim6:{name:"Race sim, 6 to 7 min", sub:"2 × 6:30 at race effort, 7 min easy between", why:"For long tracks like Sun Peaks. Pace it so the last minute is still clean.", where:"Solo climb up to Lynn Valley, low assist."}};
+  bursts:{name:"Pedal bursts", sub:"2 sets of 6 × 15s hard, 45s easy, 3 min between sets", why:"Pedalling punch out of corners, where the flatter middle of a track is won.", where:"Solo climb up to Lynn Valley, in Eco or Off."},
+  sim3:{name:"Race sim, 3 min", sub:"3 × 3 min at race effort, 5 min easy between", why:"Short-track race length.", hidden:1, where:"Solo climb up to Lynn Valley, in Eco or Off."},
+  sim4:{name:"Race sim, 4 min", sub:"3 × 4 min at race effort, 6 min easy between", why:"About your race-run length at most BC Cup tracks. Hold position, pump, and pedal in bursts all the way down.", where:"Solo climb up to Lynn Valley, in Eco or Off."},
+  sim5:{name:"Race sim, 5 min", sub:"2 × 5 min at race effort, 6 min easy between", why:"Squamish and Crankworx length. Builds the fatigue resistance a 5-minute run needs.", where:"Solo climb up to Lynn Valley, in Eco or Off."},
+  sim6:{name:"Race sim, 6 to 7 min", sub:"2 × 6:30 at race effort, 7 min easy between", why:"For long tracks like Sun Peaks. Pace it so the last minute is still clean.", where:"Solo climb up to Lynn Valley, in Eco or Off."}};
 function ivSteps(k){
   const S = []; const w = (secs, name, cue, sec, easy) => S.push({k:"work", secs, name, cue, sec, easy:easy?1:0, part:"Intervals"}); const r = (secs, name, sec) => S.push({k:"rest", secs, name, sec, part:"Intervals"});
   r(10, "Get on the bike", "Get ready");
@@ -1590,7 +1590,7 @@ function loadCard(c){
     return `<g><title>${esc(lbl)}: load ${x.load}</title><rect x="${(i*bw+3).toFixed(1)}" y="${H0-16-h}" width="${(bw-6).toFixed(1)}" height="${Math.max(h,1)}" rx="4" fill="${now?"var(--accent)":"color-mix(in srgb,var(--accent) 45%,var(--surface2))"}"/>${now&&x.load?`<text x="${(i*bw+bw/2).toFixed(1)}" y="${H0-20-h}" text-anchor="middle" font-size="11" fill="var(--ink)">${x.load}</text>`:""}<text x="${(i*bw+bw/2).toFixed(1)}" y="${H0-2}" text-anchor="middle" font-size="10" fill="var(--muted)">${x.w+1}</text></g>`; }).join("");
   const cur = wks[wks.length-1].load, prev4 = wks.slice(-5,-1).filter(x=>x.load>0); const avg = prev4.length ? prev4.reduce((a,x)=>a+x.load,0)/prev4.length : 0;
   let msg = "Load is effort (1 to 10) × minutes, commutes and sessions together, summed for the week. Rate every ride and it gets more accurate.";
-  if (avg && cur > avg*1.2) msg = `Heavy week: ${Math.round((cur/avg-1)*100)}% above your 4-week average. Turn the assist up on your commutes rather than skipping strength.`;
+  if (avg && cur > avg*1.2) msg = `Heavy week: ${Math.round((cur/avg-1)*100)}% above your 4-week average. Turn the assist up to Tour+ or Cargo on your commutes rather than skipping strength.`;
   else if (avg && cur && cur < avg*0.6 && c.today.getDay()===1) msg = "A light week compared with your recent average. Fine for a taper or recovery week.";
   const unrated = Store.sessions.filter(s=>s.wk===c.wk && !s.rpe && s.dur).length;
   return `<section class="card stack"><h3 style="font-size:22px">Training load</h3><div class="small muted">${esc(msg)}${unrated?` ${unrated} session${unrated>1?"s":""} this week without an effort rating are estimated.`:""}</div>
@@ -3390,7 +3390,9 @@ if (IS_APP){
 
 /* ============ Commutes: aerobic base, interval commute, power test, one-tap logging, weekly load ============ */
 ACT_TYPES.splice(ACT_TYPES.findIndex(a=>a.k==="run"), 0, {k:"commute", name:"Commute (e-cargo)", tag:"Com"}, {k:"ptest", name:"Power test, 20 min", tag:"Watts"});
-const ASSIST = ["Off","Low","Med","High","Max"];
+const ASSIST = ["Off","Eco","Tour+","Auto","Cargo"]; // Bosch Cargo Line modes
+const ASSIST_OLD = {Low:"Eco", Med:"Tour+", High:"Cargo", Max:"Cargo"};
+const assistName = a => a ? (ASSIST_OLD[a] || a) : a;
 const commutes = () => Store.sessions.filter(s => s.w==="X" && s.act==="commute");
 const lastCommute = () => commutes().slice().sort((a,b)=>(b.date.localeCompare(a.date))||((b.savedAt||0)-(a.savedAt||0)))[0] || null;
 const wkOfDate = ds => Math.max(0, Math.floor(dayIdx(parseYmd(ds))/7) + (Store.settings.offset||0));
@@ -3404,7 +3406,7 @@ function weekLoad(wk){
   const avg = prev.length>=2 ? prev.reduce((a,b)=>a+b,0)/prev.length : 0;
   return {rides:com.length, comMin:mins(com), sessN:rest.length, sessMin:mins(rest), load, avg, heavy: !!(avg && load > avg*1.2), pct: avg ? Math.round((load/avg-1)*100) : 0};
 }
-const HEAVY_TIP = "Turn the assist up on your commutes rather than skipping strength.";
+const HEAVY_TIP = "Turn the assist up to Tour+ or Cargo on your commutes rather than skipping strength.";
 function ptestDue(today){
   const m = today.getMonth(), y = today.getFullYear(), k = ymd(today);
   if (!((m===0 && k>=`${y}-01-12`) || (m===2 && k>=`${y}-03-02`))) return false;
@@ -3415,12 +3417,12 @@ function commuteCard(c){
   const wl = weekLoad(c.wk); const lc = lastCommute(); const dow = c.today.getDay();
   const todayK = ymd(c.today); const doneToday = commutes().filter(s=>s.date===todayK).length;
   const strToday = plannedFor(c.today).some(it => ["B","C"].includes(it.L)) || Store.sessions.some(s => s.date===todayK && ["B","C"].includes(s.w));
-  const cue = dow===2 ? "Tuesday: no commute. Workout A day." : strToday ? "Strength day: turn the assist up on the ride home." : "Easy and conversational. Set the assist so it stays easy.";
+  const cue = dow===2 ? "Tuesday: no commute. Workout A day." : strToday ? "Strength day: Tour+ or Cargo on the ride home." : "Easy and conversational. Set the assist so it stays easy.";
   let h = `<section class="card stack" style="gap:10px"><div class="row between"><span class="label">Commute · your aerobic base</span><span class="small muted num">${wl.rides} ride${wl.rides===1?"":"s"} this week</span></div>
     <div class="small"><b>${wl.comMin} min</b> commuting + <b>${wl.sessMin} min</b> training = load <b class="num">${wl.load}</b>${wl.avg?` <span class="muted">(4-week avg ${Math.round(wl.avg)})</span>`:""}</div>`;
   if (wl.heavy) h += `<div class="banner warn" style="margin:0"><div><strong>Heavy week, ${wl.pct}% above your average.</strong> ${HEAVY_TIP}</div></div>`;
   h += `<div class="small muted">${doneToday?`✓ ${doneToday} logged today. `:""}${esc(cue)}</div>
-    <div class="row wrap" style="gap:8px">${lc?`<button class="btn sm primary" data-act="comsame">Same as last · ${Math.round((lc.dur||0)/60)} min${lc.assist?` · ${esc(lc.assist)}`:""}</button>`:""}<button class="btn sm ${lc?"ghost":"primary"}" data-act="comlog">Log commute</button></div></section>`;
+    <div class="row wrap" style="gap:8px">${lc?`<button class="btn sm primary" data-act="comsame">Same as last · ${Math.round((lc.dur||0)/60)} min${lc.assist?` · ${esc(assistName(lc.assist))}`:""}</button>`:""}<button class="btn sm ${lc?"ghost":"primary"}" data-act="comlog">Log commute</button></div></section>`;
   return h;
 }
 function openCommute(o){
@@ -3428,15 +3430,15 @@ function openCommute(o){
   const lc = lastCommute();
   const kind = ex ? ex.act : (o.w==="ptest" ? "ptest" : "commute");
   const src = ex || (kind==="commute" ? lc : null);
-  const st = {kind, rpe: src ? src.rpe||null : null, assist: src ? src.assist||null : (kind==="ptest"?"Low":null)};
+  const st = {kind, rpe: src ? src.rpe||null : null, assist: src ? assistName(src.assist)||null : (kind==="ptest"?"Eco":null)};
   openSheet(`<div class="sheethead"><div><span class="label">${ex?"Edit":"One-tap log"}</span><h2 style="font-size:30px" id="cm-title">${kind==="ptest"?"Power test":"Commute"}</h2></div>${closeBtn}</div>
     <form id="comform" class="stack">
       <div class="daychips" id="cm-kind"><button type="button" data-k="commute" aria-pressed="${kind==="commute"}">Commute</button><button type="button" data-k="ptest" aria-pressed="${kind==="ptest"}">Power test (20 min)</button></div>
-      <div class="small muted" id="cm-ptnote" ${kind==="ptest"?"":"hidden"}>20 minutes steady and even on the solo Lynn Valley climb, low assist, never with your kid on board. Log the average watts. It's for comparing January with March, not for setting zones.</div>
+      <div class="small muted" id="cm-ptnote" ${kind==="ptest"?"":"hidden"}>20 minutes steady and even on the solo Lynn Valley climb in Eco or Off, never with your kid on board. Log the average watts. It's for comparing January with March, not for setting zones.</div>
       <div class="grid2"><div class="field"><label for="cm-date">Date</label><input id="cm-date" type="date" value="${esc(ex?ex.date:(o.date||ymd(new Date())))}" min="2026-11-01" max="2027-12-31"></div>
         <div class="field"><label for="cm-dur">Minutes</label><input id="cm-dur" type="number" inputmode="numeric" min="0" step="5" value="${src&&src.dur?Math.round(src.dur/60):(kind==="ptest"?20:"")}" placeholder="e.g. 45"></div></div>
       <div class="field"><label for="cm-w">Average watts</label><input id="cm-w" type="number" inputmode="numeric" min="0" max="2000" value="${esc(src&&src.watts?src.watts:"")}" placeholder="From the bike's power meter"></div>
-      <div class="field"><label>Assist (the bike's mode, lowest to highest)</label><div class="daychips" id="cm-assist">${ASSIST.map(a=>`<button type="button" data-assist="${a}" aria-pressed="${st.assist===a}">${a}</button>`).join("")}</div></div>
+      <div class="field"><label>Assist mode</label><div class="daychips" id="cm-assist">${ASSIST.map(a=>`<button type="button" data-assist="${a}" aria-pressed="${st.assist===a}">${a}</button>`).join("")}</div></div>
       <div class="field"><label>Effort, 1 (easy) to 10 (all out)</label><div class="rpe" id="cm-rpe">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" data-crpe="${n}" aria-pressed="${st.rpe===n}">${n}</button>`).join("")}</div></div>
       <button class="btn primary block" type="submit">${ex?"Save changes":"Save"}</button>
       ${ex?`<button type="button" class="btn ghost block" data-act="editact-full" data-id="${esc(ex.id)}">Change activity type</button>`:""}
@@ -3458,7 +3460,7 @@ function openCommute(o){
 async function commuteSame(){
   const lc = lastCommute(); if (!lc) return openCommute({});
   const date = ymd(new Date());
-  const doc = {w:"X", act:"commute", date, wk:wkOfDate(date), quick:true, entries:[], dur:lc.dur||0, rpe:lc.rpe||null, watts:lc.watts||null, assist:lc.assist||null, bike:null, place:null, laps:null, savedAt:Date.now()};
+  const doc = {w:"X", act:"commute", date, wk:wkOfDate(date), quick:true, entries:[], dur:lc.dur||0, rpe:lc.rpe||null, watts:lc.watts||null, assist:assistName(lc.assist)||null, bike:null, place:null, laps:null, savedAt:Date.now()};
   try { await Store.put("sessions", doc); toast(`Commute logged · ${Math.round(doc.dur/60)} min`); } catch(err){ toast("Couldn't save. Try again."); }
 }
 /* route commute and power-test logging to the short sheet */
@@ -3469,7 +3471,7 @@ async function commuteSame(){
     const ts = $("#ac-type"); if (ts && !ex) ts.addEventListener("change", () => { if (["commute","ptest"].includes(ts.value)) openCommute({w:ts.value, date:$("#ac-date").value}); });
   }; }
 { const _ad = actDetails; actDetails = s => {
-    if (s.w==="X" && ["commute","ptest"].includes(s.act)){ const rows = []; if (s.watts) rows.push(["Average watts", `${s.watts} W`]); if (s.assist) rows.push(["Assist", s.assist]); if (s.rpe) rows.push(["Effort", `${s.rpe} / 10`]);
+    if (s.w==="X" && ["commute","ptest"].includes(s.act)){ const rows = []; if (s.watts) rows.push(["Average watts", `${s.watts} W`]); if (s.assist) rows.push(["Assist", assistName(s.assist)]); if (s.rpe) rows.push(["Effort", `${s.rpe} / 10`]);
       return rows.length ? `<div class="kv">${rows.map(r=>`<span>${esc(r[0])}</span><span>${esc(r[1])}</span>`).join("")}</div>` : ""; }
     return _ad(s); }; }
 function ptestCard(){
@@ -3477,7 +3479,7 @@ function ptestCard(){
   let h = `<section class="card stack"><div class="row between"><h3 style="font-size:22px">Power test</h3><button class="btn sm ghost" data-act="quicklog" data-w="ptest">+ Test</button></div><div class="small muted">20 min steady on the same solo climb, in January and March. For spotting trends, not setting zones.</div>`;
   if (!ts.length) return h + `<div class="small muted">No tests yet. The first one is due from January 12.</div></section>`;
   const first = ts[0].watts;
-  h += ts.map(s => `<div class="row between small" style="border-top:1px solid var(--line);padding-top:6px"><span>${esc(fmtDow(parseYmd(s.date)))}${s.assist?` · ${esc(s.assist)} assist`:""}</span><b class="num">${s.watts} W${s!==ts[0]?` <span class="small" style="color:${s.watts>=first?"var(--good)":"var(--warn)"}">${s.watts>=first?"+":""}${s.watts-first}</span>`:""}</b></div>`).join("");
+  h += ts.map(s => `<div class="row between small" style="border-top:1px solid var(--line);padding-top:6px"><span>${esc(fmtDow(parseYmd(s.date)))}${s.assist?` · ${esc(assistName(s.assist))}`:""}</span><b class="num">${s.watts} W${s!==ts[0]?` <span class="small" style="color:${s.watts>=first?"var(--good)":"var(--warn)"}">${s.watts>=first?"+":""}${s.watts-first}</span>`:""}</b></div>`).join("");
   return h + `</section>`;
 }
 TEAM.home.trainer.push({o:41, fn:c => ptestCard()});
@@ -3492,7 +3494,7 @@ TEAM.brief.push(c => {
   const out = [];
   const wl = weekLoad(c.wk);
   if (wl.heavy) out.push({p:2.6, role:"trainer", t:`Heavy week: load is ${wl.pct}% above your 4-week average. ${HEAVY_TIP}`});
-  if (ptestDue(c.today)) out.push({p:3.6, role:"trainer", t:"Power test this month: 20 min steady on the solo Lynn Valley climb, low assist. Use it as this week's interval commute.", act:"quicklog", w:"ptest", btn:"Log"});
+  if (ptestDue(c.today)) out.push({p:3.6, role:"trainer", t:"Power test this month: 20 min steady on the solo Lynn Valley climb in Eco or Off. Use it as this week's interval commute.", act:"quicklog", w:"ptest", btn:"Log"});
   return out;
 });
 
