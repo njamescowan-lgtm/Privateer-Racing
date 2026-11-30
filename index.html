@@ -2125,7 +2125,7 @@ const todayKey = () => ymd(new Date());
 const dailyFor = ds => (Store.daily||[]).find(x => x.date===ds) || null;
 const recentDaily = n => { const from = ymd(addDays(new Date(), -(n-1))); return (Store.daily||[]).filter(x => x.date >= from).sort((a,b)=>a.date.localeCompare(b.date)); };
 const raceShort = r => r.venue || r.name;
-function mainBike(){ const bs = Store.bikes.filter(b=>!b.retired); return bs.find(b=>b.type==="DH") || bs[0] || null; }
+function mainBike(){ const bs = Store.bikes.filter(b=>!b.retired); return bs.find(b=>b.type==="DH") || bs.find(b=>b.type==="Freeride") || bs[0] || null; }
 function serviceDue(){ const out = []; Store.bikes.filter(b=>!b.retired).forEach(b => (b.services||[]).forEach(sv => { const st = svcStatus(b, sv); if (st.cls) out.push({b, sv, st}); })); return out.sort((a,b)=>(b.st.cls==="over")-(a.st.cls==="over")); }
 
 /* ----- safety net: one full copy of the data, taken once before any team feature writes ----- */
@@ -3902,7 +3902,11 @@ TEAM.clicks.push(async (a, t) => {
 
 
 /* ============ Garage: a bike on every ride, per-bike setups and tyres, bike photos ============ */
-const BIKE_TYPES = ["DH","Enduro","Trail","Dirt jump","E-cargo","Other"];
+const BIKE_TYPES = ["DH","Freeride","Enduro","Trail","MonsterCross","Dirt jump","E-cargo","Other"];
+const MONSTERCROSS_SERVICES = [
+  {k:"brakePads", name:"Brake pads check", hours:25}, {k:"brakeBleed", name:"Brake bleed", hours:100},
+  {k:"chain", name:"Chain check or replace", hours:25}, {k:"tyres", name:"Tyres and sealant check", hours:25},
+  {k:"bearings", name:"Hubs, headset and BB check", hours:100}];
 document.head.insertAdjacentHTML("beforeend", `<style>[hidden]{display:none!important}</style>`);
 const ECARGO_SERVICES = [
   {k:"brakePads", name:"Brake pads check", hours:30}, {k:"brakeBleed", name:"Brake bleed", hours:150},
@@ -3914,7 +3918,7 @@ function defaultBike(kind){
   const isCom = kind==="commute" || kind==="ptest";
   const last = Store.sessions.filter(s => s.bike && bs.some(b=>b.id===s.bike) && (isCom ? ["commute","ptest"].includes(s.act) : !["commute","ptest"].includes(s.act))).sort((a,b)=>(b.date.localeCompare(a.date))||((b.savedAt||0)-(a.savedAt||0)))[0];
   if (last) return last.bike;
-  return (isCom ? bs.find(b=>b.type==="E-cargo") : bs.find(b=>b.type==="DH")) ?.id || (isCom ? null : bs[0].id);
+  return (isCom ? bs.find(b=>b.type==="E-cargo") : (bs.find(b=>b.type==="DH") || bs.find(b=>b.type==="Freeride"))) ?.id || (isCom ? null : bs[0].id);
 }
 function bikeChips(id, sel){
   const bs = liveBikes();
@@ -3954,7 +3958,7 @@ function mechBikeRow(){ const bs = liveBikes(); if (bs.length < 2) return ""; co
 { const _ob = openBike; openBike = id => {
     _ob(id);
     const b = overlay._bike; const form = $("#bikeform"); if (!form || !b) return;
-    const ts = $("#bk-type"); if (ts && ![...ts.options].some(o=>o.value==="E-cargo")){ ts.querySelector('option:last-child').insertAdjacentHTML("beforebegin", `<option>E-cargo</option>`); if (b.type==="E-cargo") ts.value = "E-cargo"; }
+    const ts = $("#bk-type"); if (ts){ ts.innerHTML = BIKE_TYPES.map(t=>`<option ${b.type===t?"selected":""}>${t}</option>`).join(""); }
     form.insertAdjacentHTML("afterbegin", `<div class="stack" style="gap:8px"><img id="bk-img" alt="${esc(b.name||"Bike")}" style="width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:16px;background:var(--surface2)" ${b.photo?"":"hidden"}><label class="btn sm ghost" for="bk-ph" style="align-self:flex-start">${b.photo?"Change photo":"+ Add photo"}</label><input id="bk-ph" type="file" accept="image/*" hidden></div>`);
     if (b.photo) photoUrl(b.photo).then(u => { const im = $("#bk-img"); if (u && im) im.src = u; });
     $("#bk-ph").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return;
@@ -3972,7 +3976,7 @@ function mechBikeRow(){ const bs = liveBikes(); if (bs.length < 2) return ""; co
       if (!form.querySelector('[data-act="bikeretire"]')) form.querySelector('[type="submit"]').insertAdjacentHTML("afterend", `<button type="button" class="btn sm ghost" data-act="bikeretire" data-id="${esc(b.id)}">Retire this bike (keeps its history)</button>`);
     }
   }; }
-{ const _cb = collectBike; collectBike = () => { const isNew = overlay._bike && !overlay._bike.id; const b = _cb(); if (b && isNew && b.type==="E-cargo") b.services = ECARGO_SERVICES.map(s=>Object.assign({}, s, {last:null})); return b; }; }
+{ const _cb = collectBike; collectBike = () => { const isNew = overlay._bike && !overlay._bike.id; const b = _cb(); if (b && isNew && (b.type==="E-cargo" || b.type==="MonsterCross")) b.services = (b.type==="E-cargo" ? ECARGO_SERVICES : MONSTERCROSS_SERVICES).map(s=>Object.assign({}, s, {last:null})); return b; }; }
 /* garage cards show the photo */
 { const _gh = garageHtml; garageHtml = () => { let h = _gh(); liveBikes().forEach(b => { if (!b.photo) return; const k = `data-act="bike" data-id="${esc(b.id)}" style="text-align:left;width:100%">`; h = h.replace(k, k + `<img data-bikeph="${esc(b.photo)}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:var(--surface2)">`); }); return h; }; }
 async function hydrateBikePhotos(){ for (const im of document.querySelectorAll("img[data-bikeph]")){ if (im.src) continue; const u = await photoUrl(im.dataset.bikeph); if (u) im.src = u; } }
