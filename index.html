@@ -295,13 +295,13 @@ details.ref p{margin:8px 0 0;font-size:14px;color:var(--muted)}
       <button role="tab" id="tab-today" data-tab="today" aria-selected="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>Today</button>
       <button role="tab" id="tab-cal" data-tab="cal" aria-selected="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Plan</button>
       <button role="tab" id="tab-log" data-tab="log" aria-selected="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Log</button>
-      <button role="tab" id="tab-progress" data-tab="progress" aria-selected="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg>Progress</button>
+      <button role="tab" id="tab-race" data-tab="race" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Race</button>
       <button role="tab" id="tab-garage" data-tab="garage" aria-selected="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l2 8M13 5h3"/></svg>Garage</button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="M6 16l4-8h5l3 8M10 8l2 8M13 5h3"/></svg>Bike</button>
     </div>
   </nav>
 </div>
@@ -596,17 +596,20 @@ function summarize(entries){
 }
 
 /* ============ Views ============ */
-let tab = "today";
+let tab = "today", logSub = "log";
 const view = $("#view");
 document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => { tab = b.dataset.tab; lsSet("dh-tab", tab); render(); window.scrollTo(0,0); }));
-tab = lsGet("dh-tab", "today");
+tab = lsGet("dh-tab", "today"); logSub = lsGet("dh-logsub", "log");
 
 function render(){
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab===tab)));
   const c = current();
   $("#hdrSub").textContent = c.phase==="M" ? (c.title||"Race season") : `Phase ${c.phase} · Week ${c.week}`;
   if (!Store.ready){ view.innerHTML = `<div class="empty">Loading your training log…</div>`; return; }
-  if (tab==="today") renderToday(c); else if (tab==="cal") renderCal(c); else if (tab==="log") renderLog(); else if (tab==="garage") renderGarage(); else renderProgress(c);
+  if (tab==="progress"){ tab = "log"; logSub = "progress"; }
+  document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab===tab)));
+  if (tab==="today") renderToday(c); else if (tab==="cal") renderCal(c); else if (tab==="garage") renderGarage(); else if (tab==="race") renderRace();
+  else { if (logSub==="progress") renderProgress(c); else renderLog(); view.insertAdjacentHTML("afterbegin", `<div class="seg" role="tablist" style="display:flex;margin-bottom:4px"><button data-act="logsub" data-v="log" aria-pressed="${logSub!=="progress"}" style="flex:1">Log</button><button data-act="logsub" data-v="progress" aria-pressed="${logSub==="progress"}" style="flex:1">Progress</button></div>`); }
 }
 
 function phaseChip(ph){ return `<span class="chip ph${ph}">${ph==="M" ? "Race season" : `Phase ${ph}`}</span>`; }
@@ -645,7 +648,10 @@ function renderToday(c){
   const di = dayIdx(c.today);
   if (di >= 21 && di <= 34) h += `<div class="banner"><div><strong>Holiday weeks</strong> (Dec 22 – Jan 4) are flexible. Two sessions a week is fine.</div></div>`;
 
-  h += seasonCard(c);
+  { const nr = nextRace(); if (nr && daysTo(nr.date) <= 14){ const kit = nr.kit||{}; const nk = (kit.items||DEFAULT_KIT).length, dk = (kit.done||[]).length; const d = daysTo(nr.date);
+      h += `<section class="card next stack"><div class="row between"><span class="label">Race ${d<=0?"day":d===1?"tomorrow":`in ${d} days`}</span><span class="small muted">${nr.start?`Start ${esc(minToClock(nr.start,0))}`:"Start time not set"}</span></div><h3>${esc(nr.name)}</h3><div class="row wrap small"><span class="chip">Kit ${dk}/${nk}</span><span class="chip">${(nr.sections||[]).length} track section${(nr.sections||[]).length===1?"":"s"}</span><span class="chip">${(nr.runs||[]).length} practice run${(nr.runs||[]).length===1?"":"s"}</span></div><button class="btn primary block" data-act="race" data-id="${esc(nr.id)}">Open race</button></section>`; }
+    else h += seasonCard(c); }
+  h += focusCard();
   // weekly check-in prompt (Sat to Mon)
   const dowT = c.today.getDay();
   if (!c.before && [0,1,6].includes(dowT)){
@@ -1572,6 +1578,324 @@ async function seasonClick(a, t){
   return false;
 }
 
+/* ============ Race tools: events, race day, track map, practice, result ============ */
+const LICENCES = ["Cycling BC provincial","UCI","Single-event","SORCA membership","Not sure yet"];
+const SEC_TAGS = ["Steep","Roots","Rock garden","Jumps","Drops","Flat turns","Berms","Pedal","Fast and open"];
+const DEFAULT_KIT = ["Full-face helmet","Goggles (and a spare lens)","Back protector","Knee pads","Elbow pads","Full-finger gloves","Long-sleeve jersey","Race plate and timing tag, clear of cables","Licence or membership card","Tools, shock pump, floor pump","Tube or plug kit, spare hanger","Water, electrolytes, cooler","Snacks and gels","Damp towel, chair or shade","Sunscreen","Phone charged"];
+const DEFAULT_TIMELINE = [
+  {m:120, t:"Last practice run done by now (check the schedule)"},
+  {m:90, t:"Snack (banana or wrap). Sit in the shade, sip water with electrolytes"},
+  {m:60, t:"Caffeine now if you use it"},
+  {m:45, t:"Head up to the start. Be at the top 30 minutes before your time"},
+  {m:30, t:"Check in at the start and confirm your time on the start list. Light mobility in the shade. Check tyre pressure at the top"},
+  {m:20, t:"Easy spin 3 to 4 min plus 2 short sprints, then back to the shade"},
+  {m:15, t:"Gel or chews"},
+  {m:10, t:"Goggles on, cold water. Visualise the first three turns"},
+  {m:2, t:"Open and close your fists 20 times. Box breathing. Commit from the gate"},
+  {m:0, t:"Start"}];
+let raceTab = "info";
+const raceById = id => Store.races.find(r=>r.id===id);
+async function raceSave(id, patch){ const r = raceById(id); if (!r) return; await Store.put("races", Object.assign({}, r, patch)); }
+const pctBehind = res => res && res.time && res.winner ? ((res.time - res.winner)/res.winner*100) : null;
+const startDate = r => r.startDate || raceDay(r);
+function timelineOf(r){ return (r.timeline && r.timeline.length) ? r.timeline : (Store.settings.timelineTpl || DEFAULT_TIMELINE); }
+const minToClock = (hhmm, before) => { const [h,mi] = hhmm.split(":").map(Number); let t = h*60+mi-before; t = (t+1440)%1440; const H = Math.floor(t/60), M = t%60; return `${(H%12)||12}:${pad(M)} ${H<12?"am":"pm"}`; };
+function latestFocus(){ const done = racesSorted().filter(r => r.debrief && (r.debrief.focus||[]).some(Boolean)); const r = done[done.length-1]; return r ? {race:r, focus:r.debrief.focus.filter(Boolean)} : null; }
+function focusCard(){ const f = latestFocus(); if (!f) return ""; return `<section class="card stack"><span class="label">Skill focus · from your ${esc(f.race.name)} debrief</span><ol class="movelist">${f.focus.map((x,i)=>`<li><span>${i+1}</span><span>${esc(x)}</span></li>`).join("")}</ol></section>`; }
+function venueTwin(r){ const v = (r.venue||"").trim().toLowerCase(); if (!v) return null; return racesSorted().filter(x => x.id!==r.id && (x.venue||"").trim().toLowerCase()===v && x.date < r.date && ((x.sections||[]).length || x.debrief || x.setup)).pop() || null; }
+
+/* photos: stored as JPEG blobs in IndexedDB, keyed by id */
+const photoUrls = {};
+async function photoUrl(key){ if (!key) return null; if (photoUrls[key]) return photoUrls[key]; try { const b = await IDB.get("photos", key); if (!b) return null; return (photoUrls[key] = URL.createObjectURL(b)); } catch(e){ return null; } }
+async function savePhoto(file){
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+  const sc = Math.min(1, 1600/Math.max(img.naturalWidth, img.naturalHeight));
+  const cv = document.createElement("canvas"); cv.width = Math.round(img.naturalWidth*sc); cv.height = Math.round(img.naturalHeight*sc);
+  cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(img.src);
+  const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", 0.82));
+  const key = "ph-" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+  await IDB.set("photos", key, blob); return key;
+}
+const MK_COL = {g:"#2FD36B", y:"#FFD23F", r:"#FF4D4D"};
+function drawMarks(cx, w, h, marks){
+  const lw = Math.max(3, w/140);
+  (marks||[]).forEach(m => {
+    if (m.c==="b" || m.c==="t"){
+      const x = m.at[0]*w, y = m.at[1]*h;
+      if (m.c==="b"){ const rr = Math.max(10, w/36); cx.beginPath(); cx.arc(x, y, rr, 0, 7); cx.fillStyle = "#fff"; cx.fill(); cx.lineWidth = lw*.8; cx.strokeStyle = "#FF4D4D"; cx.stroke(); cx.fillStyle = "#111"; cx.font = `800 ${Math.round(rr*1.1)}px system-ui,sans-serif`; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText("B", x, y+1); }
+      else { cx.font = `800 ${Math.round(Math.max(14, w/26))}px system-ui,sans-serif`; cx.textAlign = "left"; cx.textBaseline = "middle"; cx.lineWidth = lw; cx.strokeStyle = "rgba(0,0,0,.85)"; cx.strokeText(m.text, x, y); cx.fillStyle = "#fff"; cx.fillText(m.text, x, y); }
+      return;
+    }
+    if (!m.pts || m.pts.length<2) return;
+    cx.lineJoin = cx.lineCap = "round";
+    [[lw*2, "rgba(0,0,0,.6)"], [lw, MK_COL[m.c]]].forEach(([wd, col]) => { cx.beginPath(); m.pts.forEach((p,i) => i ? cx.lineTo(p[0]*w, p[1]*h) : cx.moveTo(p[0]*w, p[1]*h)); cx.lineWidth = wd; cx.strokeStyle = col; if (m.c==="y") cx.setLineDash([wd*2.2, wd*1.6]); else cx.setLineDash([]); cx.stroke(); });
+    cx.setLineDash([]);
+  });
+}
+async function hydratePhotos(root){
+  for (const cv of (root||document).querySelectorAll("canvas[data-ph]")){
+    const [rid, sid] = cv.dataset.ph.split("|"); const r = raceById(rid); const sec = r && (r.sections||[]).find(x=>x.id===sid); if (!sec) continue;
+    const url = await photoUrl(sec.photo); if (!url) continue;
+    const img = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = url; }); if (!img) continue;
+    const w = cv.clientWidth || 320; const h = Math.round(w*img.naturalHeight/img.naturalWidth);
+    const dpr = Math.min(2, window.devicePixelRatio||1); cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h+"px";
+    const cx = cv.getContext("2d"); cx.scale(dpr, dpr); cx.drawImage(img, 0, 0, w, h); drawMarks(cx, w, h, sec.marks);
+  }
+}
+
+/* Race tab */
+function raceLine(r){
+  const res = r.result||{}; const pb = pctBehind(res);
+  const sub = res.time ? `${fmtTime(res.time)}${res.place?` · ${res.place}${res.field?` of ${res.field}`:""}`:""}${pb!=null?` · ${pb.toFixed(1)}% behind the winner`:""}` : `${fmtDow(parseYmd(r.date))}${r.confirmed?"":" · date not confirmed"}`;
+  return `<button class="dayitem" data-act="race" data-id="${esc(r.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag ${r.pri==="B"?"":"done"}">${r.pri==="B"?"B":"A"}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(sub)}</div></div></button>`;
+}
+function renderRace(){
+  const rs = racesSorted(); const today = ymd(new Date());
+  const up = rs.filter(r => raceDay(r) >= today), past = rs.filter(r => raceDay(r) < today);
+  let h = `<div class="row between"><h2 style="font-size:28px">Racing</h2><button class="btn sm primary" data-act="races">Races</button></div>`;
+  if (!rs.length){ view.innerHTML = h + `<div class="empty">Add your 2027 races and each one gets a page: race info and start time, a race-day timeline for your phone's calendar, a kit list, a track map with your lines drawn on photos, a practice-run log, and your result and debrief.<br><br><button class="btn primary" data-act="races">Add races</button></div>`; return; }
+  const nr = up[0];
+  if (nr){ const d = daysTo(nr.date); const kit = nr.kit||{}; const nk = (kit.items||DEFAULT_KIT).length, dk = (kit.done||[]).length;
+    h += `<section class="card next stack"><div class="row between"><span class="label">Next race${nr.pri==="B"?" · tune-up":""}</span><span class="small muted">${d<=0?"Today":d===1?"Tomorrow":`${d} days`}</span></div>
+      <h3>${esc(nr.name)}</h3><div class="small muted">${esc(fmtDow(parseYmd(nr.date)))}${Number(nr.days)>1?` to ${esc(fmtD(parseYmd(raceDay(nr))))}`:""}${nr.venue?` · ${esc(nr.venue)}`:""}${nr.start?` · start ${esc(minToClock(nr.start,0))}`:""}</div>
+      <div class="row wrap small"><span class="chip">${(nr.sections||[]).length} track section${(nr.sections||[]).length===1?"":"s"}</span><span class="chip">Kit ${dk}/${nk}</span><span class="chip">${(nr.runs||[]).length} practice run${(nr.runs||[]).length===1?"":"s"}</span></div>
+      <button class="btn primary block" data-act="race" data-id="${esc(nr.id)}">Open race</button></section>`; }
+  h += focusCard();
+  if (up.length>1) h += `<section class="card"><span class="label">Coming up</span>${up.slice(1).map(raceLine).join("")}</section>`;
+  if (past.length) h += `<section class="card"><span class="label">Results</span>${past.slice().reverse().map(raceLine).join("")}</section>`;
+  view.innerHTML = h;
+}
+
+/* one race */
+function openRace(id, tb){
+  const r = raceById(id); if (!r){ closeOverlay(); return; }
+  if (tb) raceTab = tb;
+  const tabs = [["info","Info"],["day","Race day"],["track","Track"],["practice","Practice"],["result","Result"]];
+  let h = `<div class="sheethead"><div style="min-width:0"><span class="label">${esc(fmtDow(parseYmd(r.date)))}${r.venue?` · ${esc(r.venue)}`:""}</span><h2 style="font-size:28px">${esc(r.name)}</h2></div>${closeBtn}</div>
+    <div class="seg" role="tablist" style="display:flex;overflow-x:auto">${tabs.map(([k,l])=>`<button data-act="racetab" data-id="${esc(r.id)}" data-k="${k}" aria-pressed="${raceTab===k}" style="flex:1;white-space:nowrap;padding:8px 10px">${l}</button>`).join("")}</div>`;
+  const twin = venueTwin(r);
+  if (twin && !(r.sections||[]).length && !r.twinDismissed) h += `<div class="banner info"><div class="stack" style="gap:8px"><span>You raced here before: <b>${esc(twin.name)}</b> (${esc(fmtD(parseYmd(twin.date)))}). Bring across last time's track map, setup and debrief?</span><div class="row wrap"><button class="btn sm primary" data-act="racecopy" data-id="${esc(r.id)}" data-from="${esc(twin.id)}">Copy them in</button><button class="btn sm ghost" data-act="racetwinno" data-id="${esc(r.id)}">No thanks</button></div></div></div>`;
+  h += ({info:raceInfoHtml, day:raceDayHtml, track:raceTrackHtml, practice:racePracticeHtml, result:raceResultHtml})[raceTab](r);
+  const keep = overlay.querySelector(".sheet") && overlay._raceId===id ? overlay.querySelector(".sheet").scrollTop : 0;
+  openSheet(h); overlay._raceId = id; if (keep && overlay._raceTabWas===raceTab) overlay.querySelector(".sheet").scrollTop = keep; overlay._raceTabWas = raceTab;
+  if (raceTab==="info") bindRaceInfo(r);
+  if (raceTab==="practice") bindPractice(r);
+  if (raceTab==="result") bindResult(r);
+  hydratePhotos(overlay);
+}
+function raceInfoHtml(r){
+  const sch = (r.schedule||[]).slice().sort((a,b)=>((a.d||"")+(a.time||"")).localeCompare((b.d||"")+(b.time||"")));
+  return `<form id="rinfo" class="stack">
+    <div class="grid2"><div class="field"><label for="ri-cat">Category</label><input id="ri-cat" maxlength="40" value="${esc(r.category??"Masters Men A")}"></div>
+      <div class="field"><label for="ri-plate">Plate number</label><input id="ri-plate" maxlength="10" value="${esc(r.plate||"")}"></div></div>
+    <div class="field"><label for="ri-lic">Licence</label><select id="ri-lic"><option value="">Pick one</option>${LICENCES.map(l=>`<option ${r.licence===l?"selected":""}>${esc(l)}</option>`).join("")}</select></div>
+    <div class="grid2"><div class="field"><label for="ri-len">Course length (km)</label><input id="ri-len" type="number" inputmode="decimal" step="0.1" value="${esc(r.length||"")}"></div>
+      <div class="field"><label for="ri-vert">Vertical drop (m)</label><input id="ri-vert" type="number" inputmode="numeric" value="${esc(r.vert||"")}"></div></div>
+    <div class="field"><label for="ri-guide">Tech guide or race page link</label><input id="ri-guide" type="url" maxlength="300" value="${esc(r.guide||"")}" placeholder="https://"></div>
+    ${r.guide?`<a href="${esc(r.guide)}" target="_blank" rel="noopener" class="small">Open the tech guide</a>`:""}
+    <div class="field"><label for="ri-notes">Notes</label><textarea id="ri-notes" placeholder="Parking, shuttle, plate pickup, anything to remember">${esc(r.notes||"")}</textarea></div>
+    <button class="btn primary block" type="submit">Save info</button></form>
+    <section class="card stack"><span class="label">Schedule</span>
+      ${sch.length?sch.map(x=>`<div class="row between small" style="border-top:1px solid var(--line);padding-top:6px"><span><b>${esc(x.t)}</b> · ${esc(x.d?fmtDow(parseYmd(x.d)):"")}${x.time?` ${esc(minToClock(x.time,0))}`:""}</span><button class="linkbtn" data-act="schrm" data-id="${esc(r.id)}" data-k="${esc(x.k)}">Remove</button></div>`).join(""):`<div class="small muted">Course walk, practice blocks, plate pickup, riders' meeting. These go in your phone's calendar with the race-day timeline.</div>`}
+      <form id="schadd" class="stack" style="gap:8px"><input id="sc-t" maxlength="60" placeholder="e.g. Plate pickup" aria-label="What"><div class="grid2"><input id="sc-d" type="date" value="${esc(r.date)}" aria-label="Day"><input id="sc-time" type="time" aria-label="Time"></div><button class="btn sm ghost" type="submit">Add to schedule</button></form></section>
+    <div class="row wrap"><button class="btn sm ghost" data-act="raceedit" data-id="${esc(r.id)}">Change name, dates or priority</button></div>`;
+}
+function bindRaceInfo(r){
+  $("#rinfo").addEventListener("submit", async e => { e.preventDefault();
+    await raceSave(r.id, {category:$("#ri-cat").value.trim(), plate:$("#ri-plate").value.trim(), licence:$("#ri-lic").value, length:Number($("#ri-len").value)||null, vert:Number($("#ri-vert").value)||null, guide:$("#ri-guide").value.trim(), notes:$("#ri-notes").value.trim()});
+    toast("Race info saved"); openRace(r.id); });
+  $("#schadd").addEventListener("submit", async e => { e.preventDefault(); const t = $("#sc-t").value.trim(); if (!t) return;
+    await raceSave(r.id, {schedule:(r.schedule||[]).concat([{k:Date.now().toString(36), t, d:$("#sc-d").value, time:$("#sc-time").value}])}); openRace(r.id); });
+}
+function raceDayHtml(r){
+  const tl = timelineOf(r).slice().sort((a,b)=>b.m-a.m);
+  const kit = r.kit || {}; const items = kit.items || DEFAULT_KIT; const done = new Set(kit.done||[]);
+  return `<section class="card stack"><span class="label">Your start</span>
+      <div class="grid2"><div class="field"><label for="rd-date">Race day</label><input id="rd-date" type="date" value="${esc(startDate(r))}"></div><div class="field"><label for="rd-time">Start time</label><input id="rd-time" type="time" value="${esc(r.start||"")}"></div></div>
+      <button class="btn sm ghost" data-act="rdsave" data-id="${esc(r.id)}">Save start time</button>
+      <div class="small muted">SORCA emails start times the night before; BC Cup posts a start list. Enter yours and the timeline below fills in the clock times.</div></section>
+    <section class="card stack"><div class="row between"><span class="label">Race-day timeline</span><button class="linkbtn" data-act="tledit" data-id="${esc(r.id)}">Edit</button></div>
+      <div>${tl.map(x=>`<div class="dayitem"><span class="tag" style="min-width:64px">${r.start?esc(minToClock(r.start,x.m)):(x.m?`−${x.m} min`:"Start")}</span><div class="grow small">${esc(x.t)}</div></div>`).join("")}</div>
+      <button class="btn primary block" data-act="ics" data-id="${esc(r.id)}" ${r.start?"":"disabled"}>${r.start?"Add timeline and schedule to my calendar":"Add your start time to export"}</button>
+      <div class="small muted">Saves a calendar file with an alert on each step, so your phone rings even with the app closed.</div>
+      <button class="btn ghost block" data-act="routine">Start the 25-minute pre-race routine</button></section>
+    <section class="card"><div class="row between"><span class="label">Kit list · ${done.size} of ${items.length}</span>${done.size?`<button class="linkbtn" data-act="kitclear" data-id="${esc(r.id)}">Untick all</button>`:""}</div>
+      ${items.map((x,i)=>`<button type="button" class="check" data-act="kittick" data-id="${esc(r.id)}" data-i="${i}" aria-pressed="${done.has(i)}"><span class="box">✓</span><span>${esc(x)}</span></button>`).join("")}
+      <form id="kitadd" class="row" style="margin-top:8px;gap:8px" data-id="${esc(r.id)}"><input id="kit-new" maxlength="60" placeholder="Add an item" style="flex:1" aria-label="New kit item"><button class="btn sm ghost" type="submit">Add</button></form></section>`;
+}
+function openTimelineEdit(r){
+  const tl = timelineOf(r).slice().sort((a,b)=>b.m-a.m);
+  openSheet(`<div class="sheethead"><div><span class="label">${esc(r.name)}</span><h2 style="font-size:28px">Edit timeline</h2></div><button class="iconbtn" data-act="race" data-id="${esc(r.id)}" aria-label="Back">${closeBtn.match(/<svg[\s\S]*<\/svg>/)[0]}</button></div>
+    <div class="small muted">Minutes before your start, and what to do then.</div>
+    <div id="tlrows" class="stack" style="gap:8px">${tl.map((x,i)=>`<div class="row" style="gap:8px"><input type="number" inputmode="numeric" min="0" max="600" value="${x.m}" data-tlm="${i}" style="width:72px" aria-label="Minutes before"><input value="${esc(x.t)}" data-tlt="${i}" maxlength="140" style="flex:1" aria-label="What to do"></div>`).join("")}</div>
+    <button class="btn sm ghost" data-act="tladd">+ Add a step</button>
+    <button class="btn primary block" data-act="tlsave" data-id="${esc(r.id)}">Save for this race</button>
+    <button class="btn ghost block" data-act="tlsave" data-id="${esc(r.id)}" data-tpl="1">Save, and use for future races too</button>
+    <button class="btn ghost block" data-act="tlreset" data-id="${esc(r.id)}">Reset to the default</button>`);
+}
+function readTimeline(){ const rows = []; overlay.querySelectorAll("[data-tlm]").forEach(inp => { const i = inp.dataset.tlm; const t = overlay.querySelector(`[data-tlt="${i}"]`).value.trim(); if (t) rows.push({m:Math.max(0, Number(inp.value)||0), t}); }); return rows; }
+function icsFor(r){
+  const stamp = new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+  const loc = (d, hhmm, minus) => { const [h,mi] = hhmm.split(":").map(Number); const dt = new Date(parseYmd(d).getFullYear(), parseYmd(d).getMonth(), parseYmd(d).getDate(), h, mi - (minus||0)); return `${dt.getFullYear()}${pad(dt.getMonth()+1)}${pad(dt.getDate())}T${pad(dt.getHours())}${pad(dt.getMinutes())}00`; };
+  const escI = t => String(t).replace(/\\/g,"\\\\").replace(/[,;]/g, m=>"\\"+m).replace(/\n/g,"\\n");
+  const ev = (uid, when, title, desc) => ["BEGIN:VEVENT", `UID:${uid}@dh-tracker`, `DTSTAMP:${stamp}`, `DTSTART:${when}`, "DURATION:PT5M", `SUMMARY:${escI(title)}`, desc?`DESCRIPTION:${escI(desc)}`:null, "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${escI(title)}`, "TRIGGER:PT0M", "END:VALARM", "END:VEVENT"].filter(Boolean).join("\r\n");
+  const evs = timelineOf(r).map((x,i) => ev(`${r.id}-tl${i}`, loc(startDate(r), r.start, x.m), x.m ? `${r.name}: ${x.t.split(".")[0]}` : `${r.name}: START`, x.t));
+  (r.schedule||[]).filter(x=>x.d && x.time).forEach(x => evs.push(ev(`${r.id}-sc${x.k}`, loc(x.d, x.time, 0), `${r.name}: ${x.t}`, "")));
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//DH Tracker//EN","CALSCALE:GREGORIAN"].concat(evs).concat(["END:VCALENDAR"]).join("\r\n");
+}
+function raceTrackHtml(r){
+  const secs = r.sections||[];
+  return `<div class="small muted">One entry per section, top to bottom. Take a photo on the track walk and draw your lines on it: <b style="color:#2FD36B">green</b> your line, <b style="color:#E6B800">yellow dashed</b> the backup, <b style="color:#FF4D4D">red</b> hazards, <b>B</b> braking points.</div>
+    ${secs.map((sec,i)=>`<section class="card stack"><div class="row between"><span class="label">${i+1}. ${esc(sec.name||"Section")}</span><span class="row" style="gap:4px">${i>0?`<button class="iconbtn" data-act="secmove" data-id="${esc(r.id)}" data-s="${esc(sec.id)}" data-d="-1" aria-label="Move up">↑</button>`:""}${i<secs.length-1?`<button class="iconbtn" data-act="secmove" data-id="${esc(r.id)}" data-s="${esc(sec.id)}" data-d="1" aria-label="Move down">↓</button>`:""}</span></div>
+      ${sec.photo?`<canvas data-ph="${esc(r.id)}|${esc(sec.id)}" style="width:100%;border-radius:10px;background:var(--surface2)"></canvas>`:""}
+      ${(sec.tags||[]).length?`<div class="row wrap">${sec.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>`:""}
+      ${sec.note?`<div class="note">${esc(sec.note)}</div>`:""}
+      ${sec.video?`<a class="small" href="${esc(sec.video)}" target="_blank" rel="noopener">Video</a>`:""}
+      <div class="row wrap">${sec.photo?`<button class="btn sm primary" data-act="secdraw" data-id="${esc(r.id)}" data-s="${esc(sec.id)}">Draw lines</button>`:""}<button class="btn sm ghost" data-act="secedit" data-id="${esc(r.id)}" data-s="${esc(sec.id)}">Edit</button></div></section>`).join("")}
+    ${secs.length?"":`<div class="empty">No sections yet. Walk the track top to bottom and add each key section: the start, any steep or technical crux, jumps, and the finish.</div>`}
+    <button class="btn primary block" data-act="secedit" data-id="${esc(r.id)}">+ Add section</button>`;
+}
+function openSection(r, sid){
+  const ex = sid ? (r.sections||[]).find(s=>s.id===sid) : null; const sec = ex || {tags:[]}; const tags = new Set(sec.tags||[]);
+  openSheet(`<div class="sheethead"><div><span class="label">${esc(r.name)} · track</span><h2 style="font-size:28px">${ex?"Edit section":"New section"}</h2></div><button class="iconbtn" data-act="race" data-id="${esc(r.id)}" aria-label="Back">${closeBtn.match(/<svg[\s\S]*<\/svg>/)[0]}</button></div>
+    <form id="secform" class="stack">
+      <div class="field"><label for="se-name">Name</label><input id="se-name" maxlength="60" required value="${esc(sec.name||"")}" placeholder="e.g. Cheese grater slabs"></div>
+      <div class="field"><label for="se-photo">Photo</label><input id="se-photo" type="file" accept="image/*"><div class="small muted">${ex&&ex.photo?"Pick a new photo to replace the current one.":"Take one on the track walk, or pick from your gallery."}</div></div>
+      <div class="field"><label>Terrain</label><div class="daychips">${SEC_TAGS.map(t=>`<button type="button" data-tag="${esc(t)}" aria-pressed="${tags.has(t)}">${esc(t)}</button>`).join("")}</div></div>
+      <div class="field"><label for="se-note">Notes</label><textarea id="se-note" placeholder="Line choice, where to brake, what to look at">${esc(sec.note||"")}</textarea></div>
+      <div class="field"><label for="se-video">Video link (optional)</label><input id="se-video" type="url" maxlength="300" value="${esc(sec.video||"")}" placeholder="Google Photos or YouTube link"></div>
+      <button class="btn primary block" type="submit">Save section</button></form>
+    ${ex?`<button class="btn ghost block" data-act="secdel" data-id="${esc(r.id)}" data-s="${esc(ex.id)}">Delete section</button>`:""}`);
+  overlay.querySelectorAll("[data-tag]").forEach(b => b.addEventListener("click", () => { const t = b.dataset.tag; tags.has(t) ? tags.delete(t) : tags.add(t); b.setAttribute("aria-pressed", String(tags.has(t))); }));
+  $("#secform").addEventListener("submit", async e => { e.preventDefault(); const btn = e.target.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = "Saving…";
+    let photo = sec.photo || null; const f = $("#se-photo").files[0]; let fresh = false;
+    if (f){ try { photo = await savePhoto(f); fresh = true; } catch(err){ toast("Couldn't read that photo."); btn.disabled = false; btn.textContent = "Save section"; return; } }
+    const doc = Object.assign({}, sec, {id: sec.id || Date.now().toString(36), name:$("#se-name").value.trim(), photo, tags:[...tags], note:$("#se-note").value.trim(), video:$("#se-video").value.trim()||null, marks: fresh ? [] : (sec.marks||[])});
+    const list = (r.sections||[]).slice(); const i = list.findIndex(x=>x.id===doc.id); if (i>=0) list[i] = doc; else list.push(doc);
+    await raceSave(r.id, {sections:list}); raceTab = "track";
+    if (fresh) openMarkup(raceById(r.id), doc.id); else openRace(r.id); });
+}
+async function openMarkup(r, sid){
+  const sec = (r.sections||[]).find(s=>s.id===sid); if (!sec || !sec.photo) return;
+  const url = await photoUrl(sec.photo); if (!url){ toast("Photo not found on this phone."); return; }
+  const marks = JSON.parse(JSON.stringify(sec.marks||[])); let tool = "g";
+  const tools = [["g","My line"],["y","Backup"],["r","Hazard"],["b","Brake"],["t","Label"]];
+  openSheet(`<div class="sheethead"><div><span class="label">${esc(sec.name)}</span><h2 style="font-size:26px">Draw your lines</h2></div><button class="iconbtn" data-act="race" data-id="${esc(r.id)}" aria-label="Back">${closeBtn.match(/<svg[\s\S]*<\/svg>/)[0]}</button></div>
+    <div class="daychips" role="group" aria-label="Tool">${tools.map(([k,l])=>`<button type="button" data-mk="${k}" aria-pressed="${k===tool}">${k==="g"||k==="y"||k==="r"?`<i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${MK_COL[k]};margin-right:6px"></i>`:""}${l}</button>`).join("")}</div>
+    <input id="mk-text" maxlength="24" placeholder="Label text, then tap the photo" hidden aria-label="Label text">
+    <canvas id="mk" style="width:100%;border-radius:10px;touch-action:none;background:#000"></canvas>
+    <div class="row wrap"><button class="btn sm ghost" id="mk-undo" type="button">Undo</button><button class="btn sm ghost" id="mk-clear" type="button">Clear all</button></div>
+    <button class="btn primary block" id="mk-save" type="button">Save drawing</button>`);
+  const cv = $("#mk"); const img = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.src = url; });
+  const w = cv.clientWidth, h = Math.round(w*img.naturalHeight/img.naturalWidth); const dpr = Math.min(2, window.devicePixelRatio||1);
+  cv.width = w*dpr; cv.height = h*dpr; cv.style.height = h+"px"; const cx = cv.getContext("2d"); cx.scale(dpr, dpr);
+  const redraw = () => { cx.clearRect(0,0,w,h); cx.drawImage(img, 0, 0, w, h); drawMarks(cx, w, h, marks); };
+  redraw();
+  overlay.querySelectorAll("[data-mk]").forEach(b => b.addEventListener("click", () => { tool = b.dataset.mk; overlay.querySelectorAll("[data-mk]").forEach(x=>x.setAttribute("aria-pressed", String(x===b))); $("#mk-text").hidden = tool!=="t"; if (tool==="t") $("#mk-text").focus(); }));
+  const pos = e => { const b = cv.getBoundingClientRect(); return [Math.min(1,Math.max(0,(e.clientX-b.left)/b.width)), Math.min(1,Math.max(0,(e.clientY-b.top)/b.height))]; };
+  let cur = null;
+  cv.addEventListener("pointerdown", e => { e.preventDefault(); const p = pos(e);
+    if (tool==="b"){ marks.push({c:"b", at:p}); redraw(); return; }
+    if (tool==="t"){ const t = $("#mk-text").value.trim(); if (!t){ toast("Type the label first, then tap the photo."); return; } marks.push({c:"t", at:p, text:t}); $("#mk-text").value = ""; redraw(); return; }
+    cur = {c:tool, pts:[p]}; marks.push(cur); cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", e => { if (!cur) return; const p = pos(e); const l = cur.pts[cur.pts.length-1]; if (Math.hypot(p[0]-l[0], p[1]-l[1]) > 0.004){ cur.pts.push(p.map(v=>Math.round(v*1000)/1000)); redraw(); } });
+  const end = () => { if (cur && cur.pts.length<2) marks.pop(); cur = null; redraw(); };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  $("#mk-undo").addEventListener("click", () => { marks.pop(); redraw(); });
+  $("#mk-clear").addEventListener("click", () => { marks.length = 0; redraw(); });
+  $("#mk-save").addEventListener("click", async () => { const rr = raceById(r.id); const list = (rr.sections||[]).map(s => s.id===sid ? Object.assign({}, s, {marks}) : s); await raceSave(r.id, {sections:list}); raceTab = "track"; openRace(r.id); toast("Drawing saved"); });
+}
+function racePracticeHtml(r){
+  const runs = r.runs||[]; const secs = r.sections||[]; const bikes = Store.bikes.filter(b=>!b.retired);
+  const st = overlay._prun || (overlay._prun = {feel:null, good:[], bad:[], crash:false});
+  let h = `<section class="card stack"><span class="label">Log practice run ${runs.length+1}</span>
+    <div class="field"><label>Feel</label><div class="scale" role="group">${[1,2,3,4,5].map(n=>`<button type="button" data-pfeel="${n}" aria-pressed="${st.feel===n}" style="min-height:52px;font-size:20px;font-weight:800">${n}</button>`).join("")}</div><div class="small muted">1 sketchy, 5 flowing</div></div>
+    ${secs.length?`<div class="field"><label>Sections: tap once if it went well, twice if it went badly</label><div class="daychips">${secs.map(s=>`<button type="button" data-psec="${esc(s.id)}" data-state="${st.good.includes(s.id)?"good":st.bad.includes(s.id)?"bad":""}" style="${st.good.includes(s.id)?"background:var(--good);color:#fff;border-color:var(--good)":st.bad.includes(s.id)?"background:var(--danger);color:#fff;border-color:var(--danger)":""}">${esc(s.name)}</button>`).join("")}</div></div>`:""}
+    <div class="grid2"><div class="field"><label for="pr-time">Time (optional)</label><input id="pr-time" inputmode="decimal" placeholder="m:ss" value="${esc(st.time||"")}"></div>
+      <div class="field"><label>Crash?</label><div class="seg" style="display:flex"><button type="button" data-pcrash="0" aria-pressed="${!st.crash}" style="flex:1;min-height:44px">No</button><button type="button" data-pcrash="1" aria-pressed="${!!st.crash}" style="flex:1;min-height:44px">Yes</button></div></div></div>
+    <div class="field"><label for="pr-setup">Setup change before this run</label><input id="pr-setup" maxlength="80" placeholder="e.g. rear rebound 2 clicks slower" value="${esc(st.setup||"")}"></div>
+    <div class="field"><label for="pr-note">Note</label><textarea id="pr-note" placeholder="Tap the mic on your keyboard to talk">${esc(st.note||"")}</textarea></div>
+    <button class="btn primary block" data-act="prsave" data-id="${esc(r.id)}" style="min-height:56px">Save run</button></section>`;
+  if (runs.length) h += `<section class="card"><span class="label">Runs</span>${runs.slice().reverse().map(x=>`<div class="dayitem"><span class="tag">${x.n}</span><div class="grow small"><b>Feel ${x.feel||"–"}/5</b>${x.time?` · ${esc(fmtTime(x.time))}`:""}${x.crash?` · <b style="color:var(--danger)">crash</b>`:""}${x.setup?`<br>Setup: ${esc(x.setup)}`:""}${(x.good||[]).length?`<br><span style="color:var(--good)">Good:</span> ${esc(x.good.map(id=>(secs.find(s=>s.id===id)||{}).name||"").filter(Boolean).join(", "))}`:""}${(x.bad||[]).length?`<br><span style="color:var(--danger)">Bad:</span> ${esc(x.bad.map(id=>(secs.find(s=>s.id===id)||{}).name||"").filter(Boolean).join(", "))}`:""}${x.note?`<br>${esc(x.note)}`:""}</div><button class="linkbtn" data-act="prdel" data-id="${esc(r.id)}" data-n="${x.n}">Delete</button></div>`).join("")}</section>`;
+  // setup used
+  const su = r.setup;
+  h += `<section class="card stack"><span class="label">Setup for this race</span>`;
+  if (su && su.vals){ const b = Store.bikes.find(x=>x.id===su.bike); h += `<div class="small muted">${esc(b?b.name:"Bike")} · saved ${esc(fmtDow(new Date(su.at)))}</div><div class="kv">${SETUP_FIELDS.flatMap(([g,fs])=>fs.filter(([k])=>su.vals[k]!=null&&su.vals[k]!=="").map(([k,l])=>`<span>${esc(g)} ${esc(l.toLowerCase())}</span><span>${esc(su.vals[k])}</span>`)).join("")}</div>`; }
+  const changes = runs.filter(x=>x.setup); if (changes.length) h += `<div class="small"><b>Changes over the weekend:</b> ${changes.map(x=>`run ${x.n}: ${esc(x.setup)}`).join("; ")}</div>`;
+  h += bikes.length ? `<div class="row wrap">${bikes.map(b=>`<button class="btn sm ghost" data-act="setupsnap" data-id="${esc(r.id)}" data-b="${esc(b.id)}">${su?"Update from":"Save setup from"} ${esc(b.name)}</button>`).join("")}</div><div class="small muted">Copies pressures, clicks and tyre pressures from the bike page as they are now.</div>` : `<div class="small muted">Add your bike in the Bike tab to save the setup you raced.</div>`;
+  return h + `</section>`;
+}
+function bindPractice(r){
+  const st = overlay._prun;
+  const keepText = () => { st.time = $("#pr-time").value; st.setup = $("#pr-setup").value; st.note = $("#pr-note").value; };
+  overlay.querySelectorAll("[data-pfeel]").forEach(b => b.addEventListener("click", () => { st.feel = Number(b.dataset.pfeel); overlay.querySelectorAll("[data-pfeel]").forEach(x=>x.setAttribute("aria-pressed", String(x===b))); }));
+  overlay.querySelectorAll("[data-pcrash]").forEach(b => b.addEventListener("click", () => { st.crash = b.dataset.pcrash==="1"; overlay.querySelectorAll("[data-pcrash]").forEach(x=>x.setAttribute("aria-pressed", String(x===b))); }));
+  overlay.querySelectorAll("[data-psec]").forEach(b => b.addEventListener("click", () => { keepText(); const id = b.dataset.psec;
+    if (st.good.includes(id)){ st.good = st.good.filter(x=>x!==id); st.bad.push(id); } else if (st.bad.includes(id)){ st.bad = st.bad.filter(x=>x!==id); } else st.good.push(id);
+    openRace(r.id); }));
+}
+function raceResultHtml(r){
+  const res = r.result||{}; const db = r.debrief||{}; const pb = pctBehind(res); const f = db.focus||[];
+  const secs = r.sections||[]; const lost = new Set(db.lostSecs||[]);
+  return `<form id="resform" class="stack"><section class="card stack"><span class="label">Result</span>
+      <div class="grid2"><div class="field"><label for="rs-time">Your time</label><input id="rs-time" inputmode="decimal" placeholder="m:ss.s" value="${esc(res.time?fmtTime(res.time):"")}"></div>
+        <div class="field"><label for="rs-win">Winner's time (category)</label><input id="rs-win" inputmode="decimal" placeholder="m:ss.s" value="${esc(res.winner?fmtTime(res.winner):"")}"></div></div>
+      <div class="grid2"><div class="field"><label for="rs-place">Place</label><input id="rs-place" type="number" inputmode="numeric" min="1" value="${esc(res.place||"")}"></div>
+        <div class="field"><label for="rs-field">Riders in category</label><input id="rs-field" type="number" inputmode="numeric" min="1" value="${esc(res.field||"")}"></div></div>
+      ${pb!=null?`<div class="advice ok"><b>${pb.toFixed(1)}% behind the winner.</b> That figure compares fairly across tracks of different lengths.</div>`:`<div class="small muted">Add your time and the winner's to get your gap as a percentage, the usual way to compare across tracks.</div>`}</section>
+    <section class="card stack"><span class="label">Debrief</span>
+      <div class="field"><label for="db-well">What went well</label><textarea id="db-well">${esc(db.well||"")}</textarea></div>
+      <div class="field"><label for="db-lost">Where you lost time</label><textarea id="db-lost">${esc(db.lost||"")}</textarea></div>
+      ${secs.length?`<div class="field"><label>Sections that cost you</label><div class="daychips">${secs.map(s=>`<button type="button" data-lost="${esc(s.id)}" aria-pressed="${lost.has(s.id)}">${esc(s.name)}</button>`).join("")}</div></div>`:""}
+      <div class="field"><label>1 to 3 things to train next</label>${[0,1,2].map(i=>`<input id="db-f${i}" maxlength="80" value="${esc(f[i]||"")}" placeholder="${["e.g. Commit on steep slabs from the gate","e.g. Pedal out of flat turns","(optional)"][i]}" style="margin-top:6px">`).join("")}<div class="small muted">These show on Today as your skill focus until your next debrief.</div></div>
+    </section>
+    <button class="btn primary block" type="submit">Save result and debrief</button></form>`;
+}
+function bindResult(r){
+  const lost = new Set((r.debrief||{}).lostSecs||[]);
+  overlay.querySelectorAll("[data-lost]").forEach(b => b.addEventListener("click", () => { const id = b.dataset.lost; lost.has(id) ? lost.delete(id) : lost.add(id); b.setAttribute("aria-pressed", String(lost.has(id))); }));
+  $("#resform").addEventListener("submit", async e => { e.preventDefault();
+    const result = {time:parseTime($("#rs-time").value), winner:parseTime($("#rs-win").value), place:Number($("#rs-place").value)||null, field:Number($("#rs-field").value)||null, cat:r.category||null};
+    const debrief = {well:$("#db-well").value.trim(), lost:$("#db-lost").value.trim(), lostSecs:[...lost], focus:[0,1,2].map(i=>$("#db-f"+i).value.trim()), at:Date.now()};
+    await raceSave(r.id, {result, debrief}); toast("Result saved"); openRace(r.id); });
+}
+
+async function raceClick(a, t){
+  const id = t.dataset.id; const r = id ? raceById(id) : null;
+  switch(a){
+    case "race": overlay._prun = null; if (overlay._raceId!==id) raceTab = "info"; openRace(id); return true;
+    case "racetab": raceTab = t.dataset.k; overlay._prun = overlay._prun && raceTab==="practice" ? overlay._prun : null; openRace(id); return true;
+    case "racecopy": { const from = raceById(t.dataset.from); if (!from) return true; await raceSave(id, {sections:JSON.parse(JSON.stringify(from.sections||[])), setup:from.setup||null, notes:[r.notes, from.debrief&&from.debrief.lost?`Last time (${from.name}): ${from.debrief.lost}`:""].filter(Boolean).join("\n"), timeline:from.timeline||null}); toast("Copied from last time"); openRace(id); return true; }
+    case "racetwinno": await raceSave(id, {twinDismissed:true}); openRace(id); return true;
+    case "schrm": await raceSave(id, {schedule:(r.schedule||[]).filter(x=>x.k!==t.dataset.k)}); openRace(id); return true;
+    case "rdsave": await raceSave(id, {startDate:$("#rd-date").value||null, start:$("#rd-time").value||null}); toast("Start time saved"); openRace(id); return true;
+    case "tledit": openTimelineEdit(r); return true;
+    case "tladd": { const box = $("#tlrows"); const i = box.children.length + Date.now()%1000; box.insertAdjacentHTML("beforeend", `<div class="row" style="gap:8px"><input type="number" inputmode="numeric" min="0" max="600" value="5" data-tlm="${i}" style="width:72px" aria-label="Minutes before"><input data-tlt="${i}" maxlength="140" style="flex:1" aria-label="What to do"></div>`); return true; }
+    case "tlsave": { const rows = readTimeline(); await raceSave(id, {timeline:rows}); if (t.dataset.tpl) await Store.setSettings({timelineTpl:rows}); toast("Timeline saved"); openRace(id, "day"); return true; }
+    case "tlreset": await raceSave(id, {timeline:null}); openRace(id, "day"); return true;
+    case "ics": { if (!r.start){ toast("Add your start time first."); return true; } const res = await saveFile(`${r.name.replace(/[^\w]+/g,"-").toLowerCase()}-race-day.ics`, icsFor(r), "text/calendar"); if (res==="download") toast("Saved. Open it from Downloads to add to your calendar"); else if (res==="unavailable") toast("Calendar export works in the installed app."); else if (res) toast("Calendar file ready"); return true; }
+    case "kittick": { const kit = Object.assign({items:DEFAULT_KIT.slice(), done:[]}, r.kit||{}); const i = Number(t.dataset.i); kit.done = kit.done.includes(i) ? kit.done.filter(x=>x!==i) : kit.done.concat([i]); await raceSave(id, {kit}); openRace(id); return true; }
+    case "kitclear": await raceSave(id, {kit:Object.assign({items:DEFAULT_KIT.slice()}, r.kit||{}, {done:[]})}); openRace(id); return true;
+    case "secedit": openSection(r, t.dataset.s); return true;
+    case "secdraw": openMarkup(r, t.dataset.s); return true;
+    case "secmove": { const list = (r.sections||[]).slice(); const i = list.findIndex(s=>s.id===t.dataset.s), j = i+Number(t.dataset.d); if (i<0||j<0||j>=list.length) return true; [list[i], list[j]] = [list[j], list[i]]; await raceSave(id, {sections:list}); openRace(id); return true; }
+    case "secdel": { const sec = (r.sections||[]).find(s=>s.id===t.dataset.s); await raceSave(id, {sections:(r.sections||[]).filter(s=>s.id!==t.dataset.s)});
+      if (sec && sec.photo && !Store.races.some(x=>(x.sections||[]).some(s=>s.photo===sec.photo))){ try { await IDB.del("photos", sec.photo); } catch(e){} }
+      raceTab = "track"; openRace(id); toast("Section deleted"); return true; }
+    case "prsave": { const st = overlay._prun || {}; const runs = (r.runs||[]).slice(); const n = runs.reduce((a,x)=>Math.max(a,x.n),0)+1;
+      runs.push({n, feel:st.feel, good:st.good||[], bad:st.bad||[], crash:!!st.crash, time:parseTime($("#pr-time").value), setup:$("#pr-setup").value.trim()||null, note:$("#pr-note").value.trim(), at:Date.now()});
+      await raceSave(id, {runs}); overlay._prun = null; toast(`Run ${n} saved`); openRace(id); return true; }
+    case "prdel": await raceSave(id, {runs:(r.runs||[]).filter(x=>x.n!==Number(t.dataset.n))}); openRace(id); return true;
+    case "setupsnap": { const b = Store.bikes.find(x=>x.id===t.dataset.b); if (!b) return true; const vals = {}; SETUP_FIELDS.forEach(([g,fs])=>fs.forEach(([k])=>{ if (b.setup && b.setup[k]!=null) vals[k] = b.setup[k]; else if (b[k]!=null) vals[k] = b[k]; })); await raceSave(id, {setup:{bike:b.id, vals, at:Date.now()}}); toast("Setup saved to this race"); openRace(id); return true; }
+    case "logsub": logSub = t.dataset.v; lsSet("dh-logsub", logSub); render(); window.scrollTo(0,0); return true;
+  }
+  return false;
+}
+document.addEventListener("submit", async e => {
+  if (e.target.id!=="kitadd") return; e.preventDefault(); const id = e.target.dataset.id; const r = raceById(id); const v = $("#kit-new").value.trim(); if (!v) return;
+  const kit = Object.assign({items:DEFAULT_KIT.slice(), done:[]}, r.kit||{}); kit.items = kit.items.concat([v]); await raceSave(id, {kit}); openRace(id);
+});
+
 /* ============ Phase A click handling ============ */
 async function phaseAClick(a, t){
   switch(a){
@@ -1950,7 +2274,7 @@ document.addEventListener("click", async e => {
     case "cancelrestore": pendingRestore = null; if ($("#restorebox")) $("#restorebox").innerHTML = ""; break;
     case "askdiscard": $("#discardbox").innerHTML = `<button class="btn danger" data-act="rquit" style="flex:1">Discard</button><button class="btn ghost" data-act="keepsum" style="flex:1">Keep</button>`; break;
     case "keepsum": $("#discardbox").innerHTML = `<button class="btn ghost block" data-act="askdiscard">Discard session</button>`; break;
-    default: if (await phaseAClick(a, t, e)) break; if (await phaseBClick(a, t)) break; if (await seasonClick(a, t)) break; if (typeof phaseCClick==="function") await phaseCClick(a, t); break;
+    default: if (await phaseAClick(a, t, e)) break; if (await phaseBClick(a, t)) break; if (await seasonClick(a, t)) break; if (await raceClick(a, t)) break; if (typeof phaseCClick==="function") await phaseCClick(a, t); break;
   }
 });
 
