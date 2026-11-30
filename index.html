@@ -815,7 +815,7 @@ function renderToday(c){
     <div class="week3" style="grid-template-columns:repeat(${letters.length},1fr)">${letters.map(L => {
       const s = wkSessions.filter(x=>x.w===L).sort(byDate)[0];
       return `<button class="wtile ${s?"done":""}" data-act="preview" data-w="${L}"><span class="L">${L==="AC"?"A+C":L}</span><span class="t">${esc(workoutDef(L,ctx).name)}</span>${s ? `<span class="st">✓ ${esc(DOW[parseYmd(s.date).getDay()])}</span>` : ""}</button>`;}).join("")}</div></section>`;
-  h += checkinRow(c);
+  h += checkinRow(c) + eveningRow(c);
   h += commuteCard(c);
 
   h += `<details class="more"><summary>More this week</summary><div class="stack" style="margin-top:12px">${briefMore(c)}${commuteLoadCard(c)}`;
@@ -893,6 +893,7 @@ function renderProgress(c){
   let streak = 0; for (let w=c.wk; w>=0; w--){ const n = strength.filter(s=>s.wk===w).length; if (n>=2) streak++; else if (w===c.wk) continue; else break; }
   let h = `<h2 style="font-size:28px">Progress</h2>
   ${recapCard(progWk==null ? c.wk : progWk, c)}
+  ${weekPictureCard()}
   ${loadCard(c)}
   ${skillsCard(c)}
   ${testsCard()}
@@ -3748,6 +3749,157 @@ TEAM.clicks.push(async (a, t) => {
   if (a==="reset"){ openReset({race: t.dataset.id}); return true; }
   if (a==="resetgo"){ resetGo(); return true; }
   if (a==="rdebrief"){ openRideDebrief(t.dataset.id); return true; }
+  return false;
+});
+
+
+/* ============ From Second Brain: daily habits, bed and wake times, evening one-liner, weekly charts ============ */
+const HABITS = [
+  {k:"vit", t:"Vitamins", s:"Vitamins", def:5},
+  {k:"amr", t:"Morning routine", s:"Routine", def:5},
+  {k:"nospend", t:"No-spend day", s:"No-spend", def:3}];
+document.head.insertAdjacentHTML("beforeend", `<style>.habtile{flex:1 1 30%;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-align:left;font:inherit;font-size:15px;line-height:1.2}.habtile span{font-size:13px;color:var(--muted)}.habtile[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}</style>`);
+const habTarget = k => { const h = HABITS.find(x=>x.k===k); const v = (Store.settings.habitTargets||{})[k]; return v!=null ? v : (h ? h.def : 0); };
+const sleepTargets = () => Object.assign({up:"06:30", bed:"23:00"}, Store.settings.sleepTargets||{});
+const hm2m = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t||""); return m ? Number(m[1])*60+Number(m[2]) : null; };
+const m2hm = m => `${String(Math.floor(m/60)%24).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
+const clock12 = t => { const m = hm2m(t); if (m==null) return ""; const h = Math.floor(m/60), mm = m%60; return `${((h+11)%12)+1}:${String(mm).padStart(2,"0")} ${h<12?"am":"pm"}`; };
+function sleepHours(d){ if (!d) return null; const b = hm2m(d.bed), w = hm2m(d.wake); if (b==null || w==null) return null; let x = w - b; if (x <= 0) x += 1440; return x > 16*60 ? null : Math.round(x/6)/10; }
+const monWeek = (off) => { const t = new Date(); const d0 = new Date(t.getFullYear(), t.getMonth(), t.getDate()); const mon = addDays(d0, -((d0.getDay()+6)%7) + 7*(off||0)); return Array.from({length:7}, (_,i)=>ymd(addDays(mon,i))); };
+const habDone = (d, k) => !!(d && d[k]);
+function habCount(k, days){ return days.filter(ds => habDone(dailyFor(ds), k)).length; }
+
+/* ----- custom time popup (no native picker) ----- */
+function timePop(title, val, onDone){
+  const cur = hm2m(val); let h = cur!=null ? Math.floor(cur/60) : 22, m = cur!=null ? cur%60 : 30; m = Math.round(m/5)*5 % 60;
+  const old = document.getElementById("tpop"); if (old) old.remove();
+  const el = document.createElement("div"); el.id = "tpop";
+  el.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center";
+  const draw = () => {
+    const pm = h >= 12, h12 = ((h+11)%12)+1;
+    el.innerHTML = `<div role="dialog" aria-label="${esc(title)}" style="background:var(--surface);color:var(--ink);width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:16px;display:flex;flex-direction:column;gap:12px">
+      <div class="row between"><b style="font-family:var(--display);font-size:24px">${esc(title)}</b><b class="num" style="font-size:24px">${h12}:${String(m).padStart(2,"0")} ${pm?"pm":"am"}</b></div>
+      <div class="daychips"><button type="button" data-tp="ap" data-v="am" aria-pressed="${!pm}">am</button><button type="button" data-tp="ap" data-v="pm" aria-pressed="${pm}">pm</button></div>
+      <div class="daychips">${[12,1,2,3,4,5,6,7,8,9,10,11].map(x=>`<button type="button" data-tp="h" data-v="${x}" aria-pressed="${x===h12}">${x}</button>`).join("")}</div>
+      <div class="daychips">${Array.from({length:12},(_,i)=>i*5).map(x=>`<button type="button" data-tp="m" data-v="${x}" aria-pressed="${x===m}">:${String(x).padStart(2,"0")}</button>`).join("")}</div>
+      <div class="row" style="gap:8px"><button type="button" class="btn primary" data-tp="done" style="flex:1">Done</button><button type="button" class="btn ghost" data-tp="cancel">Cancel</button><button type="button" class="btn ghost" data-tp="clear">Clear</button></div></div>`;
+  };
+  draw(); document.body.appendChild(el);
+  el.addEventListener("click", e => {
+    if (e.target === el){ el.remove(); return; }
+    const b = e.target.closest("[data-tp]"); if (!b) return; const k = b.dataset.tp, v = b.dataset.v;
+    if (k==="ap"){ if (v==="pm" && h<12) h += 12; if (v==="am" && h>=12) h -= 12; }
+    else if (k==="h"){ const pm = h>=12; h = (Number(v)%12) + (pm?12:0); }
+    else if (k==="m") m = Number(v);
+    else if (k==="done"){ el.remove(); onDone(m2hm(h*60+m)); return; }
+    else if (k==="clear"){ el.remove(); onDone(null); return; }
+    else if (k==="cancel"){ el.remove(); return; }
+    draw();
+  });
+}
+
+/* ----- morning check-in: bed and wake times, habit tiles ----- */
+function habTile(k, t, on, days){
+  const n = habCount(k, days) , tg = habTarget(k);
+  return `<button type="button" class="habtile" data-hab="${k}" aria-pressed="${on}"><b>${on?"✓ ":""}${esc(t)}</b><span>${n}/${tg} this week${n>=tg?" · on track":""}</span></button>`;
+}
+{ const _od = openDaily; openDaily = (ds, preset) => {
+    _od(ds, preset);
+    ds = ds || todayKey(); const st = overlay._daily || {}; const days = monWeek(0);
+    const sl = $("#dq-sleep"); if (!sl) return;
+    const last = (Store.daily||[]).filter(x=>x.bed||x.wake).sort((a,b)=>b.date.localeCompare(a.date))[0] || {};
+    const tg = sleepTargets();
+    const timesHtml = () => { const hrs = sleepHours(st); return `<div class="row" style="gap:8px"><button type="button" class="btn ghost" data-sbt="bed" style="flex:1">${st.bed?`Bed ${esc(clock12(st.bed))}`:"Bedtime"}</button><button type="button" class="btn ghost" data-sbt="wake" style="flex:1">${st.wake?`Up ${esc(clock12(st.wake))}`:"Wake-up"}</button></div><div class="small muted">${hrs!=null?`<b>${hrs} h</b> asleep. `:""}Targets: in bed by ${esc(clock12(tg.bed))}, up by ${esc(clock12(tg.up))}.</div>`; };
+    sl.closest(".field").insertAdjacentHTML("beforebegin", `<div class="field"><label>Bed and wake-up times</label><div id="sb-times" class="stack" style="gap:6px">${timesHtml()}</div></div>`);
+    const habs = HABITS.map(x => habTile(x.k, x.t, !!st[x.k], days)).join("");
+    const dq = overlay.querySelector('[data-dq]'); const anchor = dq ? dq.closest(".field") : sl.closest(".field");
+    anchor.insertAdjacentHTML("beforebegin", `<div class="field"><label>Habits · one tap each</label><div class="row wrap" id="sb-habs" style="gap:8px">${habs}</div></div>`);
+    const syncSleep = () => { const hrs = sleepHours(st); if (hrs!=null){ const opts = SLEEP_OPTS.map(o=>o[0]); const v = hrs < 6 ? 5.5 : hrs >= 9 ? 9 : opts.reduce((a,b)=>Math.abs(b-hrs)<Math.abs(a-hrs)?b:a); st.sleepH = v; sl.querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(Number(x.dataset.v)===v))); } $("#sb-times").innerHTML = timesHtml(); };
+    $("#sb-times").addEventListener("click", e => { const b = e.target.closest("[data-sbt]"); if (!b) return; const k = b.dataset.sbt;
+      timePop(k==="bed" ? "Bedtime last night" : "Woke up at", st[k] || last[k] || (k==="bed" ? tg.bed : tg.up), v => { st[k] = v; syncSleep(); }); });
+    $("#sb-habs").addEventListener("click", async e => { const b = e.target.closest("[data-hab]"); if (!b) return; const k = b.dataset.hab; st[k] = !st[k];
+      const ex = dailyFor(ds); try { await Store.put("daily", Object.assign({}, ex||{}, {id: ex ? ex.id : "d"+ds.replace(/-/g,""), date:ds, [k]:st[k], savedAt: ex ? ex.savedAt : Date.now()})); } catch(err){}
+      const h = HABITS.find(x=>x.k===k); b.outerHTML = habTile(k, h.t, st[k], days); });
+  }; }
+
+/* ----- evening one-liner ----- */
+function eveningRow(c){
+  const d = dailyFor(ymd(c.today)); const hr = new Date().getHours();
+  if (!(d && (d.grateful || d.moodPM)) && hr < 17) return "";
+  const chev = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+  return d && d.grateful ? `<button class="todayrow" data-act="evening"><span class="grow"><b>Grateful for</b> <span class="muted">· ${esc(d.grateful)}</span></span>${chev}</button>`
+    : `<button class="todayrow" data-act="evening"><span class="grow"><b>Evening</b> <span class="muted">· one line, 15 s</span></span>${chev}</button>`;
+}
+function openEvening(ds){
+  ds = ds || todayKey(); const ex = dailyFor(ds) || {}; const st = {moodPM: ex.moodPM||null, nospend: !!ex.nospend};
+  openSheet(`<div class="sheethead"><div><span class="label">${esc(fmtDow(parseYmd(ds)))}</span><h2 style="font-size:30px">Evening</h2></div>${closeBtn}</div>
+    <form id="eveform" class="stack">
+      <div class="field"><label for="ev-g">Grateful for</label><input id="ev-g" maxlength="120" value="${esc(ex.grateful||"")}" placeholder="One line. Big or small."></div>
+      <div class="field"><label>Mood tonight (optional)</label><div class="scale" id="ev-mood">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-pressed="${st.moodPM===n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>Low</span><span>Great</span></div></div>
+      <button type="button" class="check" id="ev-ns" aria-pressed="${st.nospend}"><span class="box">✓</span><span>No-spend day</span></button>
+      <button class="btn primary block" type="submit">Save</button>
+    </form>`);
+  $("#ev-mood").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = Number(b.dataset.v); st.moodPM = st.moodPM===v ? null : v; $("#ev-mood").querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(Number(x.dataset.v)===st.moodPM))); });
+  $("#ev-ns").addEventListener("click", e => { st.nospend = !st.nospend; e.currentTarget.setAttribute("aria-pressed", String(st.nospend)); });
+  $("#eveform").addEventListener("submit", async e => {
+    e.preventDefault(); const cur = dailyFor(ds);
+    const doc = Object.assign({}, cur||{}, {id: cur ? cur.id : "d"+ds.replace(/-/g,""), date:ds, grateful:$("#ev-g").value.trim(), moodPM:st.moodPM, nospend:st.nospend, savedAt: cur ? cur.savedAt : Date.now()});
+    try { await Store.put("daily", doc); closeOverlay(); toast(doc.grateful ? "Saved to your evidence bank" : "Saved"); } catch(err){ toast("Couldn't save. Try again."); }
+  });
+}
+{ const _ev = evidence; evidence = () => _ev().concat((Store.daily||[]).filter(d => d.grateful && d.date >= ymd(addDays(new Date(), -30))).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(d => ({t:`Grateful (${fmtD(parseYmd(d.date))}): ${d.grateful}`}))); }
+
+/* ----- weekly picture: habit grid, sleep chart, mood strips (Log → Progress) ----- */
+let habWk = 0;
+const moodCol = v => v ? `hsl(${[0,0,28,48,90,135][v]} 58% 42%)` : "var(--surface2)";
+function habitGrid(days){
+  const rows = HABITS.map(h => ({t:h.s, k:h.k, done: days.map(ds => habDone(dailyFor(ds), h.k)), tg: habTarget(h.k), adj:1}))
+    .concat([{t:"Mind", done: days.map(ds => (Store.mind||[]).some(m=>m.date===ds)), tg: mindGoal()},
+             {t:"Strength", done: days.map(ds => Store.sessions.some(s=>s.date===ds && isStrength(s))), tg: 3},
+             {t:"Ride", done: days.map(ds => Store.sessions.some(s=>s.date===ds && (s.w==="S" || (s.w==="X" && ["park","trail","test"].includes(s.act))))), tg: 1}]);
+  const onTrack = rows.filter(r => r.done.filter(Boolean).length >= r.tg).length;
+  const logged = days.filter(ds => dailyFor(ds)).length;
+  return `<div class="stack" style="gap:6px"><div class="row between small"><b>Habits</b><span class="muted">${onTrack} of ${rows.length} on track · ${logged} day${logged===1?"":"s"} logged</span></div>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) repeat(7,22px) 44px;gap:4px;align-items:center;font-size:13px">
+      <span></span>${days.map(ds=>`<span class="muted" style="text-align:center">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}<span></span>
+      ${rows.map(r => { const n = r.done.filter(Boolean).length; return `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.t)}</span>${r.done.map(x=>`<i style="display:block;width:22px;height:22px;border-radius:5px;background:${x?"var(--accent)":"var(--surface2)"}"></i>`).join("")}<span class="num" style="text-align:right;${n>=r.tg?"color:var(--good);font-weight:700":""}">${n}/${r.tg}${n>=r.tg?" ✓":""}</span>`; }).join("")}
+    </div>
+    <div class="row wrap small" style="gap:6px">${HABITS.map(h=>`<span class="chip" style="gap:4px">${esc(h.s)} ${habTarget(h.k)}/wk <button class="linkbtn" style="padding:2px 8px" data-act="habtg" data-k="${h.k}" data-d="-1" aria-label="Lower ${esc(h.t)} target">−</button><button class="linkbtn" style="padding:2px 8px" data-act="habtg" data-k="${h.k}" data-d="1" aria-label="Raise ${esc(h.t)} target">+</button></span>`).join("")}</div></div>`;
+}
+function sleepChart(days){
+  const tg = sleepTargets(); const nights = days.map(ds => { const d = dailyFor(ds); const hrs = sleepHours(d); return hrs==null ? null : {ds, b:hm2m(d.bed), w:hm2m(d.wake), hrs}; });
+  const rel = m => m < 12*60 ? m + 1440 : m; // minutes after noon of the night before
+  const got = nights.filter(Boolean);
+  const avg = got.length ? (got.reduce((a,n)=>a+n.hrs,0)/got.length).toFixed(1) : null;
+  const top = Math.floor(Math.min(rel(hm2m(tg.bed)), ...got.map(n=>rel(n.b)))/60)*60;
+  const bot = Math.ceil(Math.max(rel(7*60), ...got.map(n=>rel(n.w)))/60)*60;
+  const W = 320, H = 190, padL = 38, padT = 18, padB = 18, iw = W-padL-6, ih = H-padT-padB, y = m => padT + (rel(m)-top)/(bot-top)*ih;
+  const cw = iw/7;
+  let svg = "";
+  for (let t=top; t<=bot; t+=60){ const yy = padT + (t-top)/(bot-top)*ih; if ((t/60)%2===0) svg += `<text x="${padL-6}" y="${yy+4}" text-anchor="end" font-size="10" fill="var(--muted)">${esc(clock12(m2hm(t%1440)).replace(":00",""))}</text>`; svg += `<line x1="${padL}" x2="${W-6}" y1="${yy}" y2="${yy}" stroke="var(--line)" stroke-width=".5"/>`; }
+  [tg.bed, tg.up].forEach(t => { const yy = y(hm2m(t)); svg += `<line x1="${padL}" x2="${W-6}" y1="${yy}" y2="${yy}" stroke="var(--accent)" stroke-dasharray="4 3" stroke-width="1.2"/>`; });
+  nights.forEach((n,i) => { const x = padL + i*cw + cw*0.2, bw = cw*0.6;
+    svg += `<text x="${padL+i*cw+cw/2}" y="${H-4}" text-anchor="middle" font-size="10" fill="var(--muted)">${"MTWTFSS"[i]}</text>`;
+    if (!n) return; const y1 = y(n.b), y2 = y(n.w);
+    svg += `<rect x="${x.toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(2,y2-y1).toFixed(1)}" rx="4" fill="var(--rest)"><title>${esc(fmtDow(parseYmd(n.ds)))}: ${n.hrs} h</title></rect><text x="${(x+bw/2).toFixed(1)}" y="${(y1-4).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink)">${n.hrs}</text>`; });
+  return `<div class="stack" style="gap:6px"><div class="row between small"><b>Sleep</b><span class="muted">${avg?`${avg} h average · `:""}${got.length} night${got.length===1?"":"s"} logged</span></div>
+    ${got.length ? `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bedtime to wake-up each night this week" style="width:100%;height:auto">${svg}</svg><div class="small muted">Dashed lines: in bed by ${esc(clock12(tg.bed))}, up by ${esc(clock12(tg.up))}.</div>` : `<div class="small muted">Add bed and wake-up times in your morning check-in and each night shows here.</div>`}</div>`;
+}
+function moodStrips(days){
+  const strip = (k, lbl) => `<div class="row" style="gap:6px;align-items:center"><span class="small" style="width:28px">${lbl}</span>${days.map(ds => { const v = (dailyFor(ds)||{})[k]; return `<i title="${esc(fmtDow(parseYmd(ds)))}: ${v||"not logged"}" style="display:block;flex:1;height:22px;border-radius:5px;background:${moodCol(v)}"></i>`; }).join("")}</div>`;
+  return `<div class="stack" style="gap:6px"><div class="row between small"><b>Mood</b><span class="muted">Red low, green great, grey not logged</span></div>${strip("mood","AM")}${strip("moodPM","PM")}</div>`;
+}
+function weekPictureCard(){
+  const days = monWeek(habWk);
+  const lbl = habWk===0 ? "This week" : habWk===-1 ? "Last week" : `Week of ${fmtD(parseYmd(days[0]))}`;
+  return `<section class="card stack" style="gap:14px"><div class="row between"><button class="btn sm ghost" data-act="habwk" data-d="-1" aria-label="Previous week">‹</button><span class="label">${esc(lbl)} · habits, sleep, mood</span><button class="btn sm ghost" data-act="habwk" data-d="1" aria-label="Next week" ${habWk>=0?"disabled":""}>›</button></div>
+    ${habitGrid(days)}${sleepChart(days)}${moodStrips(days)}</section>`;
+}
+TEAM.status.psych.push(c => { const days = monWeek(0); const g = days.map(ds => (dailyFor(ds)||{}).grateful).filter(Boolean).length; return g ? {t:`${g} grateful line${g>1?"s":""} this week`} : null; });
+TEAM.clicks.push(async (a, t) => {
+  if (a==="evening"){ openEvening(); return true; }
+  if (a==="habwk"){ habWk = Math.min(0, habWk + Number(t.dataset.d)); render(); return true; }
+  if (a==="habtg"){ const k = t.dataset.k; const tg = Object.assign({}, Store.settings.habitTargets||{}); tg[k] = Math.max(1, Math.min(7, habTarget(k) + Number(t.dataset.d))); await Store.setSettings({habitTargets:tg}); return true; }
   return false;
 });
 
