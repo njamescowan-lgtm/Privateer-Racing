@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>DH Off-Season</title>
+<title>Privateer Racing</title>
 <meta name="theme-color" content="#ECEEE9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1310" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -47,7 +47,7 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 10px;
   display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
-.plate{width:34px;height:34px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:18px;flex:none}
+.plate{width:34px;height:34px;border-radius:8px;overflow:hidden;color:var(--accent-ink);display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:18px;flex:none}
 .brand h1{font-size:22px;font-weight:700;line-height:1}
 .brand small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 .sync{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
@@ -284,8 +284,21 @@ details.ref p{margin:8px 0 0;font-size:14px;color:var(--muted)}
 <div class="app" id="app">
   <header class="top">
     <div class="brand">
-      <div class="plate" aria-hidden="true">DH</div>
-      <div><h1>Off-Season</h1><small id="hdrSub">Strength program</small></div>
+      <div class="plate" aria-hidden="true"><svg viewBox="0 0 512 512" width="34" height="34"><rect width="512" height="512" rx="110" fill="#0E0F0D"/>
+<g transform="translate(256 256) scale(0.98) translate(-256 -256)">
+  <g fill="#F4F1E8">
+    <g transform="rotate(32 256 352)"><rect x="112" y="336" width="288" height="32" rx="16"/><circle cx="110" cy="336" r="20"/><circle cx="110" cy="368" r="20"/><circle cx="402" cy="336" r="20"/><circle cx="402" cy="368" r="20"/></g>
+    <g transform="rotate(-32 256 352)"><rect x="112" y="336" width="288" height="32" rx="16"/><circle cx="110" cy="336" r="20"/><circle cx="110" cy="368" r="20"/><circle cx="402" cy="336" r="20"/><circle cx="402" cy="368" r="20"/></g>
+    <path d="M256 92c-66 0-114 46-114 108 0 36 16 64 40 82v30c0 12 10 22 22 22h104c12 0 22-10 22-22v-30c24-18 40-46 40-82 0-62-48-108-114-108z" stroke="#0E0F0D" stroke-width="10"/>
+  </g>
+  <g fill="#0E0F0D">
+    <path d="M178 196c0-20 18-32 36-30 18 2 30 16 28 34-2 20-20 32-38 30-16-2-26-16-26-34z"/>
+    <path d="M334 196c0-20-18-32-36-30-18 2-30 16-28 34 2 20 20 32 38 30 16-2 26-16 26-34z"/>
+    <path d="M256 236l-16 30h32z"/>
+    <rect x="221" y="296" width="9" height="34" rx="3"/><rect x="243" y="296" width="9" height="36" rx="3"/><rect x="260" y="296" width="9" height="36" rx="3"/><rect x="282" y="296" width="9" height="34" rx="3"/>
+  </g>
+</g></svg></div>
+      <div><h1>Privateer Racing</h1><small id="hdrSub">Strength program</small></div>
     </div>
     <div class="sync" id="sync"><b></b>Connecting…</div>
   </header>

@@ -1,7 +1,7 @@
 {
-  "name": "DH Off-Season Tracker",
-  "short_name": "DH Training",
-  "description": "Guided timers and a training log for the DH off-season strength program.",
+  "name": "Privateer Racing",
+  "short_name": "Privateer",
+  "description": "Downhill training, race prep and race log.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
