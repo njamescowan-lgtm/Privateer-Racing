@@ -3756,8 +3756,7 @@ TEAM.clicks.push(async (a, t) => {
 /* ============ From Second Brain: daily habits, bed and wake times, evening one-liner, weekly charts ============ */
 const HABITS = [
   {k:"vit", t:"Vitamins", s:"Vitamins", def:5},
-  {k:"amr", t:"Morning routine", s:"Routine", def:5},
-  {k:"nospend", t:"No-spend day", s:"No-spend", def:3}];
+  {k:"amr", t:"Morning routine", s:"Routine", def:5}];
 document.head.insertAdjacentHTML("beforeend", `<style>.habtile{flex:1 1 30%;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-align:left;font:inherit;font-size:15px;line-height:1.2}.habtile span{font-size:13px;color:var(--muted)}.habtile[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}</style>`);
 const habTarget = k => { const h = HABITS.find(x=>x.k===k); const v = (Store.settings.habitTargets||{})[k]; return v!=null ? v : (h ? h.def : 0); };
 const sleepTargets = () => Object.assign({up:"06:30", bed:"23:00"}, Store.settings.sleepTargets||{});
@@ -3831,19 +3830,17 @@ function eveningRow(c){
     : `<button class="todayrow" data-act="evening"><span class="grow"><b>Evening</b> <span class="muted">· one line, 15 s</span></span>${chev}</button>`;
 }
 function openEvening(ds){
-  ds = ds || todayKey(); const ex = dailyFor(ds) || {}; const st = {moodPM: ex.moodPM||null, nospend: !!ex.nospend};
+  ds = ds || todayKey(); const ex = dailyFor(ds) || {}; const st = {moodPM: ex.moodPM||null};
   openSheet(`<div class="sheethead"><div><span class="label">${esc(fmtDow(parseYmd(ds)))}</span><h2 style="font-size:30px">Evening</h2></div>${closeBtn}</div>
     <form id="eveform" class="stack">
       <div class="field"><label for="ev-g">Grateful for</label><input id="ev-g" maxlength="120" value="${esc(ex.grateful||"")}" placeholder="One line. Big or small."></div>
       <div class="field"><label>Mood tonight (optional)</label><div class="scale" id="ev-mood">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-pressed="${st.moodPM===n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>Low</span><span>Great</span></div></div>
-      <button type="button" class="check" id="ev-ns" aria-pressed="${st.nospend}"><span class="box">✓</span><span>No-spend day</span></button>
       <button class="btn primary block" type="submit">Save</button>
     </form>`);
   $("#ev-mood").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = Number(b.dataset.v); st.moodPM = st.moodPM===v ? null : v; $("#ev-mood").querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(Number(x.dataset.v)===st.moodPM))); });
-  $("#ev-ns").addEventListener("click", e => { st.nospend = !st.nospend; e.currentTarget.setAttribute("aria-pressed", String(st.nospend)); });
   $("#eveform").addEventListener("submit", async e => {
     e.preventDefault(); const cur = dailyFor(ds);
-    const doc = Object.assign({}, cur||{}, {id: cur ? cur.id : "d"+ds.replace(/-/g,""), date:ds, grateful:$("#ev-g").value.trim(), moodPM:st.moodPM, nospend:st.nospend, savedAt: cur ? cur.savedAt : Date.now()});
+    const doc = Object.assign({}, cur||{}, {id: cur ? cur.id : "d"+ds.replace(/-/g,""), date:ds, grateful:$("#ev-g").value.trim(), moodPM:st.moodPM, savedAt: cur ? cur.savedAt : Date.now()});
     try { await Store.put("daily", doc); closeOverlay(); toast(doc.grateful ? "Saved to your evidence bank" : "Saved"); } catch(err){ toast("Couldn't save. Try again."); }
   });
 }
