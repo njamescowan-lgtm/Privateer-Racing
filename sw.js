@@ -1,6 +1,6 @@
 // Offline cache. Bump VERSION when files change so phones pick up the update.
-const VERSION = "dh-v19";
-const FILES = ["./", "index.html", "privateer.webmanifest", "privateer-192.png", "privateer-512.png", "privateer-maskable-512.png"];
+const VERSION = "dh-v20";
+const FILES = ["./", "index.html", "noquarter.webmanifest", "noquarter-192.png", "noquarter-512.png", "noquarter-maskable-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, {cache:"reload"})))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

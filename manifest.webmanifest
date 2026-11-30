@@ -10,8 +10,8 @@
   "background_color": "#0F1310",
   "theme_color": "#0F1310",
   "icons": [
-    {"src": "privateer-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "privateer-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "privateer-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {"src": "noquarter-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "noquarter-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "noquarter-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }

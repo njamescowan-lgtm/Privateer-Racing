@@ -1,0 +1,17 @@
+{
+  "name": "Privateer Racing",
+  "short_name": "Privateer",
+  "description": "Downhill training, race prep and race log.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0F1310",
+  "theme_color": "#0F1310",
+  "icons": [
+    {"src": "noquarter-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "noquarter-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "noquarter-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
