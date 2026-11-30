@@ -1420,7 +1420,7 @@ function breathStart(){
     if (el >= total){ breathStop(); $("#bphase").textContent = "Done"; $("#bcount").textContent = ""; circ.style.transform = "scale(.6)"; beep(660,.2,.15); const g = overlay.querySelector('[data-act="breathgo"]'); if (g) g.textContent = "Start again"; mindLog("breath", breath.min, b.name, true); return; }
     let into = el % cyc, i = 0; while (into >= b.phases[i][1]){ into -= b.phases[i][1]; i++; }
     const [name, dur] = b.phases[i];
-    if (i !== lastPh){ lastPh = i; beep(name.startsWith("In")||name==="Top up" ? 520 : name.includes("out")||name==="Out" ? 392 : 440, .08, .08);
+    if (i !== lastPh){ lastPh = i; beep(name.startsWith("In")||name==="Top up" ? 520 : name.includes("out")||name==="Out" ? 392 : 440, .08, .08); buzz(name.startsWith("In")||name==="Top up" ? 70 : /out|Out/.test(name) ? [35,45,35] : 20);
       const scale = name==="In" ? 1 : name==="Top up" ? 1.05 : /out|Out/.test(name) ? .6 : null;
       if (scale){ circ.style.transitionDuration = dur+"s"; circ.style.transform = `scale(${scale})`; } }
     $("#bphase").textContent = name; $("#bcount").textContent = Math.ceil(dur-into);
@@ -3496,6 +3496,153 @@ TEAM.brief.push(c => {
   if (wl.heavy) out.push({p:2.6, role:"trainer", t:`Heavy week: load is ${wl.pct}% above your 4-week average. ${HEAVY_TIP}`});
   if (ptestDue(c.today)) out.push({p:3.6, role:"trainer", t:"Power test this month: 20 min steady on the solo Lynn Valley climb in Eco or Off. Use it as this week's interval commute.", act:"quicklog", w:"ptest", btn:"Log"});
   return out;
+});
+
+
+/* ============ Rider tools: drop-in reset, quick ride debrief, crash cause routing ============ */
+/* ----- drop-in reset: about 60 s before a feature or the start gate ----- */
+MIND_TYPES.push({k:"reset", t:"Drop-in reset", min:1});
+let resetRun = null;
+function resetSteps(cue){
+  const S = [];
+  for (let i=1;i<=3;i++){ S.push({t:"Breathe in", d:`Slow breath ${i} of 3, through the nose`, secs:4, buzz:60}); S.push({t:"Long breath out", d:"Let the shoulders drop", secs:5, buzz:[30,40,30]}); }
+  S.push({t:"See it", d:"Picture your line from the start to the first turn. Eyes up, where you're going.", secs:14, buzz:120});
+  S.push({t:cue, d:"Say it out loud, or in your head, twice.", secs:7, buzz:[80,60,80], big:1});
+  S.push({t:"Shake out", d:"Shake your arms, bounce your legs, loosen your grip.", secs:12, buzz:120});
+  return S;
+}
+function openReset(o){
+  o = o || {};
+  const r = o.race ? Store.races.find(x=>x.id===o.race) : null;
+  const sec = r ? (r.sections||[]).find(s=>s.cue) : null;
+  const cue = sec ? sec.cue : cueOfDay();
+  const steps = resetSteps(cue); const total = steps.reduce((a,s)=>a+s.secs,0);
+  openSheet(`<div class="sheethead"><div><span class="label">Before you drop in</span><h2 style="font-size:30px">Drop-in reset</h2></div>${closeBtn}</div>
+    <div class="card stack" id="rs-box" style="text-align:center;align-items:center;gap:10px;padding:28px 16px">
+      <div id="rs-t" style="font-family:var(--display);font-weight:800;font-size:34px;line-height:1.1">${total} seconds</div>
+      <div id="rs-d" class="muted">Breathe, see your line, say your cue, shake out. Your phone buzzes at each step, so you can do it with your eyes closed.</div>
+      <div id="rs-n" class="num" style="font-size:44px;font-weight:800"></div>
+    </div>
+    <button class="btn primary block" data-act="resetgo" id="rs-go">Start</button>
+    <div class="small muted">Use it at the start gate, before a feature that scares you, or before a skills drill.</div>`);
+  resetRun = {steps, total, i:-1, t:null, cue};
+}
+function resetStop(){ if (resetRun && resetRun.t){ clearInterval(resetRun.t); resetRun.t = null; } }
+function resetGo(){
+  if (!resetRun) return; resetStop(); ensureAudio(); lockScreen();
+  const R = resetRun; const t0 = Date.now(); R.i = -1; const go = $("#rs-go"); if (go) go.style.display = "none";
+  const ends = []; let acc = 0; R.steps.forEach(s => { acc += s.secs; ends.push(acc); });
+  R.t = setInterval(() => {
+    if (!$("#rs-box")){ resetStop(); return; }
+    const el = (Date.now()-t0)/1000;
+    if (el >= R.total){ resetStop(); buzz([100,50,100,50,200]); beep(988,.15); $("#rs-t").textContent = "Go"; $("#rs-d").textContent = `${R.cue}. You're ready.`; $("#rs-n").textContent = ""; mindLog("reset", 1, "", true); if (go){ go.style.display = ""; go.textContent = "Again"; } return; }
+    const i = ends.findIndex(e => el < e);
+    if (i !== R.i){ R.i = i; const s = R.steps[i]; buzz(s.buzz); beep(s.big ? 988 : 660, .08, .12); $("#rs-t").textContent = s.t; $("#rs-t").style.fontSize = s.big ? "44px" : "34px"; $("#rs-d").textContent = s.d; }
+    $("#rs-n").textContent = Math.ceil(ends[i]-el);
+  }, 100);
+}
+const resetBtn = (race, label) => `<button class="btn ghost block" data-act="reset"${race?` data-id="${esc(race)}"`:""}>${label||"Drop-in reset · 60 s"}</button>`;
+TEAM.home.psych.push({o:15, fn:c => `<section class="card stack"><span class="label">Drop-in reset</span><div class="small muted">About 60 seconds: 3 slow breaths, picture your line, your cue word, shake out. For the start gate or any feature that makes you hesitate.</div>${resetBtn()}</section>`});
+{ const _rmp = raceMindPre; raceMindPre = r => _rmp(r).replace('<button class="btn ghost block" data-act="evidence">', resetBtn(r.id, "Drop-in reset at the gate · 60 s") + '<button class="btn ghost block" data-act="evidence">'); }
+{ const _rph = racePracticeHtml; racePracticeHtml = r => resetBtn(r.id, "Drop-in reset before your run · 60 s") + _rph(r); }
+{ const _op = openPreview; openPreview = L => { _op(L); if (L==="S"){ const g = overlay.querySelector('[data-act="start"][data-w="S"]'); if (g) g.insertAdjacentHTML("afterend", resetBtn(null, "Drop-in reset before a scary drill · 60 s")); } }; }
+
+/* ----- quick debrief for any ride ----- */
+COLLS.push("rdebriefs");
+COLLS.forEach(cn => { if (!Store[cn]) Store[cn] = []; });
+const RD_HOW = [["good","Went well"],["ok","OK"],["rough","Rough"]];
+const RD_WORK = ASSESS.map(a => [a.k, a.name]).concat([["commit","Commitment"],["fitness","Fitness"]]);
+const RD_FOCUS = {commit:"Commit: drop-in reset, then ride it at 70% first", fitness:"Fitness: hold the arm and leg work in strength sessions"};
+const rdFocusText = k => { const a = ASSESS.find(x=>x.k===k); return a ? `${a.name}: ${a.drills[0]}` : RD_FOCUS[k] || k; };
+const DEBRIEF_RIDES = ["park","trail","test"];
+const rideNeedsDebrief = s => (s.w==="S" || (s.w==="X" && DEBRIEF_RIDES.includes(s.act)));
+const debriefOf = sid => (Store.rdebriefs||[]).find(d => d.sid===sid) || null;
+function openRideDebrief(sid){
+  const s = sid ? Store.sessions.find(x=>x.id===sid) : null; const ex = sid ? debriefOf(sid) : null;
+  const st = {how: ex ? ex.how : null, work: new Set(ex ? ex.work||[] : []), again: ex ? ex.again : null};
+  const ttl = s ? `${sessionTitle(s)} · ${fmtDow(parseYmd(s.date))}` : "Any ride";
+  openSheet(`<div class="sheethead"><div><span class="label">${esc(ttl)}</span><h2 style="font-size:30px">Quick debrief</h2></div>${closeBtn}</div>
+    <form id="rdform" class="stack">
+      <div class="field"><label for="rd-f">Feature or section (optional)</label><input id="rd-f" maxlength="60" value="${esc(ex?ex.feature||"":"")}" placeholder="e.g. the rock roll on Ladies Only"></div>
+      <div class="field"><label>1. How did it go?</label><div class="daychips" id="rd-how">${RD_HOW.map(([k,t])=>`<button type="button" data-rdhow="${k}" aria-pressed="${st.how===k}">${t}</button>`).join("")}</div></div>
+      <div class="field"><label>2. Work on next (pick 1 or 2)</label><div class="daychips" id="rd-work">${RD_WORK.map(([k,t])=>`<button type="button" data-rdwork="${k}" aria-pressed="${st.work.has(k)}">${esc(t)}</button>`).join("")}</div></div>
+      <div class="field"><label>3. Ride it again?</label><div class="daychips" id="rd-again">${[["yes","Yes"],["notyet","Not yet"]].map(([k,t])=>`<button type="button" data-rdagain="${k}" aria-pressed="${st.again===k}">${t}</button>`).join("")}</div></div>
+      <button class="btn primary block" type="submit">Save</button>
+    </form>`);
+  const press = (attr, fn) => overlay.querySelectorAll(`[data-${attr}]`).forEach(x => x.setAttribute("aria-pressed", String(fn(x.getAttribute(`data-${attr}`)))));
+  overlay.querySelectorAll("[data-rdhow]").forEach(b => b.addEventListener("click", () => { st.how = b.dataset.rdhow; press("rdhow", v => v===st.how); }));
+  overlay.querySelectorAll("[data-rdagain]").forEach(b => b.addEventListener("click", () => { st.again = st.again===b.dataset.rdagain ? null : b.dataset.rdagain; press("rdagain", v => v===st.again); }));
+  overlay.querySelectorAll("[data-rdwork]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.rdwork; if (st.work.has(k)) st.work.delete(k); else { if (st.work.size >= 2) st.work.delete([...st.work][0]); st.work.add(k); } press("rdwork", v => st.work.has(v)); }));
+  $("#rdform").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!st.how){ toast("Tap how it went first."); return; }
+    const feature = $("#rd-f").value.trim();
+    const doc = Object.assign({}, ex||{}, {sid: sid||null, date: s ? s.date : todayKey(), place: s ? s.place||null : null, feature, how:st.how, work:[...st.work], again:st.again, at: Date.now(), savedAt: ex ? ex.savedAt : Date.now()});
+    try {
+      await Store.put("rdebriefs", doc);
+      if (st.how==="good" && feature && st.again==="yes"){ const ev = Store.settings.evidence||[]; const line = `Rode ${feature}${doc.place?` at ${doc.place}`:""}`; if (!ev.includes(line)) await Store.setSettings({evidence: ev.concat([line])}); }
+      closeOverlay(); toast(st.work.size ? "Saved. It's your skill focus now." : "Debrief saved");
+    } catch(err){ toast("Couldn't save. Try again."); }
+  });
+}
+// the newest debrief (race or ride) sets the skill focus
+{ const _lf = latestFocus; latestFocus = () => {
+    const rf = _lf();
+    const rd = (Store.rdebriefs||[]).filter(d => (d.work||[]).length).sort((a,b)=>(a.at||0)-(b.at||0)).pop();
+    if (rd && (!rf || (rd.at||0) > ((rf.race.debrief||{}).at || 0)) && (Date.now()-(rd.at||0)) < 42*86400000){
+      const nm = rd.feature || rd.place || "ride";
+      return {race:{name:`${nm} ride`, venue:nm, debrief:{at:rd.at}}, focus: rd.work.map(rdFocusText), ride:1};
+    }
+    return rf;
+  }; }
+TEAM.brief.push(c => {
+  if (raceSoon(c.today)) return [];
+  const from = ymd(addDays(c.today, -2));
+  const s = Store.sessions.filter(x => x.date >= from && x.date <= ymd(c.today) && rideNeedsDebrief(x) && !debriefOf(x.id)).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  if (!s) return [];
+  return [{p:3.2, role:"coach", t:`Quick debrief on your ${s.w==="S" ? "skills session" : actType(s.act).name.toLowerCase()}${s.place?` at ${s.place}`:""}: 3 taps, and it sets your skill focus.`, act:"rdebrief", id:s.id, btn:"Debrief"}];
+});
+{ const _ad2 = actDetails; actDetails = s => { const h = _ad2(s); if (!rideNeedsDebrief(s)) return h; const d = debriefOf(s.id);
+    const sum = d ? `<div class="small" style="margin-top:6px"><b>Debrief:</b> ${esc((RD_HOW.find(x=>x[0]===d.how)||[])[1]||"")}${d.feature?` · ${esc(d.feature)}`:""}${(d.work||[]).length?` · work on ${esc(d.work.map(k=>(RD_WORK.find(x=>x[0]===k)||[k,k])[1]).join(", "))}`:""}</div>` : "";
+    return h + sum + `<button class="linkbtn small" data-act="rdebrief" data-id="${esc(s.id)}">${d?"Edit debrief":"Quick debrief"}</button>`; }; }
+
+/* ----- crash cause becomes a drill or a mechanic job ----- */
+const CRASH_CAUSE = [
+  {k:"line", t:"Line choice", role:"trainer", fix:p => `Line work${p?` at ${p}`:""}: walk it, pick a line, ride it at 70% before full speed`},
+  {k:"fast", t:"Too fast", role:"trainer", fix:() => "Braking drill next skills session: brake before the feature, not in it"},
+  {k:"hesitated", t:"Hesitated", role:"psych", fix:() => "Drop-in reset before features, then commit to the line you picked"},
+  {k:"setup", t:"Setup or bike", role:"mech", fix:p => `Check suspension and tyre setup after the crash${p?` at ${p}`:""}`},
+  {k:"tired", t:"Tired", role:"trainer", fix:() => "Last-run rule: stop one run before you're cooked"},
+  {k:"kit", t:"Kit", role:"mech", fix:() => "Check kit: pads, gloves, and replace the helmet after any head impact"},
+  {k:"conditions", t:"Conditions", role:"trainer", fix:() => "Session the same feature in the wet or loose, slower, before race speed"}];
+{ const _oc = openCrash; openCrash = id => {
+    _oc(id);
+    const ex = id ? Store.crashes.find(x=>x.id===id) : null; const sel = new Set(ex ? ex.cause||[] : []);
+    const what = $("#cr-what"); if (!what) return;
+    what.closest(".field").insertAdjacentHTML("afterend", `<div class="field"><label>What caused it? The team picks it up</label><div class="daychips" id="cr-cause">${CRASH_CAUSE.map(x=>`<button type="button" data-cause="${x.k}" aria-pressed="${sel.has(x.k)}">${esc(x.t)}</button>`).join("")}</div></div>`);
+    overlay.querySelectorAll("[data-cause]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.cause; sel.has(k) ? sel.delete(k) : sel.add(k); b.setAttribute("aria-pressed", String(sel.has(k))); }));
+    $("#crashform").addEventListener("submit", () => { overlay._crashCause = {sel:[...sel], place:$("#cr-place").value.trim(), dmg:($("#cr-dmg")||{}).value||"", date:$("#cr-date").value, ex:ex&&ex.id}; }, true);
+  }; }
+{ const _put = Store.put.bind(Store); Store.put = async (coll, obj) => {
+    let o = obj;
+    if (coll==="crashes" && overlay._crashCause){ o = Object.assign({}, obj, {cause: overlay._crashCause.sel}); }
+    const id = await _put(coll, o);
+    if (coll==="crashes" && overlay._crashCause){ const cc = overlay._crashCause; overlay._crashCause = null; await routeCrash(id, cc); }
+    return id;
+  }; }
+async function routeCrash(cid, cc){
+  const sent = new Set();
+  for (const k of cc.sel){ const x = CRASH_CAUSE.find(y=>y.k===k); if (!x) continue; const src = `crash|${cid}|${k}`; if ((Store.todos||[]).some(t=>t.src===src)) continue;
+    if (x.role==="psych"){ const cs = myCues(); if (!cs.includes("Commit")) await Store.setSettings({cues: cs.concat(["Commit"])}); }
+    await Store.put("todos", {role: x.role==="psych" ? "trainer" : x.role, text: x.fix(cc.place), src, done:false, savedAt:Date.now()}); sent.add(x.role==="mech" ? "mechanic" : x.role==="psych" ? "sports psych" : "trainer"); }
+  if (cc.dmg && !(Store.todos||[]).some(t=>t.src===`crash|${cid}|dmg`)){ await Store.put("todos", {role:"mech", text:`After the crash: ${cc.dmg}`, src:`crash|${cid}|dmg`, done:false, savedAt:Date.now()}); sent.add("mechanic"); }
+  if (sent.size) setTimeout(() => toast(`Crash logged. Sent to the ${[...sent].join(" and ")}.`), 50);
+}
+TEAM.clicks.push(async (a, t) => {
+  if (a==="reset"){ openReset({race: t.dataset.id}); return true; }
+  if (a==="resetgo"){ resetGo(); return true; }
+  if (a==="rdebrief"){ openRideDebrief(t.dataset.id); return true; }
+  return false;
 });
 
 
