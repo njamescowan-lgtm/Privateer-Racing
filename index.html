@@ -1293,15 +1293,15 @@ const SERVICE_DEFAULTS = [
   {k:"brakePads", name:"Brake pads check", hours:20},
   {k:"brakeBleed", name:"Brake bleed", hours:75},
   {k:"chain", name:"Chain check or replace", hours:30},
-  {k:"tyres", name:"Tyres check", hours:20},
+  {k:"tyres", name:"Tires check", hours:20},
   {k:"pivots", name:"Pivot bearings check", hours:100}];
 const SETUP_FIELDS = [
   ["Fork", [["forkSag","Sag %"],["forkPsi","Pressure (psi)"],["forkTokens","Tokens"],["forkHSC","HSC clicks"],["forkLSC","LSC clicks"],["forkReb","Rebound clicks"]]],
   ["Shock", [["shockSag","Sag %"],["shockPsi","Pressure or spring"],["shockHSC","HSC clicks"],["shockLSC","LSC clicks"],["shockReb","Rebound clicks"]]],
-  ["Tyres", [["tyreF","Front psi"],["tyreR","Rear psi"],["tyres","Tyre models"]]],
+  ["Tires", [["tyreF","Front psi"],["tyreR","Rear psi"],["tyres","Tire models"]]],
   ["Cockpit", [["leverAngle","Lever angle"],["leverReach","Lever reach"],["grips","Grips"],["barHeight","Bar height, spacers"],["barWidth","Bar width (mm)"],["stem","Stem length (mm)"]]]];
 const TEXT_SETUP = new Set(["tyres","shockPsi","leverAngle","leverReach","grips","barHeight"]);
-const DEFAULT_CHECK = ["Axles and wheels tight","Tyre pressures set","Brakes: lever feel and pads","Stem, bars and headset bolts tight","Suspension pressures set","Chain, derailleur and pedals OK","Helmet, goggles and pads","Neck brace and back protector","Water, tools, phone and first aid"];
+const DEFAULT_CHECK = ["Axles and wheels tight","Tire pressures set","Brakes: lever feel and pads","Stem, bars and headset bolts tight","Suspension pressures set","Chain, derailleur and pedals OK"];
 const CRASH_PARTS = ["Head","Neck","Shoulder","Collarbone","Wrist or hand","Back","Hip","Knee","Ankle","None"];
 const CRASH_SEV = ["Walked it off","Sat out the day","Saw a doctor","Hospital"];
 function rideHours(bike, since){
@@ -1323,7 +1323,7 @@ function garageHtml(){
   const lc = Store.settings.lastCheck;
   let h = `<section class="card row between" style="gap:12px"><div style="min-width:0;flex:1"><span class="label">Pre-ride check</span><div style="font-weight:700">${lc ? `Last done ${esc(fmtDow(new Date(lc)))}` : "Run it before every ride"}</div></div><button class="btn sm primary" data-act="precheck">Start check</button></section>`;
   h += `<section class="stack"><div class="row between"><span class="label">Bikes</span><button class="btn sm ghost" data-act="bike">+ Add bike</button></div>`;
-  if (!bikes.length) h += `<div class="empty">Add your bike to keep its suspension setup and tyre pressures in one place. Ride time you log counts toward service reminders.</div>`;
+  if (!bikes.length) h += `<div class="empty">Add your bike to keep its suspension setup and tire pressures in one place. Ride time you log counts toward service reminders.</div>`;
   bikes.forEach(b => {
     const svcs = (b.services||[]).map(sv => Object.assign({sv}, svcStatus(b, sv)));
     const due = svcs.filter(x=>x.cls==="over").length, soon = svcs.filter(x=>x.cls==="soon").length;
@@ -1332,7 +1332,7 @@ function garageHtml(){
     h += `<button class="card stack" data-act="bike" data-id="${esc(b.id)}" style="text-align:left;width:100%">
       <div class="row between"><div style="min-width:0"><h3 style="font-size:24px">${esc(b.name)}</h3><div class="small muted">${esc([b.nickname?bikeMM(b):"",b.type,b.fork,b.shock].filter(Boolean).join(" · "))}</div></div>
       <span class="status ${due?"over":soon?"soon":""}">${due?`${due} due`:soon?`${soon} due soon`:"All good"}</span></div>
-      <div class="grid3 small"><div><span class="muted">Fork</span><br><b>${esc(su.forkPsi?su.forkPsi+" psi":"–")}</b></div><div><span class="muted">Shock</span><br><b>${esc(su.shockPsi||"–")}</b></div><div><span class="muted">Tyres</span><br><b>${esc(su.tyreF||su.tyreR?`${su.tyreF||"–"}/${su.tyreR||"–"}`:"–")}</b></div></div>
+      <div class="grid3 small"><div><span class="muted">Fork</span><br><b>${esc(su.forkPsi?su.forkPsi+" psi":"–")}</b></div><div><span class="muted">Shock</span><br><b>${esc(su.shockPsi||"–")}</b></div><div><span class="muted">Tires</span><br><b>${esc(su.tyreF||su.tyreR?`${su.tyreF||"–"}/${su.tyreR||"–"}`:"–")}</b></div></div>
       <div class="small muted">${hrs} h logged on this bike</div></button>`;
   });
   h += `</section>`;
@@ -1791,7 +1791,7 @@ const DEFAULT_TIMELINE = [
   {m:90, t:"Snack (banana or wrap). Sit in the shade, sip water with electrolytes"},
   {m:60, t:"Caffeine now if you use it"},
   {m:45, t:"Head up to the start. Be at the top 30 minutes before your time"},
-  {m:30, t:"Check in at the start and confirm your time on the start list. Light mobility in the shade. Check tyre pressure at the top"},
+  {m:30, t:"Check in at the start and confirm your time on the start list. Light mobility in the shade. Check tire pressure at the top"},
   {m:20, t:"Easy spin 3 to 4 min plus 2 short sprints, then back to the shade"},
   {m:15, t:"Gel or chews"},
   {m:10, t:"Goggles on, cold water. Visualise the first three turns"},
@@ -3011,7 +3011,7 @@ TEAM.brief.push(c => { const nr = nextRace(c.today); if (!nr || !wkg()) return [
 /* ----- Mechanic: setup library ----- */
 const SETUP_CONDS = ["Dry","Mixed","Wet"];
 function setupVals(b){ const vals = {}; SETUP_FIELDS.forEach(([g,fs])=>fs.forEach(([k])=>{ if (b.setup && b.setup[k]!=null && b.setup[k]!=="") vals[k] = b.setup[k]; })); return vals; }
-function setupSummary(v){ return [v.forkPsi?`fork ${v.forkPsi} psi`:"", v.forkLSC!=null?`LSC ${v.forkLSC}`:"", v.forkReb!=null?`reb ${v.forkReb}`:"", v.shockPsi?`shock ${v.shockPsi}`:"", v.tyreF||v.tyreR?`tyres ${v.tyreF||"–"}/${v.tyreR||"–"}`:"", v.tyres||""].filter(Boolean).join(" · "); }
+function setupSummary(v){ return [v.forkPsi?`fork ${v.forkPsi} psi`:"", v.forkLSC!=null?`LSC ${v.forkLSC}`:"", v.forkReb!=null?`reb ${v.forkReb}`:"", v.shockPsi?`shock ${v.shockPsi}`:"", v.tyreF||v.tyreR?`tires ${v.tyreF||"–"}/${v.tyreR||"–"}`:"", v.tyres||""].filter(Boolean).join(" · "); }
 function suggestSetup(r, cond){
   const k = venueKey(r.venue||r.name);
   const lib = (Store.setups||[]).filter(s=>venueKey(s.venue)===k).sort(byDate);
@@ -3797,7 +3797,7 @@ const CRASH_CAUSE = [
   {k:"line", t:"Line choice", role:"trainer", fix:p => `Line work${p?` at ${p}`:""}: walk it, pick a line, ride it at 70% before full speed`},
   {k:"fast", t:"Too fast", role:"trainer", fix:() => "Braking drill next skills session: brake before the feature, not in it"},
   {k:"hesitated", t:"Hesitated", role:"psych", fix:() => "Drop-in reset before features, then commit to the line you picked"},
-  {k:"setup", t:"Setup or bike", role:"mech", fix:p => `Check suspension and tyre setup after the crash${p?` at ${p}`:""}`},
+  {k:"setup", t:"Setup or bike", role:"mech", fix:p => `Check suspension and tire setup after the crash${p?` at ${p}`:""}`},
   {k:"tired", t:"Tired", role:"trainer", fix:() => "Last-run rule: stop one run before you're cooked"},
   {k:"kit", t:"Kit", role:"mech", fix:() => "Check kit: pads, gloves, and replace the helmet after any head impact"},
   {k:"conditions", t:"Conditions", role:"trainer", fix:() => "Session the same feature in the wet or loose, slower, before race speed"}];
@@ -3985,12 +3985,12 @@ TEAM.clicks.push(async (a, t) => {
 const BIKE_TYPES = ["DH","Freeride","Enduro","Trail","MonsterCross","Dirt jump","E-cargo","Other"];
 const MONSTERCROSS_SERVICES = [
   {k:"brakePads", name:"Brake pads check", hours:25}, {k:"brakeBleed", name:"Brake bleed", hours:100},
-  {k:"chain", name:"Chain check or replace", hours:25}, {k:"tyres", name:"Tyres and sealant check", hours:25},
+  {k:"chain", name:"Chain check or replace", hours:25}, {k:"tyres", name:"Tires and sealant check", hours:25},
   {k:"bearings", name:"Hubs, headset and BB check", hours:100}];
 document.head.insertAdjacentHTML("beforeend", `<style>[hidden]{display:none!important}</style>`);
 const ECARGO_SERVICES = [
   {k:"brakePads", name:"Brake pads check", hours:30}, {k:"brakeBleed", name:"Brake bleed", hours:150},
-  {k:"chain", name:"Chain check or replace", hours:40}, {k:"tyres", name:"Tyres check", hours:50},
+  {k:"chain", name:"Chain check or replace", hours:40}, {k:"tyres", name:"Tires check", hours:50},
   {k:"ebike", name:"Motor, battery and lights check", hours:100}];
 const liveBikes = () => Store.bikes.filter(b=>!b.retired);
 function defaultBike(kind){
@@ -4050,7 +4050,7 @@ function mechBikeRow(){ const bs = liveBikes(); if (bs.length < 2) return ""; co
       const tyres = (Store.tires||[]).filter(t=>t.bike===b.id).sort((x,y)=>(y.fitted||"").localeCompare(x.fitted||""));
       const sets = (Store.setups||[]).filter(s=>s.bike===b.id).sort(byDate);
       const svc = [...form.querySelectorAll(".card .label")].find(l=>/^Service/.test(l.textContent));
-      const html = `<div class="card stack" style="padding:12px"><span class="label">Tyres on this bike</span>${tyres.length?tyres.map(t=>`<div class="row between small" style="border-top:1px solid var(--line);padding-top:6px"><span><b>${esc(t.pos==="F"?"Front":"Rear")}</b> ${esc(t.model||"")}${t.psi?` · ${esc(t.psi)} psi`:""}</span><span class="muted">${t.removed?`off ${esc(fmtD(parseYmd(t.removed)))}`:`${rideHours(b, t.fitted)} h`}</span></div>`).join(""):`<div class="small muted">None logged.</div>`}</div>
+      const html = `<div class="card stack" style="padding:12px"><span class="label">Tires on this bike</span>${tyres.length?tyres.map(t=>`<div class="row between small" style="border-top:1px solid var(--line);padding-top:6px"><span><b>${esc(t.pos==="F"?"Front":"Rear")}</b> ${esc(t.model||"")}${t.psi?` · ${esc(t.psi)} psi`:""}</span><span class="muted">${t.removed?`off ${esc(fmtD(parseYmd(t.removed)))}`:`${rideHours(b, t.fitted)} h`}</span></div>`).join(""):`<div class="small muted">None logged.</div>`}</div>
         <div class="card stack" style="padding:12px"><div class="row between"><span class="label">Saved setups</span><button type="button" class="btn sm ghost" data-act="sutest" data-id="${esc(b.id)}">Setup testing</button></div>${sets.length?sets.map(s=>`<div class="small" style="border-top:1px solid var(--line);padding-top:6px"><b>${esc(s.venue)} · ${esc(s.cond||"Any")}</b> <span class="muted">${esc(fmtD(parseYmd(s.date)))}</span><br>${esc(setupSummary(s.vals||{}))}</div>`).join(""):`<div class="small muted">None yet.</div>`}</div>`;
       if (svc) svc.closest(".card").insertAdjacentHTML("beforebegin", html); else form.querySelector('[type="submit"]').insertAdjacentHTML("beforebegin", html);
       if (!form.querySelector('[data-act="bikeretire"]')) form.querySelector('[type="submit"]').insertAdjacentHTML("afterend", `<button type="button" class="btn sm ghost" data-act="bikeretire" data-id="${esc(b.id)}">Retire this bike (keeps its history)</button>`);
@@ -4304,6 +4304,15 @@ tcApply(document.body);
 /* one-time, after the log has loaded: old combined park/shuttle entries stay park unless the notes or place say shuttle */
 { let busy = false; const _rs = render; render = (...a) => { const r = _rs(...a);
     if (Store.ready && !busy && !Store.settings.shuttleSplit){ busy = true; (async () => { try { for (const s of Store.sessions.filter(x => x.w==="X" && x.act==="park" && /shuttl/i.test(`${x.notes||""} ${x.place||""}`))) await Store.put("sessions", Object.assign({}, s, {act:"shuttle"})); await Store.setSettings({shuttleSplit:1}); } catch(e){ busy = false; } })(); }
+    return r; }; }
+/* one-time: pre-ride check is bike-only (gear items dropped, custom items kept); Tyre -> Tire in stored names */
+const GEAR_CHECK = ["Helmet, goggles and pads","Neck brace and back protector","Water, tools, phone and first aid"];
+{ let busy = false; const _rs = render; render = (...a) => { const r = _rs(...a);
+    if (Store.ready && !busy && !Store.settings.bikeCheck){ busy = true; (async () => { try {
+      const tire = x => String(x).replace(/Tyre/g,"Tire").replace(/tyre/g,"tire");
+      const patch = {bikeCheck:1}; if (Store.settings.checklist) patch.checklist = Store.settings.checklist.filter(x => !GEAR_CHECK.includes(x)).map(tire);
+      for (const b of Store.bikes.filter(x => (x.services||[]).some(sv => /tyre/i.test(sv.name||"")))) await Store.put("bikes", Object.assign({}, b, {services: b.services.map(sv => Object.assign({}, sv, {name: tire(sv.name||"")}))}));
+      await Store.setSettings(patch); } catch(e){ busy = false; } })(); }
     return r; }; }
 /* one-time: split each bike's single name into make + model (known brands) or keep it as the nickname */
 { let busy = false; const _rs = render; render = (...a) => { const r = _rs(...a);
