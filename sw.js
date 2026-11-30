@@ -1,7 +1,7 @@
 // Offline cache. Bump VERSION when files change so phones pick up the update.
-const VERSION = "dh-v18";
-const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
-self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
+const VERSION = "dh-v19";
+const FILES = ["./", "index.html", "privateer.webmanifest", "privateer-192.png", "privateer-512.png", "privateer-maskable-512.png"];
+self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, {cache:"reload"})))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
   const req = e.request;
@@ -10,6 +10,8 @@ self.addEventListener("fetch", e => {
   if (url.origin === location.origin) {
     // network first for the page so updates arrive; cache fallback offline
     if (req.mode === "navigate") { e.respondWith(fetch(req).then(r => { const cp = r.clone(); caches.open(VERSION).then(c => c.put("index.html", cp)); return r; }).catch(() => caches.match("index.html"))); return; }
+    // manifest and icons: network first, so a new name or icon is never served stale
+    if (/\.(webmanifest|png)$/.test(url.pathname)) { e.respondWith(fetch(req, {cache:"no-cache"}).then(r => { const cp = r.clone(); caches.open(VERSION).then(c => c.put(req, cp)); return r; }).catch(() => caches.match(req))); return; }
     e.respondWith(caches.match(req).then(r => r || fetch(req)));
   } else if (url.hostname.endsWith("fonts.googleapis.com") || url.hostname.endsWith("fonts.gstatic.com")) {
     e.respondWith(caches.open(VERSION + "-fonts").then(c => c.match(req).then(r => r || fetch(req).then(res => { c.put(req, res.clone()); return res; }))));
