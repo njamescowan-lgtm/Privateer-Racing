@@ -240,6 +240,7 @@ details.ref p{margin:8px 0 0;font-size:14px;color:var(--muted)}
 .pill.done{background:var(--good);border-color:var(--good);color:#fff}
 .pill.act{background:var(--rest);border-color:var(--rest);color:#fff}
 .pill.miss{border-style:dashed}
+.ico-t{display:block;margin:auto;flex:none}.dayitem .tag{display:grid;place-items:center;min-height:36px}.hitem .L{display:grid;place-items:center;min-height:42px}.pill{display:inline-grid;place-items:center}.pill .ico-t{margin:0}.wtile .L .ico-t{margin:0}
 .pill.race{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
 .dayitem{display:flex;align-items:center;gap:10px;padding-block:10px;border-top:1px solid var(--line)}
 .dayitem:first-child{border-top:0}
@@ -843,7 +844,7 @@ function renderToday(c){
   h += `<section class="stack"><div class="row between"><span class="label">This week</span><span class="small muted num">${doneL.size} of ${letters.length}</span></div>
     <div class="week3" style="grid-template-columns:repeat(${letters.length},1fr)">${letters.map(L => {
       const s = wkSessions.filter(x=>x.w===L).sort(byDate)[0];
-      return `<button class="wtile ${s?"done":""}" data-act="preview" data-w="${L}"><span class="L">${L==="AC"?"A+C":L}</span><span class="t">${esc(workoutDef(L,ctx).name)}</span>${s ? `<span class="st">✓ ${esc(DOW[parseYmd(s.date).getDay()])}</span>` : ""}</button>`;}).join("")}</div></section>`;
+      return `<button class="wtile ${s?"done":""}" data-act="preview" data-w="${L}"><span class="L">${ico(letterIco(L), 30)}</span><span class="t">${esc((L==="AC"?"A+C":L)+" · "+workoutDef(L,ctx).name)}</span>${s ? `<span class="st">✓ ${esc(DOW[parseYmd(s.date).getDay()])}</span>` : ""}</button>`;}).join("")}</div></section>`;
   h += checkinRow(c) + eveningRow(c);
   h += commuteCard(c);
 
@@ -890,8 +891,8 @@ function renderLog(){
     (s.entries||[]).forEach(e => { (bystation[e.st] = bystation[e.st] || {move:canon(e.move), es:[]}).es.push(e); });
     const feel = s.feel ? FEEL.find(f=>f.k===s.feel) : null;
     return `<div class="hitem"><button data-act="toggle" aria-expanded="false">
-      <span class="L ${isStrength(s)?"":"I"}"${sessionTag(s).length>5?' style="font-size:13px"':sessionTag(s).length>4?' style="font-size:16px"':""}>${esc(sessionTag(s))}</span>
-      <span style="min-width:0"><b>${esc(title)}</b><br><span class="small muted">${esc(fmtDow(d))} · ${p.phase==="M"?esc(p.title||"Season"):`P${p.phase} W${p.week}`}${s.dur?` · ${Math.round(s.dur/60)} min`:""}${s.quick&&s.w!=="X"?" · logged after":""}${s.mini?" · 10-min version":""}</span></span>
+      <span class="L">${ico(sessIco(s), 26)}</span>
+      <span style="min-width:0"><b>${["A","B","C","AC"].includes(s.w)?esc((s.w==="AC"?"A+C":s.w)+" · "):""}${esc(title)}</b><br><span class="small muted">${esc(fmtDow(d))} · ${p.phase==="M"?esc(p.title||"Season"):`P${p.phase} W${p.week}`}${s.dur?` · ${Math.round(s.dur/60)} min`:""}${s.quick&&s.w!=="X"?" · logged after":""}${s.mini?" · 10-min version":""}</span></span>
       <span class="small muted">${feel?esc(feel.t):s.rpe?`RPE ${esc(s.rpe)}`:""}</span></button>
       <div class="detail" hidden>
         ${Object.keys(bystation).length ? `<div class="kv">${Object.entries(bystation).map(([k,v])=>`<span>${esc(v.move)}</span><span>${esc(summarize(v.es))}</span>`).join("")}</div>` : ""}
@@ -1181,10 +1182,10 @@ function renderCal(c){
     const pl = plannedFor(d);
     const acts = Store.sessions.filter(s=>s.date===k && (s.w==="X"));
     const progDone = Store.sessions.filter(s=>s.date===k && s.w!=="X");
-    const chips = pl.map(it => `<span class="pill ${isDone(it)?"done":(k<tk?"miss":"")}">${it.L==="AC"?"A+C":it.L==="S"?"Sk":it.L==="I"?"Int":it.L}</span>`).join("")
-      + progDone.filter(s=>!pl.some(it=>it.L===s.w)).map(s=>`<span class="pill done">${esc(sessionTag(s)==="Skills"?"Sk":sessionTag(s))}</span>`).join("")
-      + acts.map(s=>`<span class="pill act">${esc(actType(s.act).tag)}</span>`).join("")
-      + racesSorted().filter(r => k>=r.date && k<=raceDay(r)).map(r=>`<span class="pill race">Race</span>`).join("");
+    const chips = pl.map(it => `<span class="pill ${isDone(it)?"done":(k<tk?"miss":"")}">${ico(letterIco(it.L), 12)}</span>`).join("")
+      + progDone.filter(s=>!pl.some(it=>it.L===s.w)).map(s=>`<span class="pill done">${ico(sessIco(s), 12)}</span>`).join("")
+      + acts.map(s=>`<span class="pill act">${ico(sessIco(s), 12)}</span>`).join("")
+      + racesSorted().filter(r => k>=r.date && k<=raceDay(r)).map(r=>`<span class="pill race">${ico("race", 12)}</span>`).join("");
     h += `<button class="cday ${d.getMonth()!==first.getMonth()?"out":""} ${k===tk?"today":""} ${k===calSel?"sel":""}" data-act="calday" data-date="${k}" aria-label="${esc(fmtDow(d))}"><span class="dn">${d.getDate()}</span><span class="ch">${chips}</span></button>`;
   }
   h += `</div>`;
@@ -1192,16 +1193,16 @@ function renderCal(c){
   const sd = parseYmd(calSel); const pl = plannedFor(sd);
   const daySessions = Store.sessions.filter(s=>s.date===calSel);
   h += `<section class="card stack"><div class="row between"><h3 style="font-size:22px">${esc(fmtDow(sd))}</h3><button class="btn sm ghost" data-act="quicklog" data-date="${calSel}">+ Log</button></div><div>`;
-  racesSorted().filter(r => calSel>=r.date && calSel<=raceDay(r)).forEach(r => { h += `<div class="dayitem"><span class="tag" style="background:var(--accent);color:var(--accent-ink);border-color:var(--accent)">${r.pri==="B"?"B":"A"}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(r.venue||"")}${r.confirmed?"":" · date not confirmed"}</div></div><button class="btn sm ghost" data-act="raceedit" data-id="${esc(r.id)}">Edit</button></div>`; });
+  racesSorted().filter(r => calSel>=r.date && calSel<=raceDay(r)).forEach(r => { h += `<div class="dayitem"><span class="tag" style="background:var(--accent);color:var(--accent-ink);border-color:var(--accent)">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(r.venue||"")}${r.confirmed?"":" · date not confirmed"}</div></div><button class="btn sm ghost" data-act="raceedit" data-id="${esc(r.id)}">Edit</button></div>`; });
   if (!pl.length && !daySessions.length && !racesSorted().some(r => calSel>=r.date && calSel<=raceDay(r))) h += `<div class="small muted">Nothing planned.</div>`;
   pl.forEach(it => {
     const done = isDone(it);
     const nm = it.L==="S" ? SKILLS_DEF.name : it.L==="I" ? INTERVALS.name+" (optional)" : `Workout ${it.L==="AC"?"A+C":it.L}: ${workoutDef(it.L,{phase:planAt(it.wk).phase}).name}`;
-    h += `<div class="dayitem"><span class="tag ${done?"done":""}">${it.L==="AC"?"A+C":it.L==="S"?"Sk":it.L==="I"?"Int":it.L}</span><div class="grow"><b>${esc(nm)}</b><div class="small muted">${done?"Done":"Planned"}${it.from?` · moved from ${esc(fmtD(parseYmd(it.from)))}`:""}</div></div>
+    h += `<div class="dayitem"><span class="tag ${done?"done":""}">${ico(letterIco(it.L))}</span><div class="grow"><b>${esc(nm)}</b><div class="small muted">${done?"Done":"Planned"}${it.from?` · moved from ${esc(fmtD(parseYmd(it.from)))}`:""}</div></div>
       ${done?"":`<div class="row" style="gap:6px">${calSel===tk||calSel<tk?`<button class="btn sm primary" data-act="calstart" data-w="${it.L}" data-wk="${it.wk}">Start</button>`:""}<button class="btn sm ghost" data-act="calmove" data-w="${it.L}" data-from="${esc(it.from||calSel)}">Move</button></div>`}</div>`;
   });
   daySessions.filter(s=>!pl.some(it=>it.L===s.w)).forEach(s => {
-    h += `<div class="dayitem"><span class="tag ${s.w==="X"?"act":"done"}" style="font-size:14px">${esc(sessionTag(s))}</span><div class="grow"><b>${esc(sessionTitle(s))}</b><div class="small muted">${s.dur?`${Math.round(s.dur/60)} min`:"Logged"}${s.rpe?` · effort ${esc(s.rpe)}/10`:""}</div></div></div>`;
+    h += `<div class="dayitem"><span class="tag ${s.w==="X"?"act":"done"}">${ico(sessIco(s))}</span><div class="grow"><b>${esc(sessionTitle(s))}</b><div class="small muted">${s.dur?`${Math.round(s.dur/60)} min`:"Logged"}${s.rpe?` · effort ${esc(s.rpe)}/10`:""}</div></div></div>`;
   });
   h += `</div><div id="movebox"></div></section>`;
   // training days
@@ -1345,7 +1346,7 @@ function crashLogHtml(){
   const crashes = Store.crashes.slice().sort(byDate);
   h += `<section class="card stack"><div class="row between"><h3 style="font-size:22px">Crash log</h3><button class="btn sm ghost" data-act="crash">+ Log a crash</button></div>`;
   if (!crashes.length) h += ``;
-  else h += crashes.map(x => `<button class="dayitem" data-act="crash" data-id="${esc(x.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag" style="font-size:13px">${esc(fmtD(parseYmd(x.date)))}</span><div class="grow"><b>${esc(x.place||"Crash")}</b><div class="small muted">${esc([(x.parts||[]).join(", "), x.sev].filter(Boolean).join(" · "))}${x.daysOff?` · ${esc(x.daysOff)} days off`:""}</div></div></button>`).join("");
+  else h += crashes.map(x => `<button class="dayitem" data-act="crash" data-id="${esc(x.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag">${ico("crash")}</span><div class="grow"><b>${esc(x.place||"Crash")}</b><div class="small muted">${esc([fmtD(parseYmd(x.date)), (x.parts||[]).join(", "), x.sev].filter(Boolean).join(" · "))}${x.daysOff?` · ${esc(x.daysOff)} days off`:""}</div></div></button>`).join("");
   h += `</section>`;
   return h;
 }
@@ -1611,7 +1612,7 @@ async function phaseBClick(a, t){
 }
 function openTools(){
   openSheet(`<div class="sheethead"><div><span class="label">Tools</span><h2 style="font-size:30px">Breathing and race day</h2></div>${closeBtn}</div>
-    <div class="card stack"><span class="label">Breathing</span>${BREATH.map(b=>`<button class="dayitem" data-act="breath" data-k="${b.k}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag" style="font-size:13px">${b.phases.map(p=>p[1]).join("-")}</span><div class="grow"><b>${esc(b.name)}</b></div></button>`).join("")}</div>
+    <div class="card stack"><span class="label">Breathing</span>${BREATH.map(b=>`<button class="dayitem" data-act="breath" data-k="${b.k}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag">${ico("breath")}</span><div class="grow"><b>${esc(b.name)}</b><div class="small muted">${b.phases.map(p=>p[1]).join("-")}</div></div></button>`).join("")}</div>
     <div class="card stack"><span class="label">Race day</span><div><b>Pre-race routine</b><div class="small muted">25 min · start 30 to 35 min before your start</div></div><button class="btn primary block" data-act="routine">Start routine</button></div>`);
 }
 
@@ -1723,7 +1724,7 @@ function openRaces(){
   const rs = racesSorted();
   let h = `<div class="sheethead"><div><span class="label">Season</span><h2 style="font-size:30px">Your races</h2></div>${closeBtn}</div>
     `;
-  if (rs.length) h += `<div class="card">${rs.map(r=>`<button class="dayitem" data-act="raceedit" data-id="${esc(r.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag ${r.pri==="B"?"":"done"}">${r.pri==="B"?"B":"A"}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(fmtDow(parseYmd(r.date)))}${Number(r.days)>1?` to ${esc(fmtD(parseYmd(raceDay(r))))}`:""}${r.confirmed?"":" · date not confirmed"}</div></div></button>`).join("")}</div>`;
+  if (rs.length) h += `<div class="card">${rs.map(r=>`<button class="dayitem" data-act="raceedit" data-id="${esc(r.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag ${r.pri==="B"?"":"done"}">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(fmtDow(parseYmd(r.date)))}${Number(r.days)>1?` to ${esc(fmtD(parseYmd(raceDay(r))))}`:""}${r.confirmed?"":" · date not confirmed"}</div></div></button>`).join("")}</div>`;
   const missing = RACE_PRESETS.filter(p => !rs.some(r=>r.preset===p.k));
   if (missing.length) h += `<div class="card stack"><span class="label">${rs.length?"Add more":"Add your races"}</span>${missing.map(p=>`<button type="button" class="check" data-preset="${p.k}" aria-pressed="${!rs.length && !!p.on}"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)"><b>${esc(p.name)}</b> · ${p.pri==="B"?"B, tune-up":"A, target"}<br><span class="small muted">${esc(fmtDow(parseYmd(p.date)))} · ${esc(p.note)}</span></span></button>`).join("")}<button class="btn primary block" data-act="addpresets">Add selected</button></div>`;
   h += `<button class="btn ghost block" data-act="raceedit">+ Add another race</button>`;
@@ -1843,7 +1844,7 @@ async function hydratePhotos(root){
 function raceLine(r){
   const res = r.result||{}; const pb = pctBehind(res);
   const sub = res.time ? `${fmtTime(res.time)}${res.place?` · ${res.place}${res.field?` of ${res.field}`:""}`:""}${pb!=null?` · ${pb.toFixed(1)}% behind the winner`:""}` : `${fmtDow(parseYmd(r.date))}${r.confirmed?"":" · date not confirmed"}`;
-  return `<button class="dayitem" data-act="race" data-id="${esc(r.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag ${r.pri==="B"?"":"done"}">${r.pri==="B"?"B":"A"}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(sub)}</div></div></button>`;
+  return `<button class="dayitem" data-act="race" data-id="${esc(r.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag ${r.pri==="B"?"":"done"}">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(sub)}</div></div></button>`;
 }
 function renderRace(){
   const rs = racesSorted(); const today = ymd(new Date());
@@ -2134,6 +2135,32 @@ async function rtrClick(a, t){
 /* ============ Team: six roles, one daily check-in, the head coach's brief, season goals ============ */
 COLLS.push("daily","goals");
 COLLS.forEach(cn => { if (!Store[cn]) Store[cn] = []; });
+/* ----- one icon set for every small tile (same stroke as the tab bar) ----- */
+const ICO = {
+  str:'<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>',
+  interval:'<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>',
+  skills:'<path d="M12 3L6.5 18h11L12 3zM8.6 12.5h6.8M4 20.5h16"/>',
+  commute:'<circle cx="5.5" cy="17" r="3"/><circle cx="18.5" cy="17" r="3"/><path d="M5.5 17l3.5-5h7.5l2 5M8 12V8h7v4M16.5 12l1.5-6h2"/>',
+  ptest:'<path d="M4 16a8 8 0 1 1 16 0M12 16l4-5M3 20h18"/>',
+  park:'<path d="M2 4l20 3.5M12 5.8V11M7 11h10M7 11v4h10v-4M9 15v4M15 15v4"/>',
+  shuttle:'<path d="M2 16V7h12l4 4h4v5H2zM14 7v4h4"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+  trail:'<path d="M2 20l7-12 4 6 3-4 6 10H2z"/>',
+  test:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M12 2.5v3.5M18.5 6.5l1.5-1.5"/>',
+  run:'<path d="M3 17h17a1 1 0 0 1 1 1v1H3v-2zM3 17l1-9 4 1.5 2.5 3 5.5 1 4 2.5"/>',
+  hike:'<path d="M7.5 3.5c2 0 3 2 3 5s-1 4.5-3 4.5-3-1.5-3-4.5 1-5 3-5zM6 16h3M16.5 9.5c2 0 3 2 3 5s-1 4.5-3 4.5-3-1.5-3-4.5 1-5 3-5zM15 22h3"/>',
+  gym:'<circle cx="12" cy="15" r="6"/><path d="M8.5 10.2V8a3.5 3.5 0 0 1 7 0v2.2"/>',
+  mobility:'<path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/>',
+  other:'<path d="M12 4v16M4 12h16"/>',
+  mind:'<path d="M12 4.5a3 3 0 0 0-5.5-.5 3 3 0 0 0-3 4 3.2 3.2 0 0 0 0 6 3 3 0 0 0 3 4 3 3 0 0 0 5.5-.5V4.5zM12 4.5a3 3 0 0 1 5.5-.5 3 3 0 0 1 3 4 3.2 3.2 0 0 1 0 6 3 3 0 0 1-3 4 3 3 0 0 1-5.5-.5"/>',
+  race:'<path d="M5 21V3.5M5 4h12l-2.5 4.5L17 13H5"/>',
+  crash:'<path d="M12 3l10 18H2L12 3zM12 10v5M12 18v.01"/>',
+  breath:'<path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',
+  track:'<path d="M2 20l7-12 4 6 3-4 6 10H2zM15 9V3l4 1.5-4 1.5"/>',
+  tire:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>'};
+const ico = (k, px) => `<svg class="ico-t" viewBox="0 0 24 24" width="${px||24}" height="${px||24}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]||ICO.other}</svg>`;
+const ACT_ICO = {park:"park", shuttle:"shuttle", trail:"trail", test:"test", run:"run", hike:"hike", gym:"gym", other:"other", commute:"commute", ptest:"ptest", mobility:"mobility"};
+const letterIco = L => L==="I" ? "interval" : L==="S" ? "skills" : "str";
+const sessIco = s => s.w==="X" ? (ACT_ICO[s.act]||"other") : letterIco(s.w);
 const ROLE_ICO = {
   coach:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>',
   trainer:'<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>',
@@ -2430,13 +2457,13 @@ TEAM.home.trainer.push({o:90, fn:c => crashLogHtml()});
 // Line scout
 TEAM.home.scout.push({o:10, fn:c => { const up = racesSorted().filter(r => raceDay(r) >= ymd(c.today));
   if (!up.length) return `<div class="empty">Add your races and each one gets a track page: sections, photos with your lines drawn on, and practice runs. <br><br><button class="btn primary" data-act="races">Add races</button></div>`;
-  return `<section class="card stack"><span class="label">Upcoming tracks</span>${up.map(r => `<div class="dayitem"><span class="tag ${r.pri==="B"?"":"done"}">${r.pri==="B"?"B":"A"}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${(r.sections||[]).length} sections · ${(r.runs||[]).length} practice runs · ${daysTo(r.date)} days</div></div><button class="btn sm ghost" data-act="race" data-id="${esc(r.id)}" data-tab2="track">Track</button></div>`).join("")}</section>`; }});
+  return `<section class="card stack"><span class="label">Upcoming tracks</span>${up.map(r => `<div class="dayitem"><span class="tag ${r.pri==="B"?"":"done"}">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${(r.sections||[]).length} sections · ${(r.runs||[]).length} practice runs · ${daysTo(r.date)} days</div></div><button class="btn sm ghost" data-act="race" data-id="${esc(r.id)}" data-tab2="track">Track</button></div>`).join("")}</section>`; }});
 // Mechanic
 TEAM.home.mech.push({o:10, fn:c => garageHtml()});
 // Nutritionist
 TEAM.home.fuel.push({o:10, fn:c => `<section class="card stack"><span class="label">Body weight</span><form id="wtform" class="row" style="gap:8px"><input id="wt-kg" type="number" inputmode="decimal" step="0.1" min="40" max="150" value="${esc(Store.settings.weight||"")}" placeholder="kg" aria-label="Body weight in kg" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)"><button class="btn sm primary" type="submit">Save</button></form></section>`});
 // Sports psych
-TEAM.home.psych.push({o:50, fn:c => `<section class="card stack"><span class="label">Breathing</span>${BREATH.map(b=>`<button class="dayitem" data-act="breath" data-k="${b.k}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag" style="font-size:13px">${b.phases.map(p=>p[1]).join("-")}</span><div class="grow"><b>${esc(b.name)}</b></div></button>`).join("")}</section>
+TEAM.home.psych.push({o:50, fn:c => `<section class="card stack"><span class="label">Breathing</span>${BREATH.map(b=>`<button class="dayitem" data-act="breath" data-k="${b.k}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag">${ico("breath")}</span><div class="grow"><b>${esc(b.name)}</b><div class="small muted">${b.phases.map(p=>p[1]).join("-")}</div></div></button>`).join("")}</section>
   <section class="card stack"><span class="label">Race day</span><div><b>Pre-race routine</b><div class="small muted">25 min</div></div><button class="btn primary block" data-act="routine">Start routine</button></section>`});
 
 async function teamClick(a, t){
@@ -2627,7 +2654,7 @@ function openNiggle(id){
 function niggleCard(){
   const ns = nigActive();
   return `<section class="card stack"><div class="row between"><span class="label">Niggles</span><button class="btn sm ghost" data-act="niggle">+ Log</button></div>
-    ${ns.length?ns.map(n=>{ const p = nigPain(n); return `<button class="dayitem" data-act="niggle" data-id="${esc(n.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag" style="${p>=4?"background:var(--danger);color:#fff":""}">${p}/10</span><div class="grow"><b>${esc(n.area)}</b><div class="small muted">Since ${esc(fmtD(parseYmd(n.date)))}${n.affects?" · affects riding":""}${n.note?` · ${esc(n.note)}`:""}</div></div></button>`; }).join(""):`<div class="small muted">Nothing logged.</div>`}</section>`;
+    ${ns.length?ns.map(n=>{ const p = nigPain(n); return `<button class="dayitem" data-act="niggle" data-id="${esc(n.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag" style="${p>=4?"background:var(--danger);color:#fff":""}">${p}</span><div class="grow"><b>${esc(n.area)}</b><div class="small muted">Pain ${p}/10 · Since ${esc(fmtD(parseYmd(n.date)))}${n.affects?" · affects riding":""}${n.note?` · ${esc(n.note)}`:""}</div></div></button>`; }).join(""):`<div class="small muted">Nothing logged.</div>`}</section>`;
 }
 TEAM.home.trainer.push({o:8, fn:c => niggleCard()});
 function nigglePreview(def, ctx){
@@ -2809,7 +2836,7 @@ function libraryCard(){
   return `<section class="card stack"><div class="row between"><span class="label">Track library</span><button class="linkbtn small" data-act="trackadd">+ Track</button></div>
     
     ${vs.length?vs.map(v=>{ const secs = v.races.reduce((a,r)=>a+(r.sections||[]).length,0); const lines = ((v.doc||{}).lines||[]).length; const yrs = [...new Set(v.races.map(r=>r.date.slice(0,4)))].join(", ");
-      return `<button class="dayitem" data-act="track" data-k="${esc(v.key)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag">${esc((v.name||"?").slice(0,2).toUpperCase())}</span><div class="grow"><b>${esc(v.name)}</b><div class="small muted">${[yrs, `${secs} section${secs===1?"":"s"}`, `${lines} line choice${lines===1?"":"s"}`].filter(Boolean).join(" · ")}</div></div></button>`; }).join(""):`<div class="small muted">No tracks yet.</div>`}</section>`;
+      return `<button class="dayitem" data-act="track" data-k="${esc(v.key)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag">${ico("track")}</span><div class="grow"><b>${esc(v.name)}</b><div class="small muted">${[yrs, `${secs} section${secs===1?"":"s"}`, `${lines} line choice${lines===1?"":"s"}`].filter(Boolean).join(" · ")}</div></div></button>`; }).join(""):`<div class="small muted">No tracks yet.</div>`}</section>`;
 }
 TEAM.home.scout.push({o:20, fn:c => libraryCard()});
 function openTrack(key){
@@ -2818,7 +2845,7 @@ function openTrack(key){
   const best = v.races.filter(r=>r.result&&r.result.time).sort((a,b)=>a.result.time-b.result.time)[0];
   openSheet(`<div class="sheethead"><div style="min-width:0"><span class="label">Line scout · track library</span><h2 style="font-size:30px">${esc(v.name)}</h2></div>${closeBtn}</div>
     ${best?`<div class="advice ok">Best here: <b>${esc(fmtTime(best.result.time))}</b> at ${esc(best.name)} (${esc(best.date.slice(0,4))})${pctBehind(best.result)!=null?`, ${pctBehind(best.result).toFixed(1)}% back`:""}.</div>`:""}
-    <section class="card stack"><span class="label">Races here</span>${v.races.length?v.races.map(r=>`<div class="dayitem"><span class="tag">${esc(r.date.slice(2,4))}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${(r.sections||[]).length} sections · ${(r.runs||[]).length} practice runs${r.result&&r.result.time?` · ${esc(fmtTime(r.result.time))}`:""}</div></div><button class="btn sm ghost" data-act="race" data-id="${esc(r.id)}" data-tab2="track">Open</button></div>`).join(""):`<div class="small muted">No races here yet.</div>`}</section>
+    <section class="card stack"><span class="label">Races here</span>${v.races.length?v.races.map(r=>`<div class="dayitem"><span class="tag">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(r.date.slice(0,4))} · ${(r.sections||[]).length} sections · ${(r.runs||[]).length} practice runs${r.result&&r.result.time?` · ${esc(fmtTime(r.result.time))}`:""}</div></div><button class="btn sm ghost" data-act="race" data-id="${esc(r.id)}" data-tab2="track">Open</button></div>`).join(""):`<div class="small muted">No races here yet.</div>`}</section>
     <section class="card stack"><span class="label">Line choices</span>
       ${(doc.lines||[]).map((l,i)=>`<div class="stack" style="gap:4px;border-top:1px solid var(--line);padding-top:8px"><div class="row between"><b>${esc(l.f)}</b><button class="linkbtn small" data-act="linerm" data-k="${esc(key)}" data-i="${i}">Remove</button></div><div class="small"><span class="chip" style="${l.pick==="A"?"background:var(--accent);color:var(--accent-ink);border-color:var(--accent)":""}">A</span> ${esc(l.a||"–")}</div><div class="small"><span class="chip" style="${l.pick==="B"?"background:var(--accent);color:var(--accent-ink);border-color:var(--accent)":""}">B</span> ${esc(l.b||"–")}</div>${l.cond?`<div class="small muted">Switch when: ${esc(l.cond)}</div>`:""}</div>`).join("")}
       <form id="lineadd" class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:10px" data-k="${esc(key)}"><input id="ln-f" maxlength="60" placeholder="Feature, e.g. Rock garden after the bridge" aria-label="Feature"><input id="ln-a" maxlength="100" placeholder="A line (fast)" aria-label="A line"><input id="ln-b" maxlength="100" placeholder="B line (safe)" aria-label="B line">
@@ -3001,7 +3028,7 @@ const tiresOn = () => (Store.tires||[]).filter(t=>!t.removed).sort((a,b)=>(a.pos
 function tireCard(){
   const b = mechBike(); const ts = tiresOn().filter(x => !b || !x.bike || x.bike===b.id);
   return `<section class="card stack"><span class="label">Tires${b?` · ${esc(b.name)}`:""}</span>${mechBikeRow()}
-    ${ts.length?ts.map(t=>{ const bk = Store.bikes.find(x=>x.id===t.bike); const h = bk ? rideHours(bk, t.fitted) : 0; return `<div class="dayitem"><span class="tag">${esc(t.pos)}</span><div class="grow"><b>${esc(t.model||"Tire")}</b><div class="small muted">Fitted ${esc(fmtD(parseYmd(t.fitted)))} · ${h} h ridden${t.psi?` · ${esc(t.psi)} psi`:""}${t.insert?` · ${esc(t.insert)}`:""}${t.notes?` · ${esc(t.notes)}`:""}</div></div><button class="linkbtn small" data-act="tireoff" data-id="${esc(t.id)}">Replaced</button></div>`; }).join(""):``}
+    ${ts.length?ts.map(t=>{ const bk = Store.bikes.find(x=>x.id===t.bike); const h = bk ? rideHours(bk, t.fitted) : 0; return `<div class="dayitem"><span class="tag">${ico("tire")}</span><div class="grow"><b>${esc(t.model||"Tire")}</b><div class="small muted">${t.pos==="R"?"Rear":"Front"} · Fitted ${esc(fmtD(parseYmd(t.fitted)))} · ${h} h ridden${t.psi?` · ${esc(t.psi)} psi`:""}${t.insert?` · ${esc(t.insert)}`:""}${t.notes?` · ${esc(t.notes)}`:""}</div></div><button class="linkbtn small" data-act="tireoff" data-id="${esc(t.id)}">Replaced</button></div>`; }).join(""):``}
     ${b?`<form id="tireadd" class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:10px"><div class="seg" style="display:flex" id="ti-pos"><button type="button" data-v="F" aria-pressed="true" style="flex:1;min-height:40px">Front</button><button type="button" data-v="R" aria-pressed="false" style="flex:1;min-height:40px">Rear</button></div><input id="ti-model" maxlength="50" placeholder="Model and casing" aria-label="Tire model"><div class="grid2"><input id="ti-psi" maxlength="10" placeholder="psi" aria-label="Pressure"><input id="ti-ins" maxlength="30" placeholder="Insert (optional)" aria-label="Insert"></div><input id="ti-date" type="date" value="${todayKey()}" aria-label="Date fitted"><button class="btn sm ghost" type="submit">Log tire fitted</button></form>`:""}</section>`;
 }
 TEAM.home.mech.push({o:20, fn:c => tireCard()});
