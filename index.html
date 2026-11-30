@@ -1040,6 +1040,7 @@ function openPreview(L){
   <div class="small muted">Finish each set feeling you could do 2 more good reps. Joint pain (not muscle burn) means switch to the easier version.</div>
   <button class="btn primary block" data-act="start" data-w="${L}">Start · 20–30 min</button>
   <button class="btn ghost block" data-act="startmini" data-w="${L}">Low energy? 10-minute version</button>
+  <button class="btn ghost block" data-act="startbw" data-w="${L}">No gear? Bodyweight circuit · 12 min</button>
   <button class="btn ghost block" data-act="quicklog" data-w="${L}">Log without timer</button>`;
   openSheet(h);
 }
@@ -1296,7 +1297,7 @@ const SERVICE_DEFAULTS = [
   {k:"tyres", name:"Tires check", hours:20},
   {k:"pivots", name:"Pivot bearings check", hours:100}];
 const SETUP_FIELDS = [
-  ["Fork", [["forkSag","Sag %"],["forkPsi","Pressure (psi)"],["forkTokens","Tokens"],["forkHSC","HSC clicks"],["forkLSC","LSC clicks"],["forkReb","Rebound clicks"]]],
+  ["Fork", [["forkSag","Sag %"],["forkPsi","Pressure (psi)"],["forkTokens","Tokens"],["forkHSC","HSC clicks"],["forkLSC","LSC clicks"],["forkHSR","HSR clicks"],["forkLSR","LSR clicks"]]],
   ["Shock", [["shockSag","Sag %"],["shockPsi","Pressure or spring"],["shockHSC","HSC clicks"],["shockLSC","LSC clicks"],["shockReb","Rebound clicks"]]],
   ["Tires", [["tyreF","Front psi"],["tyreR","Rear psi"],["tyres","Tire models"]]],
   ["Cockpit", [["leverAngle","Lever angle"],["leverReach","Lever reach"],["grips","Grips"],["barHeight","Bar height, spacers"],["barWidth","Bar width (mm)"],["stem","Stem length (mm)"]]]];
@@ -2304,6 +2305,19 @@ function miniSteps(L, ctx){
   return S;
 }
 
+/* ----- Bodyweight circuit: no gear, about 12 min, counts as the day's workout ----- */
+function bwSteps(){
+  const S = []; const add = (name, secs, cue, sec, part) => S.push({k:"work", secs, name, cue, sec, part:part||"Main block"});
+  const rest = (secs, sec, part) => S.push({k:"rest", secs, name:"Rest", sec, part:part||"Main block"});
+  S.push({k:"rest", secs:10, name:"Bodyweight Circuit", cue:"Mat out. Two rounds", sec:"Get ready", part:"Main block"});
+  const R1 = [["Leg raises","Lower back pressed down, slow on the way down"],["Kickstand squats","Back foot on its toes for balance, most weight on the front leg"],["Shoulder-tap push-ups","Push-up, then tap each shoulder. Hips still"],["Scapular push-ups","Arms straight, squeeze and spread the shoulder blades"],["Side lunges","Sit back into the hip, alternate sides"],["Crunches","Chin to the ceiling"]];
+  R1.forEach(([n,c],i) => add(n, 60, c, `Round 1 · ${i+1} of ${R1.length}`));
+  rest(60, "Round 1 done");
+  const R2 = [["Flutter kicks","Small fast kicks, lower back down"],["Kickstand squat, left","Left foot in front"],["Kickstand squat, right","Right foot in front"],["Shoulder-tap push-ups","Hips still"],["Side lunge, left","Sit back into the left hip"],["Side lunge, right","Sit back into the right hip"],["Scapular rolls","Roll both directions"],["Crunches","Chin to the ceiling"]];
+  R2.forEach(([n,c],i) => { add(n, 30, c, `Round 2 · ${i+1} of ${R2.length}`); if (i < R2.length-1) rest(10, "Round 2"); });
+  return S;
+}
+
 /* ----- the head coach's daily brief ----- */
 function todaysSession(c){
   const items = plannedFor(c.today); const ctx = ctxOf(c);
@@ -2485,6 +2499,7 @@ async function teamClick(a, t){
     case "goaldel": await Store.del("goals", t.dataset.id); openGoals(); return true;
     case "gotoprog": tab = "log"; logSub = "progress"; lsSet("dh-tab", tab); lsSet("dh-logsub", logSub); render(); window.scrollTo(0,0); return true;
     case "startmini": closeOverlay(); miniNext = true; startRun(t.dataset.w); return true;
+    case "startbw": closeOverlay(); miniNext = 2; startRun(t.dataset.w); return true;
     case "snaprestore": await offerSnapRestore(); return true;
   }
   return false;
@@ -3011,7 +3026,7 @@ TEAM.brief.push(c => { const nr = nextRace(c.today); if (!nr || !wkg()) return [
 /* ----- Mechanic: setup library ----- */
 const SETUP_CONDS = ["Dry","Mixed","Wet"];
 function setupVals(b){ const vals = {}; SETUP_FIELDS.forEach(([g,fs])=>fs.forEach(([k])=>{ if (b.setup && b.setup[k]!=null && b.setup[k]!=="") vals[k] = b.setup[k]; })); return vals; }
-function setupSummary(v){ return [v.forkPsi?`fork ${v.forkPsi} psi`:"", v.forkLSC!=null?`LSC ${v.forkLSC}`:"", v.forkReb!=null?`reb ${v.forkReb}`:"", v.shockPsi?`shock ${v.shockPsi}`:"", v.tyreF||v.tyreR?`tires ${v.tyreF||"–"}/${v.tyreR||"–"}`:"", v.tyres||""].filter(Boolean).join(" · "); }
+function setupSummary(v){ return [v.forkPsi?`fork ${v.forkPsi} psi`:"", v.forkLSC!=null?`LSC ${v.forkLSC}`:"", v.forkHSC!=null?`HSC ${v.forkHSC}`:"", v.forkHSR!=null?`HSR ${v.forkHSR}`:"", v.forkLSR!=null?`LSR ${v.forkLSR}`:"", v.forkReb!=null?`reb ${v.forkReb}`:"", v.shockPsi?`shock ${v.shockPsi}`:"", v.tyreF||v.tyreR?`tires ${v.tyreF||"–"}/${v.tyreR||"–"}`:"", v.tyres||""].filter(Boolean).join(" · "); }
 function suggestSetup(r, cond){
   const k = venueKey(r.venue||r.name);
   const lib = (Store.setups||[]).filter(s=>venueKey(s.venue)===k).sort(byDate);
@@ -3022,7 +3037,7 @@ function suggestSetup(r, cond){
 function setupLibCard(){
   const b = mechBike(); const ss = (Store.setups||[]).filter(x => !b || !x.bike || x.bike===b.id).sort(byDate);
   return `<section class="card stack"><span class="label">Setup library${b?` · ${esc(b.name)}`:""}</span>${mechBikeRow()}${b?`<button type="button" class="btn sm ghost" data-act="sutest" data-id="${esc(b.id)}">Setup testing</button>`:""}
-    ${ss.length?ss.map(s=>`<div class="stack" style="gap:2px;border-top:1px solid var(--line);padding-top:8px"><div class="row between"><b>${esc(s.venue)} · ${esc(s.cond||"Any")}</b><button class="linkbtn small" data-act="setuprm" data-id="${esc(s.id)}">Remove</button></div><div class="small muted">${esc(fmtD(parseYmd(s.date)))} · ${esc(setupSummary(s.vals)||"no numbers")}</div>${s.notes?`<div class="small">${esc(s.notes)}</div>`:""}</div>`).join(""):""}
+    ${ss.length?ss.map(s=>`<div class="stack" style="gap:2px;border-top:1px solid var(--line);padding-top:8px"><div class="row between"><b>${esc(s.venue)} · ${esc(s.cond||"Any")}</b><span class="row" style="gap:12px">${b?`<button class="linkbtn small" data-act="setupuse" data-id="${esc(s.id)}">Use</button>`:""}<button class="linkbtn small" data-act="setuprm" data-id="${esc(s.id)}">Remove</button></span></div><div class="small muted">${esc(fmtD(parseYmd(s.date)))} · ${esc(setupSummary(s.vals)||"no numbers")}</div>${s.notes?`<div class="small">${esc(s.notes)}</div>`:""}</div>`).join(""):""}
     ${b?`<form id="setupsave" class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:10px"><div class="small">Save <b>${esc(b.name)}</b>'s setup as it is now:</div><input id="su-venue" maxlength="60" placeholder="Track or venue" aria-label="Venue" list="su-venues"><datalist id="su-venues">${venues().map(v=>`<option value="${esc(v.name)}">`).join("")}</datalist><div class="daychips" id="su-cond">${SETUP_CONDS.map(x=>`<button type="button" data-v="${x}" aria-pressed="${x==="Dry"}">${x}</button>`).join("")}</div><input id="su-notes" maxlength="100" placeholder="How it felt" aria-label="Notes"><button class="btn sm primary" type="submit">Save to library</button></form>`:`<div class="small muted">Add your bike first.</div>`}</section>`;
 }
 TEAM.home.mech.push({o:30, fn:c => setupLibCard()});
@@ -3067,6 +3082,7 @@ async function team4Click(a, t){
     case "fcheck": { const r = raceById(t.dataset.id); if (r){ await raceSave(r.id, {fuelCheck:Object.assign({}, r.fuelCheck||{}, {[t.dataset.k]: t.dataset.v==="1"})}); openRace(r.id); } return true; }
     case "racecond": { const r = raceById(t.dataset.id); if (r){ await raceSave(r.id, {cond: r.cond===t.dataset.v ? null : t.dataset.v}); openRace(r.id); } return true; }
     case "setuprm": await Store.del("setups", t.dataset.id); return true;
+    case "setupuse": { const su = (Store.setups||[]).find(x=>x.id===t.dataset.id); const b = mechBike(); if (!su || !b) return true; await Store.put("bikes", Object.assign({}, b, {setup: Object.assign({}, b.setup||{}, su.vals||{})})); toast(`${su.venue} setup is on ${b.name}`); return true; }
     case "tireoff": { const ti = Store.tires.find(x=>x.id===t.dataset.id); if (ti) await Store.put("tires", Object.assign({}, ti, {removed:todayKey()})); toast("Marked replaced. Log the new one below."); return true; }
   }
   return false;
@@ -3169,6 +3185,7 @@ function openBench(id){
 function buildSteps(L, ctx){
   if (L==="R") return routineSteps();
   if (L==="MOB") return mobilitySteps();
+  if (ctx.mini===2) return bwSteps();
   if (ctx.mini) return miniSteps(L, ctx);
   const S = [];
   let part = "Warm-up";
@@ -3261,7 +3278,7 @@ function saveRun(){ if (run) lsSet("dh-run", run); }
 
 function startRun(L){
   const c = current();
-  const ctx = Object.assign(ctxOf(c), {sets: (previewSets && previewSets.L===L) ? previewSets.n : null, preset: L==="I" ? (ivSel || ivSuggest(c)) : null, mini: (miniNext && isStrength({w:L})) ? 1 : 0});
+  const ctx = Object.assign(ctxOf(c), {sets: (previewSets && previewSets.L===L) ? previewSets.n : null, preset: L==="I" ? (ivSel || ivSuggest(c)) : null, mini: (miniNext && isStrength({w:L})) ? (miniNext===2 ? 2 : 1) : 0});
   miniNext = false;
   if (ctx.phase!==1 && ctx.phase!=="M" && !ctx.sets && L!=="I" && L!=="S" && L!=="R") ctx.sets = setsFor(ctx);
   if (ctx.phase==="M" && !ctx.sets && L!=="I" && L!=="S" && L!=="R") ctx.sets = ctx.msets||2;
@@ -3403,7 +3420,7 @@ function drawSummary(){
     g.rows.push({key, n:step.log.n, kind:key.includes("|s")?"Set":"Round", v, load:step.log.load, hold:step.log.hold});
   });
   const L = run.L;
-  const title = L==="I" ? `${INTERVALS.name}${run.ctx.preset?` · ${IV_PRESETS[run.ctx.preset].name}`:""}` : L==="S" ? SKILLS_DEF.name : `Workout ${L==="AC"?"A+C":L}${run.ctx.mini?" · 10-min version":""}`;
+  const title = L==="I" ? `${INTERVALS.name}${run.ctx.preset?` · ${IV_PRESETS[run.ctx.preset].name}`:""}` : L==="S" ? SKILLS_DEF.name : `Workout ${L==="AC"?"A+C":L}${run.ctx.mini===2?" · Bodyweight Circuit":run.ctx.mini?" · 10-min version":""}`;
   let h = `<div class="sheethead"><div><span class="label">Session complete · ${Math.round((run.dur||0)/60)} min</span><h2 style="font-size:32px">Nice work. Log it.</h2></div></div>
   <div class="card"><b>${esc(title)}</b> <span class="muted">· ${run.ctx.phase==="M"?esc(planAt(run.ctx.wk).title||"Season"):`Phase ${run.ctx.phase}, week ${run.ctx.week}`}</span></div>`;
   if (Object.keys(groups).length){
@@ -3541,6 +3558,8 @@ async function doRestore(how){
   if (how==="replace"){
     COLLS.forEach(cn => Store[cn] = b[cn]||[]); Store.settings = Object.assign({offset:0}, b.settings||{});
   } else {
+    (b.setups||[]).forEach(x => { if (!x.bike && x.bikeMatch){ const re = new RegExp(x.bikeMatch, "i"); const bk = (Store.bikes||[]).concat(b.bikes||[]).find(k => !k.retired && re.test([k.name,k.make,k.model,k.nickname].filter(Boolean).join(" "))); if (bk) x.bike = bk.id; } });
+    b.setups = (b.setups||[]).filter(x => x.bike || !x.bikeMatch);
     COLLS.forEach(cn => {
       const mine = new Map((Store[cn]||[]).map(x=>[x.id, x]));
       const nat = {races: r => `${(r.name||"").toLowerCase()}|${r.date}`, rgoals: g => (g.name||"").toLowerCase()}[cn]; // same race or goal under a different id is not added twice
@@ -4305,6 +4324,15 @@ tcApply(document.body);
 { let busy = false; const _rs = render; render = (...a) => { const r = _rs(...a);
     if (Store.ready && !busy && !Store.settings.shuttleSplit){ busy = true; (async () => { try { for (const s of Store.sessions.filter(x => x.w==="X" && x.act==="park" && /shuttl/i.test(`${x.notes||""} ${x.place||""}`))) await Store.put("sessions", Object.assign({}, s, {act:"shuttle"})); await Store.setSettings({shuttleSplit:1}); } catch(e){ busy = false; } })(); }
     return r; }; }
+/* one-time: the single fork rebound value becomes LSR (the main rebound dial) */
+{ let busy = false; const _rs = render; render = (...a) => { const r = _rs(...a);
+    if (Store.ready && !busy && !Store.settings.rebSplit){ busy = true; (async () => { try {
+      const mv = v => { if (!v || v.forkReb==null) return null; const o = Object.assign({}, v); if (o.forkLSR==null) o.forkLSR = o.forkReb; delete o.forkReb; return o; };
+      for (const b of Store.bikes) { const n = mv(b.setup); if (n) await Store.put("bikes", Object.assign({}, b, {setup:n})); }
+      for (const x of (Store.setups||[])) { const n = mv(x.vals); if (n) await Store.put("setups", Object.assign({}, x, {vals:n})); }
+      for (const x of Store.races) { const n = x.setup && mv(x.setup.vals); if (n) await Store.put("races", Object.assign({}, x, {setup:Object.assign({}, x.setup, {vals:n})})); }
+      await Store.setSettings({rebSplit:1}); } catch(e){ busy = false; } })(); }
+    return r; }; }
 /* one-time: pre-ride check is bike-only (gear items dropped, custom items kept); Tyre -> Tire in stored names */
 const GEAR_CHECK = ["Helmet, goggles and pads","Neck brace and back protector","Water, tools, phone and first aid"];
 { let busy = false; const _rs = render; render = (...a) => { const r = _rs(...a);
@@ -4410,7 +4438,7 @@ TEAM.clicks.push(async (a) => { if (a==="skpick"){ openSkillsPicker(); return tr
 COLLS.push("setuptests");
 COLLS.forEach(cn => { if (!Store[cn]) Store[cn] = []; });
 const SUT_VARS = [
-  ["forkReb","Fork Rebound",2,"clicks"],["shockReb","Shock Rebound",2,"clicks"],
+  ["forkLSR","Fork LSR",2,"clicks"],["forkHSR","Fork HSR",2,"clicks"],["shockReb","Shock Rebound",2,"clicks"],
   ["forkLSC","Fork Compression",2,"clicks"],["shockLSC","Shock Compression",2,"clicks"],
   ["forkPsi","Fork Pressure",5,"psi"],["shockPsi","Shock Pressure",10,"psi"],
   ["tyreF","Front Tire",2,"psi"],["tyreR","Rear Tire",2,"psi"]];
