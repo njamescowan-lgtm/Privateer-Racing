@@ -1939,8 +1939,8 @@ function bindResult(r){
   overlay.querySelectorAll("[data-lost]").forEach(b => b.addEventListener("click", () => { const id = b.dataset.lost; lost.has(id) ? lost.delete(id) : lost.add(id); b.setAttribute("aria-pressed", String(lost.has(id))); }));
   $("#resform").addEventListener("submit", async e => { e.preventDefault();
     const result = {time:parseTime($("#rs-time").value), winner:parseTime($("#rs-win").value), place:Number($("#rs-place").value)||null, field:Number($("#rs-field").value)||null, cat:r.category||null};
-    const debrief = {well:$("#db-well").value.trim(), lost:$("#db-lost").value.trim(), lostSecs:[...lost], focus:[0,1,2].map(i=>$("#db-f"+i).value.trim()), at:Date.now()};
-    await raceSave(r.id, {result, debrief}); toast("Result saved"); openRace(r.id); });
+    const debrief = {well:$("#db-well").value.trim(), lost:$("#db-lost").value.trim(), lostSecs:[...lost], focus:[0,1,2].map(i=>$("#db-f"+i).value.trim()), why:[...overlay.querySelectorAll('#db-why [aria-pressed="true"]')].map(b=>b.dataset.why), at:Date.now()};
+    await raceSave(r.id, {result, debrief}); const msgs = await applyDebrief(raceById(r.id)); toast(debrief.why.length ? "Saved. The team has its jobs." : "Result saved"); openRace(r.id); });
 }
 
 async function raceClick(a, t){
@@ -2173,16 +2173,16 @@ function todaysSession(c){
 TEAM.brief.push(c => {
   const out = []; const d = dailyFor(ymd(c.today)); const x = activeRtr();
   if (x) out.push({p:1, role:"trainer", t:`Return to ride, step ${x.rtr.step} of 6: ${RTR_STEPS[x.rtr.step-1].t.toLowerCase()}. Nothing beyond this step today.`, act:"rtr", id:x.id, btn:"Open"});
-  else if (d && ((d.sleepH && d.sleepH < 6) || d.sore >= 4 || d.energy <= 1)) { const ts = todaysSession(c); out.push({p:1, role:"trainer", t: ["str","catchup","skills"].includes(ts.kind) ? `Rough morning (${dailyLine(d)}). Do the 10-minute version or just mobility. It still counts.` : `Rough morning (${dailyLine(d)}). Good thing it's a rest day: easy on yourself, early night.`, low:1}); }
+  else if (lowDay(d)) { const ts = todaysSession(c); out.push({p:1, role:"trainer", t: ["str","catchup","skills"].includes(ts.kind) ? `Rough morning (${dailyLine(d)}). Do the 10-minute version or just mobility. It still counts.` : `Rough morning (${dailyLine(d)}). Good thing it's a rest day: easy on yourself, early night.`, low:1}); }
   const rs = raceSoon(c.today); if (rs) out.push({p:1, role:"coach", t:`${raceShort(rs)} ${daysTo(rs.date)<=0?"is on":`in ${daysTo(rs.date)} day${daysTo(rs.date)>1?"s":""}`}: no strength work now. Easy spin, sleep, and the pre-race routine.`});
   return out;
 });
 TEAM.brief.push(c => {
   if (activeRtr()) return [];
-  const ts = todaysSession(c); const low = (() => { const d = dailyFor(ymd(c.today)); return d && ((d.sleepH && d.sleepH < 6) || d.sore >= 4 || d.energy <= 1); })();
-  if (ts.kind==="str") return [{p:2, role:"trainer", t:`Workout ${ts.L==="AC"?"A+C":ts.L}, ${ts.name.toLowerCase()}. 20 to 30 min, or the 10-minute version if you're flat.`, next:{act:"preview", w:ts.L, label:low?`10-min version of Workout ${ts.L==="AC"?"A+C":ts.L}`:`Start Workout ${ts.L==="AC"?"A+C":ts.L}`, mini:low}}];
+  const ts = todaysSession(c); const dd = dailyFor(ymd(c.today)); const low = lowDay(dd); const rd = readiness(dd); const rdTxt = rd && !low ? ` Readiness ${rd.label.toLowerCase()} (${dailyLine(dd)}).` : "";
+  if (ts.kind==="str") return [{p:2, role:"trainer", t:`Workout ${ts.L==="AC"?"A+C":ts.L}, ${ts.name.toLowerCase()}. 20 to 30 min, or the 10-minute version if you're flat.${rdTxt}`, next:{act:"preview", w:ts.L, label:low?`10-min version of Workout ${ts.L==="AC"?"A+C":ts.L}`:`Start Workout ${ts.L==="AC"?"A+C":ts.L}`, mini:low}}];
   if (ts.kind==="skills") return [{p:2, role:"trainer", t:"Skills session on the bike today, 30 to 45 min. Ride it fresh.", next:{act:"preview", w:"S", label:"Open skills session"}}];
-  if (ts.kind==="catchup") return [{p:2, role:"trainer", t:`Workout ${ts.L==="AC"?"A+C":ts.L} slid from ${ts.day}. Do it today and you're right on track. No catching up beyond that.`, next:{act:"preview", w:ts.L, label:low?`10-min version of Workout ${ts.L==="AC"?"A+C":ts.L}`:`Start Workout ${ts.L==="AC"?"A+C":ts.L}`, mini:low}}];
+  if (ts.kind==="catchup") return [{p:2, role:"trainer", t:`Workout ${ts.L==="AC"?"A+C":ts.L} slid from ${ts.day}. Do it today and you're right on track. No catching up beyond that.${rdTxt}`, next:{act:"preview", w:ts.L, label:low?`10-min version of Workout ${ts.L==="AC"?"A+C":ts.L}`:`Start Workout ${ts.L==="AC"?"A+C":ts.L}`, mini:low}}];
   if (ts.kind==="done") return [{p:2, role:"trainer", t:`✓ ${sessionTitle(ts.s)} done today. Nice. Eat, hydrate, rest.`}];
   return [{p:2, role:"trainer", t:"Rest day. An easy ride or a walk is a bonus, not a must."}];
 });
@@ -2565,6 +2565,178 @@ document.addEventListener("submit", async e => {
   if (id==="evadd"){ const v = $("#ev-new").value.trim(); if (!v) return; await Store.setSettings({evidence:(Store.settings.evidence||[]).concat([v])}); if (overlay.querySelector("#evadd")) openEvidence(); toast("Added to your evidence bank"); }
   if (id==="suppadd"){ const n = $("#sp-n").value.trim(); if (!n) return; await Store.setSettings({supps:(Store.settings.supps||[]).concat([{n, when:$("#sp-w").value.trim()}])}); }
 });
+
+/* ============ Team phase 3: debrief routed to roles, readiness, track library, monthly review ============ */
+COLLS.push("todos","tracks");
+COLLS.forEach(cn => { if (!Store[cn]) Store[cn] = []; });
+
+/* ----- readiness from the morning check-in ----- */
+function readiness(d){
+  if (!d) return null; let pts = 0, max = 0;
+  if (d.sleepH){ pts += Math.max(0, Math.min(1, (d.sleepH-5)/3))*40; max += 40; }
+  if (d.energy){ pts += (d.energy-1)/4*30; max += 30; }
+  if (d.sore){ pts += (5-d.sore)/4*20; max += 20; }
+  if (d.stress){ pts += (5-d.stress)/4*10; max += 10; }
+  if (max < 40) return null;
+  const score = Math.round(pts/max*100);
+  return {score, band: score>=70?"good":score>=50?"ok":"low", label: score>=70?"Good":score>=50?"OK":"Low"};
+}
+const lowDay = d => { const r = readiness(d); return (r && r.band==="low") || (d && ((d.sleepH && d.sleepH < 6) || d.sore >= 4 || d.energy <= 1)); };
+function readinessCard(c){
+  const d = dailyFor(ymd(c.today)); const r = readiness(d);
+  if (!r) return "";
+  const adv = r.band==="good" ? "Train as planned. Push the quality." : r.band==="ok" ? "Normal session. Drop the finisher if you're dragging." : "Do the 10-minute version or mobility. Recovery today is training.";
+  return `<section class="card stack"><div class="row between"><span class="label">Readiness today</span><span class="chip" style="${r.band==="good"?"background:color-mix(in srgb,var(--good) 18%,var(--surface));color:var(--good)":r.band==="low"?"background:color-mix(in srgb,var(--danger) 16%,var(--surface));color:var(--danger)":""}">${r.label} · ${r.score}</span></div><div class="small">${esc(adv)}</div><div class="small muted">From your check-in: ${esc(dailyLine(d))}${d.stress?`, stress ${d.stress}/5`:""}.</div></section>`;
+}
+TEAM.home.trainer.push({o:9, fn:c => readinessCard(c)});
+TEAM.status.trainer.push(c => { const r = readiness(dailyFor(ymd(c.today))); return r && r.band==="low" ? {t:`Readiness low (${r.score}): short version today`, dot:true} : null; });
+
+/* ----- debrief: each answer goes to the role that can fix it ----- */
+const WHY = [
+  {k:"slow", t:"Slow off the start, cautious up top", roles:["trainer","scout","psych"]},
+  {k:"fade", t:"Faded in the flat or pedally middle", roles:["trainer"]},
+  {k:"fork", t:"Fork diving or bike felt harsh", roles:["mech"]},
+  {k:"flat", t:"Felt flat at the gate", roles:["fuel","trainer"]},
+  {k:"nervous", t:"Nervous, tight on the bike", roles:["psych"]},
+  {k:"crash", t:"Crashed or picked up a niggle", roles:["trainer"]}];
+function routedActions(r){
+  const why = ((r.debrief||{}).why)||[]; const out = []; const lost = ((r.debrief||{}).lostSecs||[]).map(id => ((r.sections||[]).find(s=>s.id===id)||{}).name).filter(Boolean);
+  if (why.includes("slow")){ out.push({role:"trainer", t:"Standing-start sprints and race starts for the next 2 weeks."}); out.push({role:"scout", t:`Review your lines${lost.length?` in ${lost.join(", ")}`:" up top"} before the next race.`}); out.push({role:"psych", t:'New cue for the gate: "Commit from the gate".'}); }
+  if (why.includes("fade")) out.push({role:"trainer", t:"Pedal-burst intervals in the next block."});
+  if (why.includes("fork")) out.push({role:"mech", t:"Fork setup check: try 2 clicks more low-speed compression or a little more air, then test on a steep section."});
+  if (why.includes("flat")){ out.push({role:"fuel", t:"Review race-day food and caffeine timing for the next race."}); out.push({role:"trainer", t:"Check race-week sleep: aim for 8 hours from Wednesday."}); }
+  if (why.includes("nervous")) out.push({role:"psych", t:"Physiological sighs and box breathing added to your race-day timeline at minus 5 minutes."});
+  if (why.includes("crash")) out.push({role:"trainer", t:"Log the crash or niggle so workouts adjust."});
+  return out;
+}
+function activeDebrief(){ // the latest race debrief with answers, for 4 weeks
+  const rs = racesSorted().filter(r => r.debrief && (r.debrief.why||[]).length && r.debrief.at); const r = rs.sort((a,b)=>(a.debrief.at)-(b.debrief.at)).pop();
+  return r && (Date.now()-r.debrief.at) < 28*86400000 ? r : null;
+}
+async function applyDebrief(r){
+  const why = (r.debrief||{}).why||[]; const msgs = [];
+  if (why.includes("fork") && !Store.todos.some(t=>t.src===r.id+"|fork")){ await Store.put("todos", {role:"mech", text:`Fork after ${raceShort(r)}: try +2 clicks LSC or a little more air, test on a steep section`, src:r.id+"|fork", done:false, savedAt:Date.now()}); msgs.push("mechanic"); }
+  if (why.includes("flat") && !Store.todos.some(t=>t.src===r.id+"|flat")){ await Store.put("todos", {role:"fuel", text:`After ${raceShort(r)}: plan race-day meal, fluid and caffeine times for the next race`, src:r.id+"|flat", done:false, savedAt:Date.now()}); msgs.push("nutritionist"); }
+  if (why.includes("crash") && !Store.todos.some(t=>t.src===r.id+"|crash")){ await Store.put("todos", {role:"trainer", text:`Log the crash or niggle from ${raceShort(r)}`, src:r.id+"|crash", done:false, savedAt:Date.now()}); }
+  if (why.includes("nervous")){ const tl = (Store.settings.timelineTpl || DEFAULT_TIMELINE).slice(); if (!tl.some(x=>/sigh/i.test(x.t))){ tl.push({m:5, t:"3 physiological sighs, then box breathing until the beep"}); await Store.setSettings({timelineTpl:tl}); msgs.push("timeline"); } }
+  if (why.includes("slow")){ const cs = myCues(); if (!cs.includes("Commit from the gate")) await Store.setSettings({cues:cs.concat(["Commit from the gate"])}); msgs.push("cues"); }
+  return msgs;
+}
+function whyHtml(r){
+  const why = new Set(((r.debrief||{}).why)||[]); const acts = routedActions(r);
+  return `<section class="card stack"><span class="label">Where it went wrong · the team picks it up</span>
+    <div class="daychips" id="db-why">${WHY.map(w=>`<button type="button" data-why="${w.k}" aria-pressed="${why.has(w.k)}">${esc(w.t)}</button>`).join("")}</div>
+    <div class="small muted">Tap any that fit, then save below. Each one goes to the role that can fix it.</div>
+    ${acts.length?`<ul class="brieflist">${acts.map(x=>`<li><span class="who">${roleIco(x.role)}</span><span><b>${esc(roleName(x.role))}:</b> ${esc(x.t)}</span></li>`).join("")}</ul>`:""}</section>`;
+}
+{ const _res2 = raceResultHtml; raceResultHtml = r => { const h = _res2(r); const i = h.indexOf('<button class="btn primary block" type="submit">Save result and debrief</button>'); return i>=0 ? h.slice(0,i) + whyHtml(r) + h.slice(i) : h + whyHtml(r); }; }
+// interval and skills suggestions follow the debrief for 4 weeks
+{ const _iv = ivSuggest; ivSuggest = c => { const r = activeDebrief(); if (r && c.phase!==1){ const w = r.debrief.why; if (w.includes("slow")) return "starts"; if (w.includes("fade")) return "bursts"; } return _iv(c); }; }
+TEAM.brief.push(c => { const r = activeDebrief(); if (!r) return []; const acts = routedActions(r); if (!acts.length) return []; return [{p:4.9, role:acts[0].role, t:`From your ${raceShort(r)} debrief: ${acts[0].t}`}]; });
+
+/* ----- to-do lists per role (mechanic, nutritionist, trainer) ----- */
+const todosFor = role => (Store.todos||[]).filter(t=>t.role===role && !t.done).sort((a,b)=>(a.savedAt||0)-(b.savedAt||0));
+function todoCard(role, title){
+  const ts = todosFor(role); const done = (Store.todos||[]).filter(t=>t.role===role && t.done).length;
+  return `<section class="card stack"><span class="label">${esc(title||"To do")}</span>
+    ${ts.length?`<div>${ts.map(t=>`<button type="button" class="check" data-act="tododone" data-id="${esc(t.id)}" aria-pressed="false"><span class="box">✓</span><span>${esc(t.text)}</span></button>`).join("")}</div>`:`<div class="small muted">All clear${done?`. ${done} done so far`:""}.</div>`}
+    <form class="row todoadd" data-role="${role}" style="gap:8px"><input maxlength="100" placeholder="Add a job" aria-label="New to-do" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)"><button class="btn sm" type="submit">Add</button></form></section>`;
+}
+TEAM.home.mech.push({o:5, fn:c => todoCard("mech", "Jobs list")});
+TEAM.home.fuel.push({o:15, fn:c => todosFor("fuel").length ? todoCard("fuel") : ""});
+TEAM.home.trainer.push({o:7, fn:c => todosFor("trainer").length ? todoCard("trainer") : ""});
+TEAM.status.mech.push(c => { const n = todosFor("mech").length; return n ? {t:`${n} job${n>1?"s":""} on the list`, dot:true} : null; });
+TEAM.brief.push(c => { const nr = nextRace(c.today); const n = todosFor("mech"); if (!n.length) return []; if (!(nr && daysTo(nr.date) <= 14)) return []; return [{p:3, role:"mech", t:`${n[0].text}${n.length>1?` (+${n.length-1} more)`:""}.`, act:"role", k:"mech", btn:"List"}]; });
+
+/* ----- Line scout: track library across years, line choices ----- */
+const venueKey = v => String(v||"").trim().toLowerCase();
+function venues(){
+  const m = new Map();
+  racesSorted().forEach(r => { const k = venueKey(r.venue || r.name); if (!m.has(k)) m.set(k, {key:k, name:r.venue || r.name, races:[]}); m.get(k).races.push(r); });
+  (Store.tracks||[]).forEach(t => { if (!m.has(t.key)) m.set(t.key, {key:t.key, name:t.name, races:[]}); m.get(t.key).doc = t; });
+  return [...m.values()].sort((a,b)=>a.name.localeCompare(b.name));
+}
+function trackDoc(key){ return (Store.tracks||[]).find(t=>t.key===key) || null; }
+function libraryCard(){
+  const vs = venues();
+  return `<section class="card stack"><div class="row between"><span class="label">Track library</span><button class="linkbtn small" data-act="trackadd">+ Track</button></div>
+    <div class="small muted">One page per venue that lasts across years: sections, practice, results and your line choices.</div>
+    ${vs.length?vs.map(v=>{ const secs = v.races.reduce((a,r)=>a+(r.sections||[]).length,0); const lines = ((v.doc||{}).lines||[]).length; const yrs = [...new Set(v.races.map(r=>r.date.slice(0,4)))].join(", ");
+      return `<button class="dayitem" data-act="track" data-k="${esc(v.key)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag">${esc((v.name||"?").slice(0,2).toUpperCase())}</span><div class="grow"><b>${esc(v.name)}</b><div class="small muted">${[yrs, `${secs} section${secs===1?"":"s"}`, `${lines} line choice${lines===1?"":"s"}`].filter(Boolean).join(" · ")}</div></div></button>`; }).join(""):`<div class="small muted">Empty. Tracks appear as you add races.</div>`}</section>`;
+}
+TEAM.home.scout.push({o:20, fn:c => libraryCard()});
+function openTrack(key){
+  const v = venues().find(x=>x.key===key) || {key, name:key, races:[]}; const doc = trackDoc(key) || {key, name:v.name, lines:[], notes:""};
+  const runs = v.races.flatMap(r => (r.runs||[]).map(x => Object.assign({race:r}, x)));
+  const best = v.races.filter(r=>r.result&&r.result.time).sort((a,b)=>a.result.time-b.result.time)[0];
+  openSheet(`<div class="sheethead"><div style="min-width:0"><span class="label">Line scout · track library</span><h2 style="font-size:30px">${esc(v.name)}</h2></div>${closeBtn}</div>
+    ${best?`<div class="advice ok">Best here: <b>${esc(fmtTime(best.result.time))}</b> at ${esc(best.name)} (${esc(best.date.slice(0,4))})${pctBehind(best.result)!=null?`, ${pctBehind(best.result).toFixed(1)}% back`:""}.</div>`:""}
+    <section class="card stack"><span class="label">Races here</span>${v.races.length?v.races.map(r=>`<div class="dayitem"><span class="tag">${esc(r.date.slice(2,4))}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${(r.sections||[]).length} sections · ${(r.runs||[]).length} practice runs${r.result&&r.result.time?` · ${esc(fmtTime(r.result.time))}`:""}</div></div><button class="btn sm ghost" data-act="race" data-id="${esc(r.id)}" data-tab2="track">Open</button></div>`).join(""):`<div class="small muted">No races here yet.</div>`}</section>
+    <section class="card stack"><span class="label">Line choices</span><div class="small muted">For each key feature: the A line, the B line, which you'll race, and what changes it.</div>
+      ${(doc.lines||[]).map((l,i)=>`<div class="stack" style="gap:4px;border-top:1px solid var(--line);padding-top:8px"><div class="row between"><b>${esc(l.f)}</b><button class="linkbtn small" data-act="linerm" data-k="${esc(key)}" data-i="${i}">Remove</button></div><div class="small"><span class="chip" style="${l.pick==="A"?"background:var(--accent);color:var(--accent-ink);border-color:var(--accent)":""}">A</span> ${esc(l.a||"–")}</div><div class="small"><span class="chip" style="${l.pick==="B"?"background:var(--accent);color:var(--accent-ink);border-color:var(--accent)":""}">B</span> ${esc(l.b||"–")}</div>${l.cond?`<div class="small muted">Switch when: ${esc(l.cond)}</div>`:""}</div>`).join("")}
+      <form id="lineadd" class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:10px" data-k="${esc(key)}"><input id="ln-f" maxlength="60" placeholder="Feature, e.g. Rock garden after the bridge" aria-label="Feature"><input id="ln-a" maxlength="100" placeholder="A line (fast)" aria-label="A line"><input id="ln-b" maxlength="100" placeholder="B line (safe)" aria-label="B line">
+        <div class="seg" style="display:flex" id="ln-pick"><button type="button" data-v="A" aria-pressed="true" style="flex:1;min-height:40px">Race A</button><button type="button" data-v="B" aria-pressed="false" style="flex:1;min-height:40px">Race B</button></div>
+        <input id="ln-c" maxlength="80" placeholder="Switch when (wet roots, braking bumps)" aria-label="Condition"><button class="btn sm primary" type="submit">Add line choice</button></form></section>
+    <section class="card stack"><span class="label">Notes for next year</span><textarea id="tr-notes" data-k="${esc(key)}" placeholder="Parking, what the dirt is like, where you lost time">${esc(doc.notes||"")}</textarea><div class="small muted">Saves when you leave the box.</div></section>
+    ${runs.length?`<details class="ref card"><summary>All practice runs here (${runs.length})</summary>${runs.map(x=>`<div class="small" style="border-top:1px solid var(--line);padding-block:6px">${esc(x.race.date.slice(0,4))} run ${x.n}: feel ${x.feel||"–"}/5${x.time?` · ${esc(fmtTime(x.time))}`:""}${x.note?` · ${esc(x.note)}`:""}</div>`).join("")}</details>`:""}`);
+  overlay._linePick = "A";
+  $("#ln-pick").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; overlay._linePick = b.dataset.v; $("#ln-pick").querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(x===b))); });
+  overlay.querySelectorAll("#lineadd input").forEach(i => i.setAttribute("style","border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface);min-width:0"));
+}
+async function trackSave(key, patch){ const ex = trackDoc(key); const v = venues().find(x=>x.key===key); await Store.put("tracks", Object.assign({key, name:(v||{}).name||key, lines:[], notes:""}, ex||{}, patch)); }
+{ const _trk = raceTrackHtml; raceTrackHtml = r => _trk(r) + `<button class="btn ghost block" data-act="track" data-k="${esc(venueKey(r.venue||r.name))}">Line choices and past years at ${esc(r.venue||r.name)}</button>`; }
+
+/* ----- Head coach: monthly review ----- */
+const monthKey = d => ymd(d).slice(0,7);
+function reviewDue(c){ const d = c.today; if (d.getDate() > 7) return false; const firstSun = (() => { for (let i=1;i<=7;i++){ const x = new Date(d.getFullYear(), d.getMonth(), i); if (x.getDay()===0) return i; } })(); if (d.getDate() < firstSun) return false; const prev = monthKey(addDays(new Date(d.getFullYear(), d.getMonth(), 1), -1)); return !((Store.settings.reviews||{})[prev]); }
+function monthStats(y, m){
+  const a = ymd(new Date(y, m, 1)), b = ymd(new Date(y, m+1, 0)); const inM = x => x.date >= a && x.date <= b;
+  const ss = Store.sessions.filter(inM);
+  return {str:ss.filter(isStrength).length, rides:ss.filter(s=>s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act))).length, mind:(Store.mind||[]).filter(inM).length, bms:Store.benchmarks.filter(inM), races:racesSorted().filter(r=>r.date>=a && r.date<=b)};
+}
+function openReview(){
+  const now = new Date(); const pm = new Date(now.getFullYear(), now.getMonth()-1, 1); const key = monthKey(pm);
+  const s = monthStats(pm.getFullYear(), pm.getMonth()); const s0 = monthStats(pm.getFullYear(), pm.getMonth()-1);
+  const ex = (Store.settings.reviews||{})[key] || {};
+  const bms = Store.benchmarks.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+  const gains = BENCH.map(b => { const v = bms.filter(x=>x.date <= ymd(new Date(pm.getFullYear(), pm.getMonth()+1, 0))).map(x=>x[b.k]).filter(x=>x!=null&&x!==""); return v.length>1 ? `${b.name}: ${v[v.length-2]} → ${v[v.length-1]} ${b.unit}` : null; }).filter(Boolean);
+  const delta = (a,b) => b ? (a>b?` <span style="color:var(--good)">▲ ${a-b}</span>`:a<b?` <span class="muted">▼ ${b-a}</span>`:"") : "";
+  openSheet(`<div class="sheethead"><div><span class="label">Head coach · monthly review</span><h2 style="font-size:30px">${MON[pm.getMonth()]} in one screen</h2></div>${closeBtn}</div>
+    <div class="grid3 card"><div><div class="big">${s.str}${delta(s.str,s0.str)}</div><div class="small muted">strength</div></div><div><div class="big">${s.rides}${delta(s.rides,s0.rides)}</div><div class="small muted">rides and skills</div></div><div><div class="big">${s.mind}${delta(s.mind,s0.mind)}</div><div class="small muted">mind sessions</div></div></div>
+    ${gains.length?`<section class="card stack"><span class="label">Benchmark changes</span><ul class="evlist">${gains.map(g=>`<li>${esc(g)}</li>`).join("")}</ul></section>`:""}
+    ${s.races.length?`<section class="card stack"><span class="label">Races</span>${s.races.map(raceLine).join("")}</section>`:""}
+    <section class="card stack"><span class="label">Season goals · one line each</span>${goalsActive().length?goalsActive().map(g=>`<div class="field"><label>${esc(g.text)}</label><input data-rev="${esc(g.id)}" maxlength="100" value="${esc((ex.notes||{})[g.id]||"")}" placeholder="Closer, same, or further? Why?"></div>`).join(""):`<div class="small muted">No active goals. <button class="linkbtn" data-act="goals">Set some</button></div>`}</section>
+    <section class="card stack"><span class="label">Next month's one focus</span><input id="rev-focus" maxlength="100" value="${esc(ex.focus||"")}" placeholder="e.g. Hard starts every skills session"><div class="small muted">Shows in your daily brief all month. One thing beats five.</div></section>
+    <button class="btn primary block" data-act="revsave" data-k="${key}">Save review</button>`);
+  overlay.querySelectorAll("[data-rev],#rev-focus").forEach(i => i.setAttribute("style","border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface);min-width:0;width:100%"));
+}
+function monthFocus(){ const rv = Store.settings.reviews||{}; const k = Object.keys(rv).sort().pop(); if (!k || !rv[k].focus) return null; const at = rv[k].at||0; return (Date.now()-at) < 45*86400000 ? rv[k] : null; }
+TEAM.brief.push(c => reviewDue(c) ? [{p:3.9, role:"coach", t:"First Sunday: your monthly review is ready. Five minutes.", act:"review", btn:"Start"}] : []);
+TEAM.home.coach.push({o:15, fn:c => { const f = monthFocus(); return `<section class="card row between" style="gap:12px"><div style="min-width:0;flex:1"><span class="label">Monthly review</span><div style="font-weight:700">${f?`Focus: ${esc(f.focus)}`:"First Sunday of each month"}</div><div class="small muted">Goals, benchmark changes, and one focus for next month.</div></div><button class="btn sm ${reviewDue(c)?"primary":"ghost"}" data-act="review">${reviewDue(c)?"Start":"Open"}</button></section>`; }});
+// the month's focus beats a season goal in the brief, unless a fresh race debrief has its own
+{ const i = TEAM.brief.findIndex(f => /Season goal: /.test(f.toString())); if (i>=0){ const _f = TEAM.brief[i]; TEAM.brief[i] = c => { const mf = monthFocus(); const lf = latestFocus(); if (mf && !(lf && lf.race.debrief && lf.race.debrief.at > (mf.at||0))) return [{p:5, role:"coach", t:`This month's focus: ${mf.focus}.`}]; return _f(c); }; } }
+
+/* ----- clicks and forms ----- */
+async function team3Click(a, t){
+  switch(a){
+    case "tododone": { const td = Store.todos.find(x=>x.id===t.dataset.id); if (td){ await Store.put("todos", Object.assign({}, td, {done:true, doneAt:Date.now()})); toast("Done. One less thing."); } return true; }
+    case "track": openTrack(t.dataset.k); return true;
+    case "trackadd": { openSheet(`<div class="sheethead"><div><span class="label">Track library</span><h2 style="font-size:30px">Add a track</h2></div>${closeBtn}</div><form id="trknew" class="stack"><div class="field"><label for="tk-n">Venue or trail</label><input id="tk-n" maxlength="60" required placeholder="e.g. Mount Fromme"></div><button class="btn primary block" type="submit">Add</button></form>`); return true; }
+    case "linerm": { const d = trackDoc(t.dataset.k); if (d){ const ls = (d.lines||[]).slice(); ls.splice(Number(t.dataset.i),1); await trackSave(t.dataset.k, {lines:ls}); } openTrack(t.dataset.k); return true; }
+    case "review": openReview(); return true;
+    case "revsave": { const notes = {}; overlay.querySelectorAll("[data-rev]").forEach(i => { if (i.value.trim()) notes[i.dataset.rev] = i.value.trim(); }); const rv = Object.assign({}, Store.settings.reviews||{}, {[t.dataset.k]:{notes, focus:$("#rev-focus").value.trim(), at:Date.now()}}); await Store.setSettings({reviews:rv}); closeOverlay(); toast("Review saved. New month, one focus."); return true; }
+  }
+  return false;
+}
+TEAM.clicks.push(team3Click);
+document.addEventListener("click", e => { const b = e.target.closest("[data-why]"); if (!b) return; b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed")!=="true")); });
+document.addEventListener("submit", async e => {
+  const f = e.target;
+  if (f.classList.contains("todoadd")){ e.preventDefault(); const v = f.querySelector("input").value.trim(); if (!v) return; await Store.put("todos", {role:f.dataset.role, text:v, done:false, savedAt:Date.now()}); return; }
+  if (f.id==="lineadd"){ e.preventDefault(); const fe = $("#ln-f").value.trim(); if (!fe){ toast("Name the feature."); return; } const k = f.dataset.k; const d = trackDoc(k); await trackSave(k, {lines:((d||{}).lines||[]).concat([{f:fe, a:$("#ln-a").value.trim(), b:$("#ln-b").value.trim(), pick:overlay._linePick||"A", cond:$("#ln-c").value.trim()}])}); openTrack(k); toast("Line saved"); return; }
+  if (f.id==="trknew"){ e.preventDefault(); const n = $("#tk-n").value.trim(); if (!n) return; await Store.put("tracks", {key:venueKey(n), name:n, lines:[], notes:""}); openTrack(venueKey(n)); return; }
+});
+document.addEventListener("focusout", async e => { if (e.target.id !== "tr-notes") return; await trackSave(e.target.dataset.k, {notes:e.target.value.trim()}); toast("Notes saved"); });
 
 /* ============ Phase A click handling ============ */
 async function phaseAClick(a, t){
