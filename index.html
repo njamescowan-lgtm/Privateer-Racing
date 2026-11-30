@@ -300,6 +300,7 @@ details.ref p{margin:8px 0 0;font-size:14px;color:var(--muted)}
 .cue b{font-family:var(--display);font-size:24px;font-weight:800;line-height:1.1}
 .evlist{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:15px}
 .card>.bar{height:8px;border-radius:4px;background:var(--surface2);overflow:hidden}.card>.bar i{display:block;height:100%;background:var(--good)}
+#tireadd input,#setupsave input{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface);min-width:0;width:100%}
 details.more{border-top:1px solid var(--line);padding-top:12px}
 details.more>summary{font-family:var(--display);font-weight:600;text-transform:uppercase;letter-spacing:.06em;font-size:14px;color:var(--muted);cursor:pointer;min-height:32px}
 .advice.ok{background:color-mix(in srgb,var(--good) 14%,var(--surface))}
@@ -1966,8 +1967,8 @@ async function raceClick(a, t){
       if (sec && sec.photo && !Store.races.some(x=>(x.sections||[]).some(s=>s.photo===sec.photo))){ try { await IDB.del("photos", sec.photo); } catch(e){} }
       raceTab = "track"; openRace(id); toast("Section deleted"); return true; }
     case "prsave": { const st = overlay._prun || {}; const runs = (r.runs||[]).slice(); const n = runs.reduce((a,x)=>Math.max(a,x.n),0)+1;
-      runs.push({n, feel:st.feel, good:st.good||[], bad:st.bad||[], crash:!!st.crash, time:parseTime($("#pr-time").value), setup:$("#pr-setup").value.trim()||null, video:$("#pr-video").value.trim()||null, note:$("#pr-note").value.trim(), at:Date.now()});
-      await raceSave(id, {runs}); overlay._prun = null; toast(`Run ${n} saved`); openRace(id); return true; }
+      runs.push({n, feel:st.feel, good:st.good||[], bad:st.bad||[], crash:!!st.crash, time:parseTime($("#pr-time").value), setup:$("#pr-setup").value.trim()||null, video:$("#pr-video").value.trim()||null, note:$("#pr-note").value.trim(), bike:!!st.bike, at:Date.now()});
+      await raceSave(id, {runs}); if (st.bike) await bikeNoteToMech(r, $("#pr-note").value.trim()); overlay._prun = null; toast(st.bike ? `Run ${n} saved. Mechanic has the note` : `Run ${n} saved`); openRace(id); return true; }
     case "prdel": await raceSave(id, {runs:(r.runs||[]).filter(x=>x.n!==Number(t.dataset.n))}); openRace(id); return true;
     case "setupsnap": { const b = Store.bikes.find(x=>x.id===t.dataset.b); if (!b) return true; const vals = {}; SETUP_FIELDS.forEach(([g,fs])=>fs.forEach(([k])=>{ if (b.setup && b.setup[k]!=null) vals[k] = b.setup[k]; else if (b[k]!=null) vals[k] = b[k]; })); await raceSave(id, {setup:{bike:b.id, vals, at:Date.now()}}); toast("Setup saved to this race"); openRace(id); return true; }
     case "logsub": logSub = t.dataset.v; lsSet("dh-logsub", logSub); render(); window.scrollTo(0,0); return true;
@@ -2174,11 +2175,11 @@ TEAM.brief.push(c => {
   const out = []; const d = dailyFor(ymd(c.today)); const x = activeRtr();
   if (x) out.push({p:1, role:"trainer", t:`Return to ride, step ${x.rtr.step} of 6: ${RTR_STEPS[x.rtr.step-1].t.toLowerCase()}. Nothing beyond this step today.`, act:"rtr", id:x.id, btn:"Open"});
   else if (lowDay(d)) { const ts = todaysSession(c); out.push({p:1, role:"trainer", t: ["str","catchup","skills"].includes(ts.kind) ? `Rough morning (${dailyLine(d)}). Do the 10-minute version or just mobility. It still counts.` : `Rough morning (${dailyLine(d)}). Good thing it's a rest day: easy on yourself, early night.`, low:1}); }
-  const rs = raceSoon(c.today); if (rs) out.push({p:1, role:"coach", t:`${raceShort(rs)} ${daysTo(rs.date)<=0?"is on":`in ${daysTo(rs.date)} day${daysTo(rs.date)>1?"s":""}`}: no strength work now. Easy spin, sleep, and the pre-race routine.`});
+  const rs = raceSoon(c.today); if (rs) out.push({p:1, role:"coach", t:`${raceShort(rs)} ${daysTo(rs.date)<=0?"is on":`in ${daysTo(rs.date)} day${daysTo(rs.date)>1?"s":""}`}: no strength work now. Easy spin, sleep, and the pre-race routine.`, next:{act:"race", id:rs.id, tab:"day", label: daysTo(rs.date)<=0 ? "Open race day" : "Race-day plan and kit"}});
   return out;
 });
 TEAM.brief.push(c => {
-  if (activeRtr()) return [];
+  if (activeRtr() || raceSoon(c.today)) return [];
   const ts = todaysSession(c); const dd = dailyFor(ymd(c.today)); const low = lowDay(dd); const rd = readiness(dd); const rdTxt = rd && !low ? ` Readiness ${rd.label.toLowerCase()} (${dailyLine(dd)}).` : "";
   if (ts.kind==="str") return [{p:2, role:"trainer", t:`Workout ${ts.L==="AC"?"A+C":ts.L}, ${ts.name.toLowerCase()}. 20 to 30 min, or the 10-minute version if you're flat.${rdTxt}`, next:{act:"preview", w:ts.L, label:low?`10-min version of Workout ${ts.L==="AC"?"A+C":ts.L}`:`Start Workout ${ts.L==="AC"?"A+C":ts.L}`, mini:low}}];
   if (ts.kind==="skills") return [{p:2, role:"trainer", t:"Skills session on the bike today, 30 to 45 min. Ride it fresh.", next:{act:"preview", w:"S", label:"Open skills session"}}];
@@ -2189,7 +2190,7 @@ TEAM.brief.push(c => {
 TEAM.brief.push(c => {
   const out = []; const nr = nextRace(c.today); if (!nr) return out; const d = daysTo(nr.date);
   serviceDue().filter(x => x.st.cls==="over" || d <= 42).slice(0,1).forEach(x => out.push({p:3, role:"mech", t:`${x.sv.name} ${x.st.cls==="over"?"is due now":"is due soon"} on ${x.b.name} (${x.st.h} of ${x.sv.hours} h).`, act:"role", k:"mech", btn:"Bike"}));
-  if (d <= 21 && d >= 0 && !nr.licence) out.push({p:3, role:"coach", t:`Pick your licence for ${raceShort(nr)} (${d} days).`, act:"race", id:nr.id, btn:"Race info"});
+  if (d <= 21 && d >= 1 && !nr.licence) out.push({p:3, role:"coach", t:`Pick your licence for ${raceShort(nr)} (${d} days).`, act:"race", id:nr.id, btn:"Race info"});
   if (d <= 7 && d >= 0 && !(nr.sections||[]).length) out.push({p:3, role:"scout", t:`No track sections yet for ${raceShort(nr)}. Map them on the track walk.`, act:"race", id:nr.id, tab:"track", btn:"Track"});
   if (d <= 3 && d >= 0){ const kit = nr.kit||{}; const nk = (kit.items||DEFAULT_KIT).length, dk = (kit.done||[]).length; if (dk < nk) out.push({p:3, role:"coach", t:`Kit list ${dk} of ${nk} packed for ${raceShort(nr)}.`, act:"race", id:nr.id, tab:"day", btn:"Kit"}); }
   if (d <= 2 && d >= 0 && !nr.start) out.push({p:3, role:"coach", t:`Add your start time for ${raceShort(nr)} so the race-day timeline fills in.`, act:"race", id:nr.id, tab:"day", btn:"Add"});
@@ -2230,7 +2231,7 @@ function briefCard(c){
   const n = nextIt && nextIt.next;
   let h = `<section class="card stack brief"><div class="row between"><span class="label">Head coach · today</span><button class="linkbtn small" data-act="role" data-k="coach">Team</button></div>
     <div class="briefhead">${esc(briefHeader(c))}</div>`;
-  if (n) h += `<div class="nextact"><span class="label">Do this next</span><div style="font-weight:600">${esc(nextIt.t)}</div><button class="btn primary block" data-act="${n.mini?"startmini":n.act}" data-w="${esc(n.w)}">${esc(n.label)}</button>${n.mini||n.act!=="preview"||!isStrength({w:n.w})?"":(["S","I"].includes(n.w)?"":`<button class="linkbtn small" data-act="startmini" data-w="${esc(n.w)}" style="align-self:center">Low energy? Do the 10-minute version</button>`)}</div>`;
+  if (n) h += `<div class="nextact"><span class="label">Do this next</span><div style="font-weight:600">${esc(nextIt.t)}</div><button class="btn primary block" data-act="${n.mini?"startmini":n.act}" data-w="${esc(n.w||"")}" ${n.id?`data-id="${esc(n.id)}"`:""} ${n.tab?`data-tab2="${esc(n.tab)}"`:""}>${esc(n.label)}</button>${n.mini||n.act!=="preview"||!isStrength({w:n.w})?"":(["S","I"].includes(n.w)?"":`<button class="linkbtn small" data-act="startmini" data-w="${esc(n.w)}" style="align-self:center">Low energy? Do the 10-minute version</button>`)}</div>`;
   h += `<ul class="brieflist">${rest.map(x => `<li class="${x.p<=1?"warn":""}"><span class="who">${roleIco(x.role)}</span><span><b>${esc(roleName(x.role))}:</b> ${esc(x.t)} ${itemBtn(x)}</span></li>`).join("")}</ul>`;
   h += d ? `<div class="row between small"><span class="muted">✓ Checked in: ${esc(dailyLine(d)||"saved")}</span><button class="linkbtn small" data-act="daily">Edit</button></div>`
          : `<button class="btn ghost block" data-act="daily">Morning check-in · 20 s</button>`;
@@ -2526,7 +2527,7 @@ ACT_TYPES.splice(ACT_TYPES.length-1, 0, {k:"mobility", name:"Mobility", tag:"Mob
 TEAM.brief.push(c => {
   const ts = todaysSession(c); const yPark = Store.sessions.some(s => s.w==="X" && s.act==="park" && s.date===ymd(addDays(c.today,-1)) && (s.dur||0) >= 3*3600);
   const doneMob = Store.sessions.some(s => s.w==="X" && s.act==="mobility" && s.date===ymd(c.today));
-  if (doneMob || activeRtr()) return [];
+  if (doneMob || activeRtr() || raceSoon(c.today)) return [];
   if (ts.kind==="rest" || (yPark && ts.kind!=="str")) return [{p:2.1, role:"trainer", t: yPark ? "Long park day yesterday. Ten minutes of mobility helps tomorrow's legs and forearms." : "Rest day. If you feel like it, 10 minutes of mobility: a small win with a big payoff on the bike.", next:{act:"mobility", label:"Start 10-min mobility"}}];
   return [];
 });
@@ -2737,6 +2738,175 @@ document.addEventListener("submit", async e => {
   if (f.id==="trknew"){ e.preventDefault(); const n = $("#tk-n").value.trim(); if (!n) return; await Store.put("tracks", {key:venueKey(n), name:n, lines:[], notes:""}); openTrack(venueKey(n)); return; }
 });
 document.addEventListener("focusout", async e => { if (e.target.id !== "tr-notes") return; await trackSave(e.target.dataset.k, {notes:e.target.value.trim()}); toast("Notes saved"); });
+
+/* ============ Team phase 4: race-weekend fuel, hydration, caffeine trials, setup library, tire log, bike notes ============ */
+COLLS.push("fuel","setups","tires");
+COLLS.forEach(cn => { if (!Store[cn]) Store[cn] = []; });
+const wkg = () => Number(Store.settings.weight) || null;
+const r10 = x => Math.round(x/10)*10;
+
+/* ----- caffeine trials ----- */
+const cafTrials = () => (Store.fuel||[]).filter(x=>x.kind==="caf").sort(byDate);
+const cafScore = x => (x.focus||3) - Math.max(0,(x.nerves||3)-2) - Math.max(0, 3-(x.sleep||3));
+function bestCaf(){ const ts = cafTrials(); if (!ts.length) return null; return ts.slice().sort((a,b)=>cafScore(b)-cafScore(a) || a.mg-b.mg)[0]; }
+function cafDose(){ const b = bestCaf(); const w = wkg(); if (b) return {mg:b.mg, min:b.minBefore||60, tried:true}; if (!w) return null; return {mg:`${r10(w*2)} to ${r10(w*3)}`, min:60, tried:false}; }
+function cafCard(){
+  const ts = cafTrials(); const b = bestCaf(); const w = wkg();
+  return `<section class="card stack"><span class="label">Caffeine trials</span>
+    <div class="small muted">Try it on 2 training days before race day. Start low${w?`: ${r10(w*2)} to ${r10(w*3)} mg (2 to 3 mg/kg)`:" (2 to 3 mg/kg)"}, about 60 min before. DH rewards calm and alert, not jittery.</div>
+    ${b?`<div class="advice ok">Best so far: <b>${esc(b.mg)} mg, ${esc(b.minBefore||60)} min before</b> (focus ${b.focus}/5, nerves ${b.nerves}/5). Your race plan uses this.</div>`:""}
+    ${ts.slice(0,4).map(x=>`<div class="row between small" style="border-top:1px solid var(--line);padding-top:6px"><span>${esc(fmtD(parseYmd(x.date)))} · ${esc(x.mg)} mg at −${esc(x.minBefore||60)} · focus ${x.focus||"–"}, nerves ${x.nerves||"–"}, sleep ${x.sleep||"–"}</span><button class="linkbtn" data-act="fueldel" data-id="${esc(x.id)}">Remove</button></div>`).join("")}
+    <button class="btn sm ghost" data-act="caftrial">+ Log a trial</button></section>`;
+}
+function openCafTrial(){
+  const st = {focus:null, nerves:null, sleep:null}; const w = wkg();
+  const sc = (k, label, lo, hi) => `<div class="field"><label>${label}</label><div class="scale" data-cq="${k}">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>${lo}</span><span>${hi}</span></div></div>`;
+  openSheet(`<div class="sheethead"><div><span class="label">Nutritionist</span><h2 style="font-size:30px">Caffeine trial</h2></div>${closeBtn}</div>
+    <div class="grid2"><div class="field"><label for="cf-mg">Dose (mg)</label><input id="cf-mg" type="number" inputmode="numeric" value="${w?r10(w*2.5):200}"></div><div class="field"><label for="cf-min">Minutes before riding</label><input id="cf-min" type="number" inputmode="numeric" value="60"></div></div>
+    <div class="small muted">Coffee is about 80 to 120 mg a cup, a gel 25 to 100 mg, a caffeine pill usually 100 or 200 mg.</div>
+    ${sc("focus","Focus on the bike","Foggy","Sharp")}${sc("nerves","Jitters or nerves","Calm","Shaky")}${sc("sleep","Sleep that night","Poor","Normal")}
+    <button class="btn primary block" data-act="cafsave">Save trial</button>`);
+  overlay._caf = st;
+  overlay.querySelectorAll("[data-cq]").forEach(g => g.addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; st[g.dataset.cq] = Number(b.dataset.v); g.querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(x===b))); }));
+}
+
+/* ----- hydration check ----- */
+const hydChecks = () => (Store.fuel||[]).filter(x=>x.kind==="hyd").sort(byDate);
+const hydLoss = x => x.pre && x.post ? (x.pre - x.post)/x.pre*100 : null;
+function hydCard(){
+  const hs = hydChecks(); const last = hs[0]; const avg = hs.length ? hs.map(hydLoss).filter(v=>v!=null).reduce((a,b)=>a+b,0)/hs.length : null;
+  return `<section class="card stack"><span class="label">Hydration check</span>
+    <div class="small muted">Weigh in before and after a long park or practice day. Keep the loss under 2%, then drink back 150% of what you lost over the next few hours, with a little salt.</div>
+    ${last?`<div class="advice ${hydLoss(last)>=2?"warn":"ok"}">Last: lost <b>${hydLoss(last).toFixed(1)}%</b> (${(last.pre-last.post).toFixed(1)} kg) on ${esc(fmtD(parseYmd(last.date)))}. ${hydLoss(last)>=2?"Too much: drink more through the day.":"Good."} Drink back about <b>${(Math.max(0,last.pre-last.post)*1.5).toFixed(1)} L</b>.</div>`:""}
+    ${hs.length>1?`<div class="small muted">Your typical loss: ${avg.toFixed(1)}% over ${hs.length} days.</div>`:""}
+    <form id="hydform" class="stack" style="gap:8px"><div class="grid3"><div class="field compact"><label for="hy-pre">Before (kg)</label><input id="hy-pre" type="number" inputmode="decimal" step="0.1" value="${esc(wkg()||"")}"></div><div class="field compact"><label for="hy-post">After (kg)</label><input id="hy-post" type="number" inputmode="decimal" step="0.1"></div><div class="field compact"><label for="hy-drank">Drank (L)</label><input id="hy-drank" type="number" inputmode="decimal" step="0.1"></div></div>
+      <button type="button" class="check" id="hy-hot" aria-pressed="false"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)">Hot day</span></button>
+      <button class="btn sm primary" type="submit">Work it out</button></form></section>`;
+}
+
+/* ----- race-weekend fuel plan ----- */
+function fuelItems(r){
+  const w = wkg(); if (!w || r.fuelOff) return []; const out = []; const late = r.start && Number(r.start.split(":")[0]) >= 11; const cd = cafDose();
+  out.push({m:240, t:`Drink ${r10(w*5)} to ${r10(w*7)} mL of water (5 to 7 mL/kg). Dark pee? Another ${r10(w*3)} to ${r10(w*5)} mL at 2 hours out`, fuel:1});
+  if (late) out.push({m:210, t:"Proper meal: carbs plus some protein, low fat and fibre (rice, pasta, bagel, eggs)", fuel:1});
+  else out.push({m:105, t:"Light, low-fibre carb snack: banana, white bagel, rice cakes with honey", fuel:1});
+  if (cd) out.push({m:cd.min, t:`Caffeine: ${cd.mg} mg${cd.tried?" (your tested dose)":" (low end, 2 to 3 mg/kg)"}`, fuel:1, caf:1});
+  out.push({m:25, t:"Last small snack if hungry: gel or chews. A sports-drink mouth rinse in the gate is fine", fuel:1});
+  return out;
+}
+{ const _tl = timelineOf; timelineOf = r => { const base = _tl(r); const f = fuelItems(r); if (!f.length) return base; return base.filter(x => !(f.some(y=>y.caf) && /caffeine/i.test(x.t)) && !/^Snack \(banana/.test(x.t) && !/^Gel or chews$/.test(x.t)).concat(f); }; }
+function fuelPlanCard(r){
+  const w = wkg();
+  if (!w) return `<section class="card stack"><span class="label">Fuel plan · Nutritionist</span><div class="small muted">Set your body weight in Team, Nutritionist, and the plan fills in here and on your race-day timeline.</div><button class="btn sm ghost" data-act="role" data-k="fuel">Set weight</button></section>`;
+  const d0 = parseYmd(startDate(r)); const day = n => fmtDow(addDays(d0, n));
+  return `<section class="card stack"><div class="row between"><span class="label">Fuel plan · Nutritionist</span><button class="linkbtn small" data-act="fueltoggle" data-id="${esc(r.id)}">${r.fuelOff?"Turn on":"Turn off"}</button></div>
+    ${r.fuelOff?`<div class="small muted">Fuel steps are off for this race's timeline.</div>`:`<ul class="evlist">
+      <li><b>${esc(day(-3))} on:</b> top up carbs at every meal (extra rice, pasta, bread). Don't try new foods.</li>
+      <li><b>Track walk and practice days:</b> snack between lifts, a bottle an hour, salty snacks in the heat. No caffeine after 2 pm, it costs sleep.</li>
+      <li><b>Race day:</b> meal, fluid, caffeine and last snack are on the timeline above${r.start?" at clock times":" once you add your start time"}.</li>
+      <li><b>After:</b> carbs plus protein within an hour (recovery shake or chocolate milk). Drink back 150% of what you lost.</li></ul>`}
+    <div class="small muted">General guidance from sports-nutrition position stands, not a personal plan.</div></section>`;
+}
+DEFAULT_KIT.push("Salty snacks (pretzels, jerky)","Recovery shake or chocolate milk","Caffeine (your tested dose)");
+{ const _day2 = raceDayHtml; raceDayHtml = r => { const h = _day2(r); const i = h.indexOf('<section class="card"><div class="row between"><span class="label">Kit list'); return i>=0 ? h.slice(0,i) + fuelPlanCard(r) + h.slice(i) : h + fuelPlanCard(r); }; }
+
+/* ----- race-day check on the Result tab ----- */
+function fuelCheckHtml(r){
+  const fc = r.fuelCheck||{}; const q = (k, t) => `<div class="row between small" style="gap:8px"><span>${t}</span><span class="seg" style="display:flex"><button type="button" data-act="fcheck" data-id="${esc(r.id)}" data-k="${k}" data-v="1" aria-pressed="${fc[k]===true}" style="min-height:36px;padding:4px 12px">Yes</button><button type="button" data-act="fcheck" data-id="${esc(r.id)}" data-k="${k}" data-v="0" aria-pressed="${fc[k]===false}" style="min-height:36px;padding:4px 12px">No</button></span></div>`;
+  return `<section class="card stack"><span class="label">Race-day fuel check</span>${q("ate","Ate to plan?")}${q("drank","Drank to plan?")}${q("caf","Caffeine on time (or skipped on purpose)?")}${(fc.ate===false||fc.drank===false||fc.caf===false)?`<div class="small muted">Noted. If you felt flat, the nutritionist will look at this first.</div>`:""}</section>`;
+}
+{ const _res4 = raceResultHtml; raceResultHtml = r => { const h = _res4(r); const i = h.indexOf('<section class="card stack"><span class="label">Where it went wrong'); return i>=0 ? h.slice(0,i) + fuelCheckHtml(r) + h.slice(i) : h + fuelCheckHtml(r); }; }
+
+/* ----- Nutritionist home and brief ----- */
+TEAM.home.fuel.push({o:30, fn:c => { const nr = nextRace(c.today); return nr && daysTo(nr.date) <= 21 ? `<section class="card row between" style="gap:12px"><div style="min-width:0;flex:1"><span class="label">Race weekend</span><div style="font-weight:700">${esc(nr.name)}</div><div class="small muted">Fuel plan and race-day timings, built from your start time.</div></div><button class="btn sm primary" data-act="race" data-id="${esc(nr.id)}" data-tab2="day">Open</button></section>` : ""; }});
+TEAM.home.fuel.push({o:50, fn:c => hydCard()});
+TEAM.home.fuel.push({o:60, fn:c => cafCard()});
+TEAM.brief.push(c => { const nr = nextRace(c.today); if (!nr || !wkg()) return []; const d = daysTo(startDate(nr)); const out = [];
+  if (d===0 && nr.start && !nr.fuelOff){ const cd = cafDose(); out.push({p:1.4, role:"fuel", t:`Meal or snack, fluid${cd?`, ${cd.mg} mg caffeine at ${minToClock(nr.start, cd.min)}`:""}. It's all on your race-day timeline.`, act:"race", id:nr.id, tab:"day", btn:"Timeline"}); }
+  else if (d>0 && d<=3) out.push({p:3.5, role:"fuel", t:"Carb top-up starts now: extra rice, pasta or bread at each meal. Nothing new.", act:"race", id:nr.id, tab:"day", btn:"Fuel plan"});
+  else if (d>3 && d<=21 && !cafTrials().length) out.push({p:4.3, role:"fuel", t:`Try your race caffeine on a training day before ${raceShort(nr)}.`, act:"caftrial", btn:"Log a trial"});
+  return out; });
+
+/* ----- Mechanic: setup library ----- */
+const SETUP_CONDS = ["Dry","Mixed","Wet"];
+function setupVals(b){ const vals = {}; SETUP_FIELDS.forEach(([g,fs])=>fs.forEach(([k])=>{ if (b.setup && b.setup[k]!=null && b.setup[k]!=="") vals[k] = b.setup[k]; })); return vals; }
+function setupSummary(v){ return [v.forkPsi?`fork ${v.forkPsi} psi`:"", v.forkLSC!=null?`LSC ${v.forkLSC}`:"", v.forkReb!=null?`reb ${v.forkReb}`:"", v.shockPsi?`shock ${v.shockPsi}`:"", v.tyreF||v.tyreR?`tyres ${v.tyreF||"–"}/${v.tyreR||"–"}`:"", v.tyres||""].filter(Boolean).join(" · "); }
+function suggestSetup(r, cond){
+  const k = venueKey(r.venue||r.name);
+  const lib = (Store.setups||[]).filter(s=>venueKey(s.venue)===k).sort(byDate);
+  const fromRaces = racesSorted().filter(x => x.id!==r.id && venueKey(x.venue||x.name)===k && x.setup && x.setup.vals && x.date < r.date).map(x => ({venue:x.venue, cond:x.cond||null, date:x.date, vals:x.setup.vals, notes:`Raced at ${x.name}`})).reverse();
+  const all = lib.concat(fromRaces);
+  return (cond && all.find(s=>s.cond===cond)) || all[0] || null;
+}
+function setupLibCard(){
+  const ss = (Store.setups||[]).slice().sort(byDate); const b = mainBike();
+  return `<section class="card stack"><span class="label">Setup library</span><div class="small muted">Save what worked at a track in given conditions. Race pages suggest the last one used there.</div>
+    ${ss.length?ss.map(s=>`<div class="stack" style="gap:2px;border-top:1px solid var(--line);padding-top:8px"><div class="row between"><b>${esc(s.venue)} · ${esc(s.cond||"Any")}</b><button class="linkbtn small" data-act="setuprm" data-id="${esc(s.id)}">Remove</button></div><div class="small muted">${esc(fmtD(parseYmd(s.date)))} · ${esc(setupSummary(s.vals)||"no numbers")}</div>${s.notes?`<div class="small">${esc(s.notes)}</div>`:""}</div>`).join(""):""}
+    ${b?`<form id="setupsave" class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:10px"><div class="small">Save <b>${esc(b.name)}</b>'s setup as it is now:</div><input id="su-venue" maxlength="60" placeholder="Track or venue" aria-label="Venue" list="su-venues"><datalist id="su-venues">${venues().map(v=>`<option value="${esc(v.name)}">`).join("")}</datalist><div class="daychips" id="su-cond">${SETUP_CONDS.map(x=>`<button type="button" data-v="${x}" aria-pressed="${x==="Dry"}">${x}</button>`).join("")}</div><input id="su-notes" maxlength="100" placeholder="How it felt" aria-label="Notes"><button class="btn sm primary" type="submit">Save to library</button></form>`:`<div class="small muted">Add your bike first.</div>`}</section>`;
+}
+TEAM.home.mech.push({o:30, fn:c => setupLibCard()});
+{ const _pr = racePracticeHtml; racePracticeHtml = r => { const sg = suggestSetup(r, r.cond); const cond = r.cond||null;
+  const box = `<section class="card stack"><span class="label">Mechanic's suggestion</span><div class="daychips">${SETUP_CONDS.map(x=>`<button type="button" data-act="racecond" data-id="${esc(r.id)}" data-v="${x}" aria-pressed="${cond===x}">${x}</button>`).join("")}</div>${sg?`<div class="small">Last setup at ${esc(sg.venue||r.venue)}${sg.cond?` in ${esc(sg.cond).toLowerCase()} conditions`:""} (${esc(sg.date.slice(0,4))}): <b>${esc(setupSummary(sg.vals)||"no numbers saved")}</b>${sg.notes?`. ${esc(sg.notes)}`:""}</div>`:`<div class="small muted">No saved setup for this track yet. Save one from the Mechanic's setup library once you've dialled it in.</div>`}</section>`;
+  return box + _pr(r); }; }
+
+/* ----- Mechanic: tire log ----- */
+const tiresOn = () => (Store.tires||[]).filter(t=>!t.removed).sort((a,b)=>(a.pos||"").localeCompare(b.pos||""));
+function tireCard(){
+  const ts = tiresOn(); const b = mainBike();
+  return `<section class="card stack"><span class="label">Tires</span>
+    ${ts.length?ts.map(t=>{ const bk = Store.bikes.find(x=>x.id===t.bike); const h = bk ? rideHours(bk, t.fitted) : 0; return `<div class="dayitem"><span class="tag">${esc(t.pos)}</span><div class="grow"><b>${esc(t.model||"Tire")}</b><div class="small muted">Fitted ${esc(fmtD(parseYmd(t.fitted)))} · ${h} h ridden${t.psi?` · ${esc(t.psi)} psi`:""}${t.insert?` · ${esc(t.insert)}`:""}${t.notes?` · ${esc(t.notes)}`:""}</div></div><button class="linkbtn small" data-act="tireoff" data-id="${esc(t.id)}">Replaced</button></div>`; }).join(""):`<div class="small muted">Log the tires you're running. Your 2026 baseline: High Roller III, about 22 to 23 psi front and 25 to 26 rear.</div>`}
+    ${b?`<form id="tireadd" class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:10px"><div class="seg" style="display:flex" id="ti-pos"><button type="button" data-v="F" aria-pressed="true" style="flex:1;min-height:40px">Front</button><button type="button" data-v="R" aria-pressed="false" style="flex:1;min-height:40px">Rear</button></div><input id="ti-model" maxlength="50" placeholder="Model, e.g. High Roller III 2.5 DH casing" aria-label="Tire model"><div class="grid2"><input id="ti-psi" maxlength="10" placeholder="psi" aria-label="Pressure"><input id="ti-ins" maxlength="30" placeholder="Insert (optional)" aria-label="Insert"></div><input id="ti-date" type="date" value="${todayKey()}" aria-label="Date fitted"><button class="btn sm ghost" type="submit">Log tire fitted</button></form>`:""}</section>`;
+}
+TEAM.home.mech.push({o:20, fn:c => tireCard()});
+let tirePos = "F";
+
+/* ----- practice notes tagged "bike" go to the mechanic, with a suggested change ----- */
+const BIKE_HINTS = [
+  [/div|bottom|steep/i, "Fork diving: add 1 or 2 clicks of low-speed compression, or 5 psi"],
+  [/harsh|chatter|rough|sting|pump/i, "Harsh: open high-speed compression 1 or 2 clicks, or drop 1 psi in the tires"],
+  [/kick|buck|pogo|back end/i, "Rear kicking: slow the rear rebound 1 or 2 clicks"],
+  [/wash|slid|grip|drift/i, "Losing grip: drop tire pressure 1 psi and check tire wear"],
+  [/brake|lever|fade|spongy/i, "Brakes: check lever reach and pads, bleed if spongy"],
+  [/creak|rattle|noise|click/i, "Noise: check pivots, axles, headset and bolts"],
+  [/flat|burp|rim/i, "Rim hits: add 1 or 2 psi, or an insert"]];
+async function bikeNoteToMech(r, note){
+  const hint = (BIKE_HINTS.find(([re]) => re.test(note||""))||[])[1];
+  await Store.put("todos", {role:"mech", text:`${raceShort(r)} practice: "${(note||"bike issue").slice(0,80)}"${hint?` · Try: ${hint}`:""}`, src:r.id+"|pr"+Date.now(), done:false, savedAt:Date.now()});
+}
+{ const _prh = racePracticeHtml; racePracticeHtml = r => { const h = _prh(r); const st = overlay._prun || {}; const tog = `<button type="button" class="check" data-pbike="1" aria-pressed="${!!st.bike}"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)">Bike issue: send this note to the mechanic</span></button>`; return h.replace('<button class="btn primary block" data-act="prsave"', tog + '<button class="btn primary block" data-act="prsave"'); }; }
+document.addEventListener("click", e => { const b = e.target.closest("[data-pbike]"); if (!b) return; const st = overlay._prun || (overlay._prun = {feel:null, good:[], bad:[], crash:false}); st.bike = !st.bike; b.setAttribute("aria-pressed", String(st.bike)); });
+
+/* ----- clicks and forms ----- */
+async function team4Click(a, t){
+  switch(a){
+    case "caftrial": openCafTrial(); return true;
+    case "cafsave": { const st = overlay._caf||{}; const mg = Number($("#cf-mg").value); if (!mg){ toast("Enter the dose."); return true; } await Store.put("fuel", {kind:"caf", date:todayKey(), mg, minBefore:Number($("#cf-min").value)||60, focus:st.focus, nerves:st.nerves, sleep:st.sleep, savedAt:Date.now()}); closeOverlay(); toast("Trial saved"); return true; }
+    case "fueldel": await Store.del("fuel", t.dataset.id); return true;
+    case "fueltoggle": { const r = raceById(t.dataset.id); if (r){ await raceSave(r.id, {fuelOff:!r.fuelOff}); openRace(r.id); } return true; }
+    case "fcheck": { const r = raceById(t.dataset.id); if (r){ await raceSave(r.id, {fuelCheck:Object.assign({}, r.fuelCheck||{}, {[t.dataset.k]: t.dataset.v==="1"})}); openRace(r.id); } return true; }
+    case "racecond": { const r = raceById(t.dataset.id); if (r){ await raceSave(r.id, {cond: r.cond===t.dataset.v ? null : t.dataset.v}); openRace(r.id); } return true; }
+    case "setuprm": await Store.del("setups", t.dataset.id); return true;
+    case "tireoff": { const ti = Store.tires.find(x=>x.id===t.dataset.id); if (ti) await Store.put("tires", Object.assign({}, ti, {removed:todayKey()})); toast("Marked replaced. Log the new one below."); return true; }
+  }
+  return false;
+}
+TEAM.clicks.push(team4Click);
+document.addEventListener("click", e => {
+  const c = e.target.closest("#su-cond [data-v], #ti-pos [data-v]"); if (!c) return;
+  c.parentElement.querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(x===c))); if (c.closest("#ti-pos")) tirePos = c.dataset.v;
+});
+document.addEventListener("click", e => { const h = e.target.closest("#hy-hot"); if (h) h.setAttribute("aria-pressed", String(h.getAttribute("aria-pressed")!=="true")); });
+document.addEventListener("submit", async e => {
+  const f = e.target;
+  if (f.id==="hydform"){ e.preventDefault(); const pre = Number($("#hy-pre").value), post = Number($("#hy-post").value); if (!pre || !post){ toast("Enter both weights."); return; }
+    await Store.put("fuel", {kind:"hyd", date:todayKey(), pre, post, drank:Number($("#hy-drank").value)||null, hot:$("#hy-hot").getAttribute("aria-pressed")==="true", savedAt:Date.now()});
+    const loss = (pre-post)/pre*100; toast(loss>=2 ? `Lost ${loss.toFixed(1)}%. Drink about ${((pre-post)*1.5).toFixed(1)} L over the next few hours` : `Lost ${loss.toFixed(1)}%. Nicely managed`); return; }
+  if (f.id==="setupsave"){ e.preventDefault(); const b = mainBike(); const v = $("#su-venue").value.trim(); if (!b || !v){ toast("Name the track."); return; } const cond = (f.querySelector('#su-cond [aria-pressed="true"]')||{dataset:{}}).dataset.v || null;
+    await Store.put("setups", {bike:b.id, venue:v, cond, vals:setupVals(b), notes:$("#su-notes").value.trim(), date:todayKey(), savedAt:Date.now()}); toast("Setup saved to the library"); return; }
+  if (f.id==="tireadd"){ e.preventDefault(); const b = mainBike(); if (!b) return; const model = $("#ti-model").value.trim(); if (!model){ toast("Add the tire model."); return; }
+    const old = tiresOn().find(t=>t.pos===tirePos && t.bike===b.id); if (old) await Store.put("tires", Object.assign({}, old, {removed:todayKey()}));
+    await Store.put("tires", {bike:b.id, pos:tirePos, model, psi:$("#ti-psi").value.trim(), insert:$("#ti-ins").value.trim(), fitted:$("#ti-date").value||todayKey(), savedAt:Date.now()}); tirePos = "F"; toast("Tire logged"); return; }
+});
 
 /* ============ Phase A click handling ============ */
 async function phaseAClick(a, t){
