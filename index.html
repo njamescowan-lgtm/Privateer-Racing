@@ -822,7 +822,7 @@ function openPreview(L){
     const sug = ivSuggest(c); const k = ivSel || sug; const pr = IV_PRESETS[k]; const mins = Math.round(ivSteps(k).reduce((a,x)=>a+(x.secs||0),0)/60);
     openSheet(`<div class="sheethead"><div><span class="label">Conditioning</span><h2 style="font-size:30px">${INTERVALS.name}</h2></div>${closeBtn}</div>
       <p class="muted" style="margin:0">On a trainer or the bike, separate from strength. 1 to 2 a week.</p>
-      <div class="card stack" style="gap:6px">${Object.entries(IV_PRESETS).map(([kk,v])=>`<button type="button" class="check" data-act="ivsel" data-k="${kk}" aria-pressed="${kk===k}"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)"><b>${esc(v.name)}</b>${kk===sug?` <span class="small" style="color:var(--accent)">suggested this week</span>`:""}<br><span class="small muted">${esc(v.sub)}</span></span></button>`).join("")}</div>
+      <div class="card stack" style="gap:6px">${Object.entries(IV_PRESETS).filter(([kk,v])=>!v.hidden || kk===k).map(([kk,v])=>`<button type="button" class="check" data-act="ivsel" data-k="${kk}" aria-pressed="${kk===k}"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)"><b>${esc(v.name)}</b>${kk===sug?` <span class="small" style="color:var(--accent)">suggested this week</span>`:""}<br><span class="small muted">${esc(v.sub)}</span></span></button>`).join("")}</div>
       <div class="card"><b>${esc(pr.name)}</b> · about ${mins} min<div class="small muted">${esc(pr.why)} Warm-up and cool-down spins are built in.</div></div>
       <button class="btn primary block" data-act="start" data-w="I">Start interval timer</button>
       <button class="btn ghost block" data-act="quicklog" data-w="I">Log without timer</button>`);
@@ -1432,10 +1432,10 @@ function openTools(){
 /* ============ Season: races drive the plan after Apr 5 ============ */
 const RACE_PRESETS = [
   {k:"sq", name:"OneUp x SORCA Squamish DH", venue:"Squamish", date:"2027-06-13", days:1, pri:"A", runMin:5, note:"2026 ran on Sun Jun 14. The 2027 date isn't out yet", on:1},
-  {k:"cw", name:"Crankworx Whistler DH", venue:"Whistler", date:"2027-07-22", days:2, pri:"A", runMin:4, note:"Crankworx runs Jul 16 to 25. The DH race date isn't published yet", on:1},
-  {k:"gr", name:"BC Cup Finals, Grouse", venue:"Grouse Mountain", date:"2027-09-11", days:2, pri:"A", runMin:3, note:"Reported, not yet on the organizer's site", on:1},
-  {k:"sp", name:"BC Cup Sun Peaks", venue:"Sun Peaks", date:"2027-07-10", days:2, pri:"B", runMin:3, note:"Optional tune-up before Crankworx"},
-  {k:"rm", name:"BC Cup Red Mountain", venue:"Rossland", date:"2027-08-07", days:2, pri:"B", runMin:3, note:"Optional"}];
+  {k:"cw", name:"Crankworx Whistler DH", venue:"Whistler", date:"2027-07-22", days:2, pri:"A", runMin:5, note:"Crankworx runs Jul 16 to 25. The DH race date isn't published yet", on:1},
+  {k:"gr", name:"BC Cup Finals, Grouse", venue:"Grouse Mountain", date:"2027-09-11", days:2, pri:"A", runMin:4, note:"Reported, not yet on the organizer's site", on:1},
+  {k:"sp", name:"BC Cup Sun Peaks", venue:"Sun Peaks", date:"2027-07-10", days:2, pri:"B", runMin:6.5, note:"Optional tune-up before Crankworx"},
+  {k:"rm", name:"BC Cup Red Mountain", venue:"Rossland", date:"2027-08-07", days:2, pri:"B", runMin:4, note:"Optional"}];
 const calWkOf = ds => Math.floor(dayIdx(parseYmd(ds))/7);
 const raceDay = r => ymd(addDays(parseYmd(r.date), (Number(r.days)||1)-1));
 function racesSorted(){ return (Store.races||[]).filter(r=>r.date).slice().sort((a,b)=>a.date.localeCompare(b.date)); }
@@ -1478,17 +1478,19 @@ const IV_PRESETS = {
   std:{name:"Hard efforts", sub:"6 × 45s hard, 2:30 easy between", why:"General anaerobic work for repeated hard runs."},
   starts:{name:"Standing-start sprints", sub:"6 × 8s from a standstill, 2 min easy between", why:"Start power: the first 10 to 15 seconds of a run predict the rest."},
   bursts:{name:"Pedal bursts", sub:"2 sets of 6 × 15s hard, 45s easy, 3 min between sets", why:"Pedalling punch out of corners, where the flatter middle of a track is won."},
-  sim3:{name:"Race sim, 3 min", sub:"3 × 3 min at race effort, 5 min easy between", why:"About BC Cup length: hold position, pump, and pedal in bursts all the way down."},
-  sim5:{name:"Race sim, 5 min", sub:"2 × 5 min at race effort, 6 min easy between", why:"Squamish length. Builds the fatigue resistance a 5-minute run needs."}};
+  sim3:{name:"Race sim, 3 min", sub:"3 × 3 min at race effort, 5 min easy between", why:"Short-track race length.", hidden:1},
+  sim4:{name:"Race sim, 4 min", sub:"3 × 4 min at race effort, 6 min easy between", why:"About your race-run length at most BC Cup tracks. Hold position, pump, and pedal in bursts all the way down."},
+  sim5:{name:"Race sim, 5 min", sub:"2 × 5 min at race effort, 6 min easy between", why:"Squamish and Crankworx length. Builds the fatigue resistance a 5-minute run needs."},
+  sim6:{name:"Race sim, 6 to 7 min", sub:"2 × 6:30 at race effort, 7 min easy between", why:"For long tracks like Sun Peaks. Pace it so the last minute is still clean."}};
 function ivSteps(k){
   const S = []; const w = (secs, name, cue, sec, easy) => S.push({k:"work", secs, name, cue, sec, easy:easy?1:0, part:"Intervals"}); const r = (secs, name, sec) => S.push({k:"rest", secs, name, sec, part:"Intervals"});
   r(10, "Get on the bike", "Get ready");
-  const long = k==="sim3"||k==="sim5";
+  const long = /^sim/.test(k);
   w(long?300:180, "Easy spin", "Warm up, easy gear", "Warm-up", 1);
   if (long||k==="starts"){ for (let i=1;i<=2;i++){ w(10, "Opener", "Quick spin-up, not all out", `Warm-up · opener ${i} of 2`); r(50, "Easy spin", "Warm-up"); } }
   if (k==="starts") for (let i=1;i<=6;i++){ w(8, "Standing start", "From a standstill, cranks level, explode. 2 or 3 strokes seated-to-standing, full gas", `Sprint ${i} of 6`); r(i<6?120:180, i<6?"Roll easy, come to a stop":"Cool-down spin", i<6?`Recover · ${i} of 6 done`:"Cool-down"); }
   else if (k==="bursts") for (let s=1;s<=2;s++) for (let i=1;i<=6;i++){ w(15, "Pedal burst", "From slow speed like a corner exit. Big gear, hard and smooth", `Set ${s} · burst ${i} of 6`); r(i<6?45:(s<2?180:180), i<6?"Easy":"Set done: easy spin", i<6?`Set ${s} · recover`:(s<2?"Between sets":"Cool-down")); }
-  else if (k==="sim3"||k==="sim5"){ const n = k==="sim3"?3:2, len = k==="sim3"?180:300, rec = k==="sim3"?300:360;
+  else if (/^sim/.test(k)){ const cfg = {sim3:[3,180,300], sim4:[3,240,360], sim5:[2,300,360], sim6:[2,390,420]}[k]; const [n, len, rec] = cfg;
     for (let i=1;i<=n;i++){ w(len, "Race-run effort", "Attack position. Pedal hard for 5 to 10s out of imaginary corners, then hold position and breathe. Don't fade in the last minute", `Run ${i} of ${n}`); r(i<n?rec:180, i<n?"Easy spin":"Cool-down spin", i<n?`Recover · ${i} of ${n} done`:"Cool-down"); } }
   else for (let i=1;i<=6;i++){ w(45, "Hard", "Race-run effort", `Effort ${i} of 6`); r(i<6?150:180, i<6?"Easy spin":"Cool-down spin", i<6?`Recover · ${i} of 6 done`:"Cool-down"); }
   return S;
@@ -1496,10 +1498,10 @@ function ivSteps(k){
 function ivSuggest(c){
   if (c.phase===1) return "std";
   if (c.phase===2) return c.week%2 ? "starts" : "std";
-  if (c.phase===3) return c.week%2 ? "bursts" : "sim3";
+  if (c.phase===3) return c.week%2 ? "bursts" : "sim4";
   const cw = c.wk - (Store.settings.offset||0); const r = c.race || nextRace();
   if (["race","recover"].includes(c.block)) return "starts";
-  if (cw%2) return r && Number(r.runMin)>=4 ? "sim5" : "sim3";
+  if (cw%2){ if (r && Number(r.runMin)>=6) return "sim6"; return ["spring","build","taper"].includes(c.block) || (r && Number(r.runMin)>=5) ? "sim5" : "sim4"; }
   return cw%4===0 ? "bursts" : "starts";
 }
 let ivSel = null;
