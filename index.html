@@ -637,6 +637,7 @@ function renderToday(c){
   if (offset<0) h += `<div class="banner warn"><div>You're repeating weeks: <strong>${-offset} week${offset<-1?"s":""} behind</strong> the calendar. <button class="linkbtn" data-act="resetoffset">Back on schedule</button></div></div>`;
   if (IS_APP && hasAnyData()){ const ba = backupAge(); if (ba==null || ba>=7) h += `<div class="banner warn"><div>${ba==null ? "<strong>You haven't saved a backup yet.</strong> Your log lives only on this phone." : `<strong>Last backup was ${ba} days ago.</strong>`} <button class="linkbtn" data-act="backup">Back up now</button></div></div>`; }
   if (!IS_APP) h += `<div class="banner"><div><strong>This web version is a demo.</strong> Your real log is the installed app on your phone. The two don't sync, so log everything there.</div></div>`;
+  h += rtrBanner();
   const rsoon = raceSoon(c.today);
   if (rsoon) h += `<div class="banner warn"><div><strong>${esc(rsoon.name)} ${daysTo(rsoon.date)<=0?"is on":`in ${daysTo(rsoon.date)} day${daysTo(rsoon.date)>1?"s":""}`}.</strong> No strength work now: easy spins, mobility, and the pre-race routine on race day. <button class="linkbtn" data-act="tools">Tools</button></div></div>`;
   if (dayIdx(c.today) >= 90){ const lastTest = Store.sessions.filter(s=>s.w==="X"&&s.act==="test").map(s=>s.date).sort().pop(); if (!lastTest || daysTo(lastTest) < -28) h += `<div class="banner info"><div><strong>Monthly timed test run.</strong> Time yourself on the same 1 to 3 minute section and film it. <button class="linkbtn" data-act="quicklog" data-w="test">Log a test run</button></div></div>`; }
@@ -897,6 +898,7 @@ function actDetails(s){
     if (s.bike){ const b = Store.bikes.find(x=>x.id===s.bike); if (b) rows.push(["Bike", b.name]); }
     if (s.laps) rows.push(["Laps", s.laps]);
     if (s.time) rows.push(["Time", fmtTime(s.time)]);
+    if (s.armpump) rows.push(["Arm pump", "Yes"]);
     if (s.video) rows.push(["Video", s.video]);
     if (s.cond) rows.push(["Conditions", s.cond]);
     if (s.rpe) rows.push(["Effort", `${s.rpe} / 10`]);
@@ -924,6 +926,7 @@ function openActivity(o){
           <div class="field" id="ac-lapsf"><label for="ac-laps">Laps</label><input id="ac-laps" type="number" inputmode="numeric" min="0" value="${esc(ex?ex.laps||"":"")}"></div>
           <div class="field" id="ac-timef"><label for="ac-time">Time (m:ss)</label><input id="ac-time" type="text" inputmode="decimal" maxlength="9" placeholder="1:42.5" value="${esc(ex&&ex.time?fmtTime(ex.time):"")}"></div></div>
         <div class="field" id="ac-videof"><label for="ac-video">Video link (optional)</label><input id="ac-video" type="url" maxlength="300" placeholder="Paste a Google Photos or YouTube link" value="${esc(ex?ex.video||"":"")}"></div>
+        <button type="button" class="check" id="ac-pump" aria-pressed="${!!(ex&&ex.armpump)}"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)">Arm pump on this ride</span></button>
         <div class="field"><label>Conditions</label><div class="daychips" id="ac-cond">${CONDS.map(x=>`<button type="button" data-cond="${x}" aria-pressed="${st.cond===x}">${x}</button>`).join("")}</div></div>
       </div>
       <div class="field"><label>Effort, 1 (easy) to 10 (all out)</label><div class="rpe" id="ac-rpe">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" data-rpe="${n}" aria-pressed="${st.rpe===n}">${n}</button>`).join("")}</div></div>
@@ -933,6 +936,7 @@ function openActivity(o){
   const typeSel = $("#ac-type");
   const sync = () => { const v = typeSel.value; const ride = RIDE_TYPES.includes(v) || v==="S"; $("#ac-ride").hidden = !ride; $("#ac-lapsf").hidden = v!=="park"; $("#ac-timef").hidden = v!=="test"; $("#ac-videof").hidden = v!=="test"; const pl = $("#ac-place"); if (pl) pl.placeholder = v==="test" ? "Section name, e.g. Fromme: Ladies Only top" : "e.g. Fromme"; };
   typeSel.addEventListener("change", sync); sync();
+  $("#ac-pump").addEventListener("click", e => { const b = e.currentTarget; b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed")!=="true")); });
   overlay.querySelectorAll("[data-rpe]").forEach(b => b.addEventListener("click", () => { st.rpe = Number(b.dataset.rpe); overlay.querySelectorAll("[data-rpe]").forEach(x=>x.setAttribute("aria-pressed", String(x===b))); }));
   overlay.querySelectorAll("[data-cond]").forEach(b => b.addEventListener("click", () => { st.cond = st.cond===b.dataset.cond ? null : b.dataset.cond; overlay.querySelectorAll("[data-cond]").forEach(x=>x.setAttribute("aria-pressed", String(x.dataset.cond===st.cond))); }));
   $("#actform").addEventListener("submit", async e => {
@@ -944,7 +948,7 @@ function openActivity(o){
     const mins = Number($("#ac-dur").value)||0;
     const doc = Object.assign({}, ex||{}, {w: isAct ? "X" : v, act: isAct ? v : null, date, wk, quick:true, entries: ex ? ex.entries||[] : [], dur: mins*60,
       rpe: st.rpe, notes: $("#ac-notes").value.trim(), savedAt: ex ? ex.savedAt : Date.now()});
-    if (ride){ const bs = $("#ac-bike"); doc.bike = bs ? bs.value||null : null; doc.place = $("#ac-place").value.trim()||null; doc.laps = v==="park" ? (Number($("#ac-laps").value)||null) : null; doc.cond = st.cond; doc.time = v==="test" ? parseTime($("#ac-time").value) : null; doc.video = v==="test" ? ($("#ac-video").value.trim()||null) : null; }
+    if (ride){ const bs = $("#ac-bike"); doc.bike = bs ? bs.value||null : null; doc.place = $("#ac-place").value.trim()||null; doc.laps = v==="park" ? (Number($("#ac-laps").value)||null) : null; doc.cond = st.cond; doc.time = v==="test" ? parseTime($("#ac-time").value) : null; doc.video = v==="test" ? ($("#ac-video").value.trim()||null) : null; doc.armpump = $("#ac-pump").getAttribute("aria-pressed")==="true"; }
     else { doc.bike = null; doc.place = null; doc.laps = null; doc.cond = null; }
     try { await Store.put("sessions", doc); closeOverlay(); toast(ex ? "Changes saved" : "Saved to your log"); }
     catch(err){ toast("Couldn't save. Check your connection and try again."); }
@@ -1110,14 +1114,19 @@ const SERVICE_DEFAULTS = [
 const SETUP_FIELDS = [
   ["Fork", [["forkSag","Sag %"],["forkPsi","Pressure (psi)"],["forkTokens","Tokens"],["forkHSC","HSC clicks"],["forkLSC","LSC clicks"],["forkReb","Rebound clicks"]]],
   ["Shock", [["shockSag","Sag %"],["shockPsi","Pressure or spring"],["shockHSC","HSC clicks"],["shockLSC","LSC clicks"],["shockReb","Rebound clicks"]]],
-  ["Tyres", [["tyreF","Front psi"],["tyreR","Rear psi"],["tyres","Tyre models"]]]];
+  ["Tyres", [["tyreF","Front psi"],["tyreR","Rear psi"],["tyres","Tyre models"]]],
+  ["Cockpit", [["leverAngle","Lever angle"],["leverReach","Lever reach"],["grips","Grips"],["barHeight","Bar height, spacers"],["barWidth","Bar width (mm)"],["stem","Stem length (mm)"]]]];
+const TEXT_SETUP = new Set(["tyres","shockPsi","leverAngle","leverReach","grips","barHeight"]);
 const DEFAULT_CHECK = ["Axles and wheels tight","Tyre pressures set","Brakes: lever feel and pads","Stem, bars and headset bolts tight","Suspension pressures set","Chain, derailleur and pedals OK","Helmet, goggles and pads","Neck brace and back protector","Water, tools, phone and first aid"];
 const CRASH_PARTS = ["Head","Neck","Shoulder","Collarbone","Wrist or hand","Back","Hip","Knee","Ankle","None"];
 const CRASH_SEV = ["Walked it off","Sat out the day","Saw a doctor","Hospital"];
 function rideHours(bike, since){
   const created = bike.createdAt ? ymd(new Date(bike.createdAt)) : "2000-01-01";
   const from = since || created;
-  const mins = Store.sessions.filter(s => s.bike===bike.id && (since ? s.date > since : s.date >= from)).reduce((a,s)=>a+(s.dur||0),0)/60;
+  const lapMin = Number((bike.setup||{}).lapMin)||0;
+  // descending time only: on park days use laps × descent minutes, else a third of the day (lifts and queues aren't wear)
+  const ride = s => s.act==="park" ? (s.laps && lapMin ? s.laps*lapMin*60 : (s.dur||0)/3) : (s.dur||0);
+  const mins = Store.sessions.filter(s => s.bike===bike.id && (since ? s.date > since : s.date >= from)).reduce((a,s)=>a+ride(s),0)/60;
   return Math.round(mins/6)/10;
 }
 function svcStatus(bike, sv){
@@ -1128,7 +1137,7 @@ function svcStatus(bike, sv){
 function renderGarage(){
   const bikes = Store.bikes.filter(b=>!b.retired);
   const lc = Store.settings.lastCheck;
-  let h = `<h2 style="font-size:28px">Garage</h2>
+  let h = `<h2 style="font-size:28px">Bike</h2>
   <section class="card row between" style="gap:12px"><div style="min-width:0;flex:1"><span class="label">Pre-ride check</span><div style="font-weight:700">${lc ? `Last done ${esc(fmtDow(new Date(lc)))}` : "Run it before every ride"}</div><div class="small muted">Two minutes on bolts, brakes, tyres and kit.</div></div><button class="btn sm primary" data-act="precheck">Start check</button></section>`;
   h += `<section class="stack"><div class="row between"><span class="label">Bikes</span><button class="btn sm ghost" data-act="bike">+ Add bike</button></div>`;
   if (!bikes.length) h += `<div class="empty">Add your bike to keep its suspension setup and tyre pressures in one place. Ride time you log counts toward service reminders.</div>`;
@@ -1144,6 +1153,9 @@ function renderGarage(){
       <div class="small muted">${hrs} h logged on this bike</div></button>`;
   });
   h += `</section>`;
+  { const since = ymd(addDays(new Date(), -30)); const pumps = Store.sessions.filter(s => s.armpump && s.date >= since).length;
+    if (pumps) h += `<div class="banner info"><div><strong>Arm pump on ${pumps} ride${pumps>1?"s":""} in the last 30 days.</strong> It's often setup: try flatter brake levers, reach set so your fingers don't stretch, grips that fit your hand, and a little less compression to take the sting out. Record changes in the Cockpit section of your bike. On the trail: heavy feet, light hands, brake less.</div></div>`; }
+  h += rtrBanner();
   const crashes = Store.crashes.slice().sort(byDate);
   h += `<section class="card stack"><div class="row between"><h3 style="font-size:22px">Crash log</h3><button class="btn sm ghost" data-act="crash">+ Log a crash</button></div>`;
   if (!crashes.length) h += `<div class="small muted">Hopefully empty. Logging crashes shows patterns, like the same shoulder or the same trail feature, and gives a doctor or physio the history.</div>`;
@@ -1161,11 +1173,11 @@ function openBike(id){
     <div class="grid2"><div class="field"><label for="bk-name">Name</label><input id="bk-name" required maxlength="40" value="${esc(b.name)}" placeholder="e.g. DH bike"></div>
       <div class="field"><label for="bk-type">Type</label><select id="bk-type">${["DH","Enduro","Trail","Dirt jump","Other"].map(t=>`<option ${b.type===t?"selected":""}>${t}</option>`).join("")}</select></div></div>
     <div class="grid2"><div class="field compact"><label for="bk-fork">Fork</label><input id="bk-fork" maxlength="40" value="${esc(b.fork||"")}"></div><div class="field compact"><label for="bk-shock">Shock</label><input id="bk-shock" maxlength="40" value="${esc(b.shock||"")}"></div></div>
-    ${SETUP_FIELDS.map(([grp, fs]) => `<div class="card stack" style="padding:12px"><span class="label">${grp} setup</span><div class="grid3">${fs.map(([k,l]) => fld(k, l, su[k], k==="tyres"||k==="shockPsi"?"text":"number")).join("")}</div></div>`).join("")}
+    ${SETUP_FIELDS.map(([grp, fs]) => `<div class="card stack" style="padding:12px"><span class="label">${grp} setup</span><div class="grid3">${fs.map(([k,l]) => fld(k, l, su[k], TEXT_SETUP.has(k)?"text":"number")).join("")}</div></div>`).join("")}
     <div class="field"><label for="bk-notes">Setup notes</label><textarea id="bk-notes" placeholder="Bar height, brake lever reach, what you changed and why">${esc(su.notes||"")}</textarea></div>
     <div class="card stack" style="padding:12px"><div class="row between"><span class="label">Setups by track</span><button type="button" class="btn sm ghost" data-act="addtrack">+ Track</button></div><div id="tracks">${(b.tracks||[]).map((t,i)=>trackRow(t,i)).join("")||`<div class="small muted">Save what worked on specific tracks, like more LSC for Whistler's A-Line.</div>`}</div></div>`;
   if (ex){
-    h += `<div class="card stack" style="padding:12px"><span class="label">Service · ${rideHours(b,null)} h logged</span><div class="small muted">Typical intervals in ride hours. Change them to match your manufacturer's.</div><div>`;
+    h += `<div class="card stack" style="padding:12px"><span class="label">Service · ${rideHours(b,null)} h logged</span><div class="small muted">Typical intervals in ride hours. Change them to match your manufacturer's. Park days count descending time only: laps × the minutes below, or a third of the day if you don't log laps.</div>${fld("lapMin", "Descent minutes per lap", su.lapMin, "number")}<div>`;
     (b.services||[]).forEach((sv,i) => { const st = svcStatus(b, sv);
       h += `<div class="svc ${st.cls}"><div><b>${esc(sv.name)}</b><div class="small muted">${st.h} of <input type="number" inputmode="numeric" data-svh="${i}" value="${esc(sv.hours)}" style="width:56px;border:1px solid var(--line);border-radius:6px;padding:2px 4px;background:var(--surface)" aria-label="${esc(sv.name)} interval hours"> h${sv.last?` · last done ${esc(fmtD(parseYmd(sv.last)))}`:""}</div></div><div class="row" style="gap:6px"><span class="status ${st.cls}">${st.txt}</span><button type="button" class="btn sm ghost" data-act="svcdone" data-i="${i}">Done today</button></div><div class="bar"><i style="width:${Math.round(st.pct*100)}%"></i></div></div>`; });
     h += `</div></div>`;
@@ -1229,7 +1241,8 @@ function openCrash(id){
   $("#crashform").addEventListener("submit", async e => {
     e.preventDefault();
     const doc = Object.assign({}, ex||{}, {date:$("#cr-date").value||ymd(new Date()), place:$("#cr-place").value.trim(), what:$("#cr-what").value.trim(), parts:[...st.parts], sev:st.sev, daysOff: $("#cr-days").value===""?null:Number($("#cr-days").value), damage:$("#cr-dmg").value.trim(), notes:$("#cr-notes").value.trim(), savedAt: ex?ex.savedAt:Date.now()});
-    try { await Store.put("crashes", doc); closeOverlay(); toast("Crash logged. Heal up."); } catch(err){ toast("Couldn't save. Check your connection and try again."); }
+    if ((doc.parts||[]).includes("Head") && !doc.rtr) doc.rtr = {step:1, since:Date.now(), hist:[{at:Date.now(), what:"Started at step 1"}]};
+    try { const cid = await Store.put("crashes", doc); closeOverlay(); toast("Crash logged. Heal up."); if (doc.rtr && doc.rtr.step===1 && !(ex&&ex.rtr)) openRtr(cid); } catch(err){ toast("Couldn't save. Check your connection and try again."); }
   });
 }
 
@@ -1814,9 +1827,10 @@ function racePracticeHtml(r){
     <div class="grid2"><div class="field"><label for="pr-time">Time (optional)</label><input id="pr-time" inputmode="decimal" placeholder="m:ss" value="${esc(st.time||"")}"></div>
       <div class="field"><label>Crash?</label><div class="seg" style="display:flex"><button type="button" data-pcrash="0" aria-pressed="${!st.crash}" style="flex:1;min-height:44px">No</button><button type="button" data-pcrash="1" aria-pressed="${!!st.crash}" style="flex:1;min-height:44px">Yes</button></div></div></div>
     <div class="field"><label for="pr-setup">Setup change before this run</label><input id="pr-setup" maxlength="80" placeholder="e.g. rear rebound 2 clicks slower" value="${esc(st.setup||"")}"></div>
+    <div class="field"><label for="pr-video">Video link (optional)</label><input id="pr-video" type="url" maxlength="300" placeholder="Google Photos or YouTube link" value="${esc(st.video||"")}"></div>
     <div class="field"><label for="pr-note">Note</label><textarea id="pr-note" placeholder="Tap the mic on your keyboard to talk">${esc(st.note||"")}</textarea></div>
     <button class="btn primary block" data-act="prsave" data-id="${esc(r.id)}" style="min-height:56px">Save run</button></section>`;
-  if (runs.length) h += `<section class="card"><span class="label">Runs</span>${runs.slice().reverse().map(x=>`<div class="dayitem"><span class="tag">${x.n}</span><div class="grow small"><b>Feel ${x.feel||"–"}/5</b>${x.time?` · ${esc(fmtTime(x.time))}`:""}${x.crash?` · <b style="color:var(--danger)">crash</b>`:""}${x.setup?`<br>Setup: ${esc(x.setup)}`:""}${(x.good||[]).length?`<br><span style="color:var(--good)">Good:</span> ${esc(x.good.map(id=>(secs.find(s=>s.id===id)||{}).name||"").filter(Boolean).join(", "))}`:""}${(x.bad||[]).length?`<br><span style="color:var(--danger)">Bad:</span> ${esc(x.bad.map(id=>(secs.find(s=>s.id===id)||{}).name||"").filter(Boolean).join(", "))}`:""}${x.note?`<br>${esc(x.note)}`:""}</div><button class="linkbtn" data-act="prdel" data-id="${esc(r.id)}" data-n="${x.n}">Delete</button></div>`).join("")}</section>`;
+  if (runs.length) h += `<section class="card"><span class="label">Runs</span>${runs.slice().reverse().map(x=>`<div class="dayitem"><span class="tag">${x.n}</span><div class="grow small"><b>Feel ${x.feel||"–"}/5</b>${x.time?` · ${esc(fmtTime(x.time))}`:""}${x.crash?` · <b style="color:var(--danger)">crash</b>`:""}${x.setup?`<br>Setup: ${esc(x.setup)}`:""}${(x.good||[]).length?`<br><span style="color:var(--good)">Good:</span> ${esc(x.good.map(id=>(secs.find(s=>s.id===id)||{}).name||"").filter(Boolean).join(", "))}`:""}${(x.bad||[]).length?`<br><span style="color:var(--danger)">Bad:</span> ${esc(x.bad.map(id=>(secs.find(s=>s.id===id)||{}).name||"").filter(Boolean).join(", "))}`:""}${x.note?`<br>${esc(x.note)}`:""}${x.video?`<br><a href="${esc(x.video)}" target="_blank" rel="noopener">Video</a>`:""}</div><button class="linkbtn" data-act="prdel" data-id="${esc(r.id)}" data-n="${x.n}">Delete</button></div>`).join("")}</section>`;
   // setup used
   const su = r.setup;
   h += `<section class="card stack"><span class="label">Setup for this race</span>`;
@@ -1827,7 +1841,7 @@ function racePracticeHtml(r){
 }
 function bindPractice(r){
   const st = overlay._prun;
-  const keepText = () => { st.time = $("#pr-time").value; st.setup = $("#pr-setup").value; st.note = $("#pr-note").value; };
+  const keepText = () => { st.time = $("#pr-time").value; st.setup = $("#pr-setup").value; st.note = $("#pr-note").value; st.video = $("#pr-video").value; };
   overlay.querySelectorAll("[data-pfeel]").forEach(b => b.addEventListener("click", () => { st.feel = Number(b.dataset.pfeel); overlay.querySelectorAll("[data-pfeel]").forEach(x=>x.setAttribute("aria-pressed", String(x===b))); }));
   overlay.querySelectorAll("[data-pcrash]").forEach(b => b.addEventListener("click", () => { st.crash = b.dataset.pcrash==="1"; overlay.querySelectorAll("[data-pcrash]").forEach(x=>x.setAttribute("aria-pressed", String(x===b))); }));
   overlay.querySelectorAll("[data-psec]").forEach(b => b.addEventListener("click", () => { keepText(); const id = b.dataset.psec;
@@ -1883,7 +1897,7 @@ async function raceClick(a, t){
       if (sec && sec.photo && !Store.races.some(x=>(x.sections||[]).some(s=>s.photo===sec.photo))){ try { await IDB.del("photos", sec.photo); } catch(e){} }
       raceTab = "track"; openRace(id); toast("Section deleted"); return true; }
     case "prsave": { const st = overlay._prun || {}; const runs = (r.runs||[]).slice(); const n = runs.reduce((a,x)=>Math.max(a,x.n),0)+1;
-      runs.push({n, feel:st.feel, good:st.good||[], bad:st.bad||[], crash:!!st.crash, time:parseTime($("#pr-time").value), setup:$("#pr-setup").value.trim()||null, note:$("#pr-note").value.trim(), at:Date.now()});
+      runs.push({n, feel:st.feel, good:st.good||[], bad:st.bad||[], crash:!!st.crash, time:parseTime($("#pr-time").value), setup:$("#pr-setup").value.trim()||null, video:$("#pr-video").value.trim()||null, note:$("#pr-note").value.trim(), at:Date.now()});
       await raceSave(id, {runs}); overlay._prun = null; toast(`Run ${n} saved`); openRace(id); return true; }
     case "prdel": await raceSave(id, {runs:(r.runs||[]).filter(x=>x.n!==Number(t.dataset.n))}); openRace(id); return true;
     case "setupsnap": { const b = Store.bikes.find(x=>x.id===t.dataset.b); if (!b) return true; const vals = {}; SETUP_FIELDS.forEach(([g,fs])=>fs.forEach(([k])=>{ if (b.setup && b.setup[k]!=null) vals[k] = b.setup[k]; else if (b[k]!=null) vals[k] = b[k]; })); await raceSave(id, {setup:{bike:b.id, vals, at:Date.now()}}); toast("Setup saved to this race"); openRace(id); return true; }
@@ -1895,6 +1909,42 @@ document.addEventListener("submit", async e => {
   if (e.target.id!=="kitadd") return; e.preventDefault(); const id = e.target.dataset.id; const r = raceById(id); const v = $("#kit-new").value.trim(); if (!v) return;
   const kit = Object.assign({items:DEFAULT_KIT.slice(), done:[]}, r.kit||{}); kit.items = kit.items.concat([v]); await raceSave(id, {kit}); openRace(id);
 });
+
+/* ============ Return to ride after a head hit (Canadian Guideline on Concussion in Sport, 2024) ============ */
+const RTR_STEPS = [
+  {t:"Daily activities", d:"Normal daily activities that don't make symptoms worse. Short walks are fine. Rest from screens if they bother you."},
+  {t:"Light aerobic activity", d:"Walking or easy stationary bike, building to moderate effort. No riding outdoors yet, no strength work."},
+  {t:"Easy riding, no impact risk", d:"Easy spins on smooth roads or paths. No jumps, drops or technical trail. Light bodyweight work is OK."},
+  {t:"Harder training, still no impact risk", d:"Skills drills on easy terrain, intervals, normal strength sessions. You need a medical clearance letter before starting this step.", clear:1},
+  {t:"Full training", d:"Normal riding on all terrain, including trail and park laps."},
+  {t:"Racing", d:"Back to racing."}];
+function activeRtr(){ return Store.crashes.filter(x => x.rtr && !x.rtr.done).sort(byDate)[0] || null; }
+function rtrBanner(){ const x = activeRtr(); if (!x) return ""; return `<div class="banner warn"><div><strong>Return to ride after your head hit: step ${x.rtr.step} of 6.</strong> ${esc(RTR_STEPS[x.rtr.step-1].t)}. <button class="linkbtn" data-act="rtr" data-id="${esc(x.id)}">Open</button></div></div>`; }
+function openRtr(id){
+  const x = Store.crashes.find(c=>c.id===id); if (!x || !x.rtr) return;
+  const r = x.rtr; const hrs = (Date.now() - r.since)/3600000; const ready = hrs >= 24; const nextNeedsClear = RTR_STEPS[r.step] && RTR_STEPS[r.step].clear && !r.cleared;
+  openSheet(`<div class="sheethead"><div><span class="label">Crash on ${esc(fmtD(parseYmd(x.date)))}</span><h2 style="font-size:28px">Return to ride</h2></div>${closeBtn}</div>
+    <p class="muted" style="margin:0">Six steps from Canada's 2024 concussion guideline. Each step takes at least 24 hours. If symptoms come back or get worse, drop back a step. If symptoms are severe or getting worse, see a doctor now.</p>
+    <div class="card">${RTR_STEPS.map((s,i)=>`<div class="dayitem"><span class="tag ${i+1<r.step||r.done?"done":""}" style="${i+1===r.step&&!r.done?"background:var(--accent);color:#111;border-color:var(--accent)":""}">${i+1}</span><div class="grow"><b>${esc(s.t)}</b><div class="small muted">${esc(s.d)}</div></div></div>`).join("")}</div>
+    ${r.done ? `<div class="advice ok">All six steps done. Welcome back.</div>` : `
+    <div class="small muted">On step ${r.step} for ${hrs<48?`${Math.floor(hrs)} hours`:`${Math.floor(hrs/24)} days`}.${ready?"":` You can move on after ${Math.ceil(24-hrs)} more hours.`}</div>
+    ${RTR_STEPS[r.step] && RTR_STEPS[r.step].clear ? `<button type="button" class="check" data-act="rtrclear" data-id="${esc(x.id)}" aria-pressed="${!!r.cleared}"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)">I have a clearance letter from a doctor or nurse practitioner</span></button>` : ""}
+    <button class="btn primary block" data-act="rtrnext" data-id="${esc(x.id)}" ${ready && !nextNeedsClear ? "" : "disabled"}>${r.step===6?"Done: back to racing":`Step ${r.step} done with no symptoms: go to step ${r.step+1}`}</button>
+    <button class="btn ghost block" data-act="rtrback" data-id="${esc(x.id)}">Symptoms came back${r.step>1?`: drop to step ${r.step-1}`:""}</button>`}
+    ${(r.hist||[]).length?`<details class="ref"><summary>History</summary>${r.hist.slice().reverse().map(h=>`<div class="small" style="border-top:1px solid var(--line);padding-block:4px">${esc(fmtDow(new Date(h.at)))}: ${esc(h.what)}</div>`).join("")}</details>`:""}`);
+}
+async function rtrClick(a, t){
+  const x = t.dataset.id ? Store.crashes.find(c=>c.id===t.dataset.id) : null;
+  const upd = async patch => { const r = Object.assign({}, x.rtr, patch); await Store.put("crashes", Object.assign({}, x, {rtr:r})); openRtr(x.id); };
+  switch(a){
+    case "rtr": openRtr(t.dataset.id); return true;
+    case "rtrclear": await upd({cleared:!x.rtr.cleared}); return true;
+    case "rtrnext": { const r = x.rtr; if (r.step>=6){ await upd({done:true, hist:(r.hist||[]).concat([{at:Date.now(), what:"Finished step 6"}])}); toast("Back to racing"); return true; }
+      await upd({step:r.step+1, since:Date.now(), hist:(r.hist||[]).concat([{at:Date.now(), what:`Moved to step ${r.step+1}`}])}); return true; }
+    case "rtrback": { const r = x.rtr; const st = Math.max(1, r.step-1); await upd({step:st, since:Date.now(), hist:(r.hist||[]).concat([{at:Date.now(), what:`Symptoms came back, step ${st}`}])}); return true; }
+  }
+  return false;
+}
 
 /* ============ Phase A click handling ============ */
 async function phaseAClick(a, t){
@@ -2274,7 +2324,7 @@ document.addEventListener("click", async e => {
     case "cancelrestore": pendingRestore = null; if ($("#restorebox")) $("#restorebox").innerHTML = ""; break;
     case "askdiscard": $("#discardbox").innerHTML = `<button class="btn danger" data-act="rquit" style="flex:1">Discard</button><button class="btn ghost" data-act="keepsum" style="flex:1">Keep</button>`; break;
     case "keepsum": $("#discardbox").innerHTML = `<button class="btn ghost block" data-act="askdiscard">Discard session</button>`; break;
-    default: if (await phaseAClick(a, t, e)) break; if (await phaseBClick(a, t)) break; if (await seasonClick(a, t)) break; if (await raceClick(a, t)) break; if (typeof phaseCClick==="function") await phaseCClick(a, t); break;
+    default: if (await phaseAClick(a, t, e)) break; if (await phaseBClick(a, t)) break; if (await seasonClick(a, t)) break; if (await raceClick(a, t)) break; if (await rtrClick(a, t)) break; if (typeof phaseCClick==="function") await phaseCClick(a, t); break;
   }
 });
 
