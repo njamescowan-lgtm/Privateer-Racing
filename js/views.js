@@ -248,8 +248,8 @@ function raceRunCard(c){
   const d = daysTo(hl.date);
   const t0 = parseYmd(today).getTime(), t1 = Math.max(parseYmd(hl.date).getTime(), t0+86400000);
   const pos = ds => Math.max(0, Math.min(100, (parseYmd(ds).getTime()-t0)/(t1-t0)*100));
-  const marks = rs.filter(r => raceDay(r) >= today && r.date <= hl.date).map(r => `<span class="rmark ${r.pri==="A"?"a":"b"}" style="left:${pos(r.date)}%" title="${esc(r.name)}"></span>`).join("");
-  const rows = rs.filter(r => raceDay(r) >= today).map(r => { const n = daysTo(r.date); return `<div class="row between small"><span><b class="rtag ${r.pri==="A"?"a":"b"}">${r.pri==="A"?"A":"B"}</b> ${esc(r.name)}</span><span class="muted">${esc(fmtD(parseYmd(r.date)))} · ${n<=0?"Today":n<70?`${n} d`:`${Math.round(n/7)} wk`}</span></div>`; }).join("");
+  const marks = rs.filter(r => raceDay(r) >= today && r.date <= hl.date).map(r => `<span class="rmark ${r.pri==="A"?"a":"b"}${r.registered?"":" t"}" style="left:${pos(r.date)}%" title="${esc(r.name)}"></span>`).join("");
+  const rows = rs.filter(r => raceDay(r) >= today).map(r => { const n = daysTo(r.date); return `<div class="row between small"><span><b class="rtag ${r.pri==="A"?"a":"b"}">${r.pri==="A"?"A":"B"}</b> ${esc(r.name)}${r.registered?` <span class="regchip on" title="Registered">${FLAG_SVG}</span>`:""}</span><span class="muted">${esc(fmtD(parseYmd(r.date)))} · ${n<=0?"Today":n<70?`${n} d`:`${Math.round(n/7)} wk`}</span></div>`; }).join("");
   return `<section class="card stack"><div class="row between"><span class="label">${esc(hl.name)}</span><button class="btn sm ghost" data-act="races">Races</button></div>
     <div class="big">${d<=0?"Race Day":d}<span class="unit">${d<=0?"":" days"}</span></div>
     <div class="rline"><span class="rnow"></span>${marks}</div>${rows}</section>`;

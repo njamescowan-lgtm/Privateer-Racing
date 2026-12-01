@@ -113,7 +113,7 @@ function openRaces(){
   const rs = racesSorted();
   let h = `<div class="sheethead"><div><span class="label">Season</span><h2 class="t30">Your races</h2></div>${closeBtn}</div>
     `;
-  if (rs.length) h += `<div class="card">${rs.map(r=>`<button class="dayitem" data-act="raceedit" data-id="${esc(r.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag ${r.pri==="B"?"":"done"}">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(fmtDow(parseYmd(r.date)))}${Number(r.days)>1?` to ${esc(fmtD(parseYmd(raceDay(r))))}`:""}${r.confirmed?"":" · date not confirmed"}</div></div></button>`).join("")}</div>`;
+  if (rs.length) h += `<div class="card">${rs.map(r=>`<button class="dayitem" data-act="raceedit" data-id="${esc(r.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag ${r.pri==="B"?"":"done"}">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b> ${regChip(r)}<div class="small muted">${esc(fmtDow(parseYmd(r.date)))}${Number(r.days)>1?` to ${esc(fmtD(parseYmd(raceDay(r))))}`:""}${r.confirmed?"":" · date not confirmed"}</div></div></button>`).join("")}</div>`;
   const missing = RACE_PRESETS.filter(p => !rs.some(r=>r.preset===p.k));
   if (missing.length) h += `<div class="card stack"><span class="label">${rs.length?"Add more":"Add your races"}</span>${missing.map(p=>`<button type="button" class="check" data-preset="${p.k}" aria-pressed="${!rs.length && !!p.on}"><span class="box">✓</span><span class="plain"><b>${esc(p.name)}</b> · ${p.pri==="B"?"B, tune-up":"A, target"}<br><span class="small muted">${esc(fmtDow(parseYmd(p.date)))} · ${esc(p.note)}</span></span></button>`).join("")}<button class="btn primary block" data-act="addpresets">Add selected</button></div>`;
   h += `<button class="btn ghost block" data-act="raceedit">+ Add another race</button>`;
@@ -131,6 +131,7 @@ function openRaceEdit(id){
         <div class="field"><label for="rc-run">Run length (min)</label><input id="rc-run" type="number" inputmode="decimal" min="1" max="10" step="0.5" value="${esc(r.runMin||"")}"></div></div>
       <div class="field"><label>Priority</label><div class="daychips"><button type="button" data-pri="A" aria-pressed="${r.pri!=="B"}">A: target race</button><button type="button" data-pri="B" aria-pressed="${r.pri==="B"}">B: tune-up</button></div></div>
       <button type="button" class="check" id="rc-head" aria-pressed="${!!(ex && headlineRace() && headlineRace().id===ex.id)}"><span class="box">✓</span><span class="plain">Headline target of the season</span></button>
+      <button type="button" class="check" id="rc-reg" aria-pressed="${!!r.registered}"><span class="box">✓</span><span class="plain">Registered</span></button>
       <button type="button" class="check" id="rc-conf" aria-pressed="${!!r.confirmed}"><span class="box">✓</span><span class="plain">Date confirmed by the organizer</span></button>
       <button class="btn primary block" type="submit">Save race</button>
     </form>
@@ -138,9 +139,10 @@ function openRaceEdit(id){
   let pri = r.pri||"A";
   overlay.querySelectorAll("[data-pri]").forEach(b => b.addEventListener("click", () => { pri = b.dataset.pri; overlay.querySelectorAll("[data-pri]").forEach(x=>x.setAttribute("aria-pressed", String(x===b))); }));
   $("#rc-head").addEventListener("click", e => { const b = e.currentTarget; b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed")!=="true")); });
+  $("#rc-reg").addEventListener("click", e => { const b = e.currentTarget; b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed")!=="true")); });
   $("#rc-conf").addEventListener("click", e => { const b = e.currentTarget; b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed")!=="true")); });
   $("#raceform").addEventListener("submit", async e => { e.preventDefault();
-    const doc = Object.assign({}, ex||{}, {name:$("#rc-name").value.trim(), venue:$("#rc-venue").value.trim(), date:$("#rc-date").value, days:Number($("#rc-days").value)||1, runMin:Number($("#rc-run").value)||null, pri, confirmed:$("#rc-conf").getAttribute("aria-pressed")==="true", savedAt: ex?ex.savedAt:Date.now()});
+    const doc = Object.assign({}, ex||{}, {name:$("#rc-name").value.trim(), venue:$("#rc-venue").value.trim(), date:$("#rc-date").value, days:Number($("#rc-days").value)||1, runMin:Number($("#rc-run").value)||null, pri, confirmed:$("#rc-conf").getAttribute("aria-pressed")==="true", registered:$("#rc-reg").getAttribute("aria-pressed")==="true", savedAt: ex?ex.savedAt:Date.now()});
     try { const rid = await Store.put("races", doc); if ($("#rc-head").getAttribute("aria-pressed")==="true") await Store.setSettings({headline:rid}); else if (Store.settings.headline===rid) await Store.setSettings({headline:null}); openRaces(); toast("Race saved. The plan follows it."); } catch(err){ toast("Couldn't save. Try again."); } });
 }
 function seasonCard(c){
@@ -230,10 +232,12 @@ async function hydratePhotos(root){
 }
 
 /* Race tab */
+// Registered races fly the black flag; the rest are targets
+const regChip = r => r.registered ? `<span class="regchip on">${FLAG_SVG}Registered</span>` : `<span class="regchip">Target</span>`;
 function raceLine(r){
   const res = r.result||{}; const pb = pctBehind(res);
   const sub = res.time ? `${fmtTime(res.time)}${res.place?` · ${res.place}${res.field?` of ${res.field}`:""}`:""}${pb!=null?` · ${pb.toFixed(1)}% behind the winner`:""}` : `${fmtDow(parseYmd(r.date))}${r.confirmed?"":" · date not confirmed"}`;
-  return `<button class="dayitem" data-act="race" data-id="${esc(r.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag ${r.pri==="B"?"":"done"}">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(sub)}</div></div></button>`;
+  return `<button class="dayitem" data-act="race" data-id="${esc(r.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag ${r.pri==="B"?"":"done"}">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b> ${res.time?"":regChip(r)}<div class="small muted">${esc(sub)}</div></div></button>`;
 }
 function renderRace(){
   const rs = racesSorted(); const today = ymd(new Date());
