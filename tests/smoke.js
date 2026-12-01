@@ -121,6 +121,33 @@ let failures = [];
         teamRole = "coach"; render(); if (view.textContent.includes("Old Coach Job")) throw new Error("job still on Head Coach");
       } finally { Store.todos = Store.todos.filter(t => t.id !== "t-tm-old"); await Store.saveLocal(); teamRole = null; }
     }));
+    await step("season phases 4 to 9 from the races", () => app(async () => {
+      const keep = Store.races, kh = Store.settings.headline, koff = Store.settings.offset;
+      const day = w => ymd(addDays(START, w*7 + 5));
+      Store.races = [{id:"t-b1", name:"Test B One", venue:"Bee One", date:day(28), pri:"B"}, {id:"t-b2", name:"Test B Two", venue:"Bee Two", date:day(33), pri:"B"}, {id:"t-a", name:"Test A", venue:"Ay", date:day(40), pri:"A"}];
+      Store.settings.headline = "t-a"; Store.settings.offset = 0;
+      try {
+        const ps = seasonPhases(), ks = ps.map(p => p.k).join(",");
+        if (ks !== "spring,race,summer,race,block,taper,rec") throw new Error(`phases ${ks}`);
+        if (ps[0].n !== 4 || ps[0].from !== 18 || ps[0].to !== 27) throw new Error("Spring Build span");
+        if (ps.find(p => p.k==="block").name !== "Ay Block" || ps.find(p => p.k==="taper").len !== 2) throw new Error("A block or taper");
+        if (seasonWeek(21).sets !== 2 || seasonWeek(20).sets !== 3) throw new Error("lighter 4th week in Spring Build");
+        if (gravPark(27) || gravPark(28) || !gravPark(29)) throw new Error("Gravity Ride DH mode should start the week after the first race");
+        if (!/^Phase 8 · Ay Block · Week 2 of 5$/.test(planLabel(planAt(35)))) throw new Error(`label ${planLabel(planAt(35))}`);
+      } finally { Store.races = keep; Store.settings.headline = kh; Store.settings.offset = koff; }
+    }));
+    await step("logs before the start count for no week; done sessions show on their own day", () => app(async () => {
+      const keep = Store.sessions.slice(), pre = ymd(addDays(START, -1));
+      try {
+        Store.sessions = keep.filter(s => s.wk !== 0).concat([{id:"t-pre", w:"X", act:"trail", wk:0, date:pre, dur:3600}]);
+        if (!rideDone(0)) throw new Error("setup: ride should count before the fix");
+        await fixPreStart();
+        if (rideDone(0)) throw new Error("a ride before the start still counts for week 1");
+        if (wkOfDate(pre) !== -1) throw new Error("new logs before the start get a program week");
+        const it = {L:"A", wk:0}; Store.sessions.push({id:"t-a0", w:"A", wk:0, date:ymd(START)});
+        if (!doneElsewhere(it, ymd(addDays(START, 1))) || doneElsewhere(it, ymd(START))) throw new Error("done workout should show on the day it was logged");
+      } finally { Store.sessions = keep; await Store.saveLocal(); }
+    }));
     await step("B race week: two sessions, none in the 3 days before", () => app(() => {
       const keep = Store.races, sun = ymd(addDays(START, 30*7+6)); Store.races = [{id:"b1", name:"B1", date:sun, days:1, pri:"B"}];
       const days = Array.from({length:7}, (_,i) => addDays(START, 30*7+i)); const items = days.map(d => basePlanned(d).filter(x => x.L!=="S" && x.L!=="I").map(x => x.L));

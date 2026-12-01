@@ -91,7 +91,7 @@ async function doRestore(how){
     Store.settings = Object.assign({offset:0}, b.settings||{}, Store.settings); // the phone's settings win
   }
   try { const have = new Set(await IDB.keys("photos")); for (const [id, url] of Object.entries(b.photos||{})){ if (how==="replace" || !have.has(id)) await IDB.set("photos", id, await (await fetch(url)).blob()); } } catch(e){ console.warn("photo restore", e); }
-  await Store.saveLocal(); pendingRestore = null; const box = $("#restorebox"); if (box) box.innerHTML = ""; closeOverlay(); render();
+  await Store.saveLocal(); await fixPreStart(); pendingRestore = null; const box = $("#restorebox"); if (box) box.innerHTML = ""; closeOverlay(); render();
   toast(how==="replace" ? "Backup restored" : `Merged: ${added} added, ${updated} updated`);
 }
 async function photosForBackup(){
@@ -111,7 +111,7 @@ const ASSIST_OLD = {Low:"Eco", Med:"Tour+", High:"Cargo", Max:"Cargo"};
 const assistName = a => a ? (ASSIST_OLD[a] || a) : a;
 const commutes = () => Store.sessions.filter(s => s.w==="X" && s.act==="commute");
 const lastCommute = () => commutes().slice().sort((a,b)=>(b.date.localeCompare(a.date))||((b.savedAt||0)-(a.savedAt||0)))[0] || null;
-const wkOfDate = ds => Math.max(0, Math.floor(dayIdx(parseYmd(ds))/7) + (Store.settings.offset||0));
+const wkOfDate = ds => dayIdx(parseYmd(ds)) < 0 ? -1 : Math.max(0, Math.floor(dayIdx(parseYmd(ds))/7) + (Store.settings.offset||0));
 function weekLoad(wk){
   const ss = Store.sessions.filter(s => s.wk===wk);
   const com = ss.filter(s => s.w==="X" && s.act==="commute");

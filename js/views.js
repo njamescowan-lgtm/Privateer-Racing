@@ -254,15 +254,16 @@ function raceRunCard(c){
     <div class="big">${d<=0?"Race Day":d}<span class="unit">${d<=0?"":" days"}</span></div>
     <div class="rline"><span class="rnow"></span>${marks}</div>${rows}</section>`;
 }
+const PHASE_COL = {spring:"var(--pm)", race:"var(--s4)", summer:"var(--g2)", block:"var(--s1)", taper:"#000", rec:"var(--muted)", off:"var(--surface2)"};
 function phaseLineCard(c){
-  const last = racesSorted().filter(r=>r.pri==="A").pop();
-  const endWk = last ? Math.max(19, Math.ceil((parseYmd(last.date) - START)/(7*86400000))) : 30;
-  const segs = [[0,6,"P1","var(--p1)"],[6,12,"P2","var(--p2)"],[12,18,"P3","var(--p3)"],[18,endWk,"Race Season","var(--pm)"]];
-  const pct = w => w/endWk*100, now = Math.min(c.wk+0.5, endWk);
-  const p = planAt(c.wk);
-  return `<section class="card stack"><div class="row between"><span class="label">Plan</span><span class="small muted">${esc(planLabel(p))}</span></div>
-    <div class="pline">${segs.map(([a,b,t,col])=>`<span style="left:${pct(a)}%;width:${pct(b)-pct(a)}%;background:${col}">${t}</span>`).join("")}<i style="left:${pct(now)}%"></i></div>
-    <div class="row between small muted"><span>${esc(fmtD(START))}</span><span>${last?esc(fmtD(parseYmd(last.date))):""}</span></div></section>`;
+  const ps = seasonPhases().filter(p => p.k !== "off"), endWk = ps.length ? ps[ps.length-1].to + 1 : 30;
+  const segs = [[0,6,"P1","var(--p1)"],[6,12,"P2","var(--p2)"],[12,18,"P3","var(--p3)"]].concat(ps.length ? ps.map(p => [p.from, p.to+1, p.n ? `P${p.n}` : "", PHASE_COL[p.k], p.name]) : [[18,endWk,"Race Season","var(--pm)"]]);
+  const pct = w => w/endWk*100, cw = c.wk - (Store.settings.offset||0), now = Math.min(cw+0.5, endWk);
+  const A = seasonTarget();
+  return `<section class="card stack"><div class="row between"><span class="label">Plan</span><span class="small muted">${esc(planLabel(c))}</span></div>
+    <div class="pline">${segs.map(([a,b,t,col,nm])=>`<span style="left:${pct(a)}%;width:${pct(b)-pct(a)}%;background:${col}"${nm?` title="${esc(nm)}"`:""}>${(pct(b)-pct(a))>7?t:""}</span>`).join("")}<i style="left:${pct(now)}%"></i></div>
+    <div class="row between small muted"><span>${esc(fmtD(START))}</span><span>${A?esc(fmtD(parseYmd(A.date))):""}</span></div>
+    ${ps.length?`<div class="plegend">${ps.map(p=>`<span><i style="background:${PHASE_COL[p.k]}"></i>${p.n?`P${p.n} `:""}${esc(p.name)}</span>`).join("")}</div>`:""}</section>`;
 }
 function streaksCard(c){
   const run = f => { let n = 0; for (let w = f(c.wk) ? c.wk : c.wk-1; w >= 0 && f(w); w--) n++; return n; };
@@ -323,6 +324,18 @@ function seasonGridCard(c){
     const d = addDays(START, w*7);
     h += `<span class="wk">${w%6+1}${w%6===5?"d":""} · ${fmtD(d)}</span>` + ["A","B","C"].map(L=>`<span class="c ${ss.some(s=>s.w===L)?"on":""} ${w===c.wk?"now":""}" title="Workout ${L}"></span>`).join("") + `<span class="ex">${[skn?"skills":"", iv?`${iv} int`:"", rides?`${rides} ride${rides>1?"s":""}`:""].filter(Boolean).join(" · ")}</span>`;
   }
+  const off = Store.settings.offset||0, A = seasonTarget();
+  seasonPhases().filter(p => p.k !== "off").forEach(p => {
+    const col = p.k==="off" || p.k==="rec" ? "var(--muted)" : p.k==="taper" ? "var(--ink)" : PHASE_COL[p.k];
+    h += `<span class="ph" style="color:${col}">${p.n?`Phase ${p.n} · `:""}${esc(p.name)}</span>`;
+    for (let cw = p.from; cw <= p.to; cw++){
+      const w = cw + off, ss = Store.sessions.filter(s=>s.wk===w), d = addDays(START, cw*7), e = ymd(addDays(d, 6));
+      const race = racesSorted().find(r => r.date <= e && raceDay(r) >= ymd(d));
+      const rides = ss.filter(s=>s.w==="X" && RIDE_TYPES.includes(s.act)).length;
+      h += `<span class="wk">${cw-p.from+1} · ${fmtD(d)}</span>` + [["AC","A"],["B"],["C"]].map(Ls=>`<span class="c ${ss.some(s=>Ls.includes(s.w))?"on":""} ${w===c.wk?"now":""}"></span>`).join("")
+        + `<span class="ex">${race ? `<b class="rtag ${race===A||race.pri!=="B"?"a":"b"}">${race===A||race.pri!=="B"?"A":"B"}</b> ${esc(race.venue||race.name)}` : rides ? `${rides} ride${rides>1?"s":""}` : ""}</span>`;
+    }
+  });
   h += `</div></section>`;
 
   return h;
@@ -560,10 +573,14 @@ function plannedFor(d){
 }
 // Weekly Gravity Ride: off-season any steep ride on any bike counts; in race season it's a DH-bike day on the race bike
 const CORE_RIDES = ["trail","park","shuttle"];
-const gravPark = wk => planAt(wk).phase==="M";
-function rideDone(wk){ const park = gravPark(wk), rb = park ? mainBike() : null; return Store.sessions.some(s => s.wk===wk && (s.w==="S" || (s.w==="X" && (CORE_RIDES.includes(s.act) || (!park && s.act==="test")) && (!rb || !s.bike || s.bike===rb.id)))); }
+const gravPark = wk => { const f = firstRaceWk(); return f == null ? planAt(wk).phase==="M" : wk - (Store.settings.offset||0) > f; };
+function rideDone(wk){ return !!rideSess(wk); }
+function rideSess(wk){ const park = gravPark(wk), rb = park ? mainBike() : null; return Store.sessions.find(s => s.wk===wk && (s.w==="S" || (s.w==="X" && (CORE_RIDES.includes(s.act) || (!park && s.act==="test")) && (!rb || !s.bike || s.bike===rb.id)))); }
 const gravSub = wk => gravPark(wk) ? "1.5 to 2.5 h · DH Bike" : "1.5 to 2.5 h";
-function isDone(it){ return it.L==="S" ? rideDone(it.wk) : Store.sessions.some(s => s.w===it.L && s.wk===it.wk); }
+function doneSess(it){ return it.L==="S" ? rideSess(it.wk) : Store.sessions.find(s => s.w===it.L && s.wk===it.wk); }
+function isDone(it){ return !!doneSess(it); }
+// a planned session done on another day shows on the day it was logged, not on its planned day
+const doneElsewhere = (it, k) => { const s = doneSess(it); return !!s && s.date !== k; };
 const planIco = L => L==="S" ? "trail" : letterIco(L);
 let calMonth = null, calSel = null;
 function renderCal(c){
@@ -579,7 +596,7 @@ function renderCal(c){
   for (let i=0;i<42;i++){
     const d = addDays(startGrid, i); const k = ymd(d);
     if (i>=35 && d.getMonth()!==first.getMonth()) break;
-    const pl = plannedFor(d);
+    const pl = plannedFor(d).filter(it => !doneElsewhere(it, k));
     const acts = Store.sessions.filter(s=>s.date===k && (s.w==="X"));
     const progDone = Store.sessions.filter(s=>s.date===k && s.w!=="X");
     const chips = pl.map(it => `<span class="pill ${isDone(it)?"done":(k<tk?"miss":"")}">${ico(planIco(it.L), 12)}</span>`).join("")
@@ -590,7 +607,7 @@ function renderCal(c){
   }
   h += `</div>`;
   // selected day
-  const sd = parseYmd(calSel); const pl = plannedFor(sd);
+  const sd = parseYmd(calSel); const pl = plannedFor(sd).filter(it => !doneElsewhere(it, calSel));
   const daySessions = Store.sessions.filter(s=>s.date===calSel);
   h += `<section class="card stack"><div class="row between"><h3 class="t22">${esc(fmtDow(sd))}</h3><button class="btn sm ghost" data-act="quicklog" data-date="${calSel}">+ Log</button></div><div>`;
   racesSorted().filter(r => calSel>=r.date && calSel<=raceDay(r)).forEach(r => { h += `<div class="dayitem"><span class="tag" style="background:var(--accent);color:var(--accent-ink);border-color:var(--accent)">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(r.venue||"")}${r.confirmed?"":" · date not confirmed"}</div></div><button class="btn sm ghost" data-act="raceedit" data-id="${esc(r.id)}">Edit</button></div>`; });
