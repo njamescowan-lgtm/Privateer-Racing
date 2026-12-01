@@ -170,7 +170,7 @@ TEAM.brief.push(c => {
   if (activeRtr() || raceSoon(c.today)) return [];
   const ts = todaysSession(c); const dd = dailyFor(ymd(c.today)); const low = lowDay(dd); const rd = readiness(dd); const rdTxt = rd && !low ? ` Readiness ${rd.label.toLowerCase()} (${dailyLine(dd)}).` : "";
   if (ts.kind==="str") return [{p:2, role:"trainer", t:`Workout ${ts.L==="AC"?"A+C":ts.L}, ${ts.name.toLowerCase()}. 20 to 30 min.${rdTxt}`, next:{act:"preview", w:ts.L, label:low?`10-min version of Workout ${ts.L==="AC"?"A+C":ts.L}`:`Start Workout ${ts.L==="AC"?"A+C":ts.L}`, mini:low}}];
-  if (ts.kind==="ride") return [{p:2, role:"trainer", t:"Trail Ride. 1.5 to 2.5 h on the race bike.", next:{act:"logride", label:"Log Ride", alt:{act:"skpick", label:"Drills"}}}];
+  if (ts.kind==="ride") return [{p:2, role:"trainer", t: gravPark(c.wk) ? "Gravity Ride. 1.5 to 2.5 h on the DH bike." : "Gravity Ride. 1.5 to 2.5 h.", next:{act:"logride", label:"Log Ride", alt:{act:"skpick", label:"Drills"}}}];
   if (ts.kind==="catchup") return [{p:2, role:"trainer", t:`Workout ${ts.L==="AC"?"A+C":ts.L} slid from ${ts.day}. Do it today and you're right on track. No catching up beyond that.${rdTxt}`, next:{act:"preview", w:ts.L, label:low?`10-min version of Workout ${ts.L==="AC"?"A+C":ts.L}`:`Start Workout ${ts.L==="AC"?"A+C":ts.L}`, mini:low}}];
   if (ts.kind==="done") return [{p:2, role:"trainer", t:`✓ ${sessionTitle(ts.s)} done today. Nice. Eat, hydrate, rest.`}];
   return [{p:2, role:"trainer", t:"Rest day. Your commute is the easy ride: keep it conversational."}];
@@ -186,7 +186,7 @@ TEAM.brief.push(c => {
 });
 TEAM.brief.push(c => {
   const out = []; if (c.before) return out; const dow = c.today.getDay(); const wkS = Store.sessions.filter(s=>s.wk===c.wk);
-  if ([6,0,1].includes(dow) && skillsFor(ctxOf(c)) && !rideDone(c.wk) && !plannedFor(c.today).some(it=>it.L==="S")) out.push({p:4, role:"trainer", t:"Trail Ride still open this week.", act:"logride", btn:"Log Ride"});
+  if ([6,0,1].includes(dow) && skillsFor(ctxOf(c)) && !rideDone(c.wk) && !plannedFor(c.today).some(it=>it.L==="S")) out.push({p:4, role:"trainer", t:"Gravity Ride still open this week.", act:"logride", btn:"Log Ride"});
   if (c.phase!=="M" && (c.deload || c.wk===0) && !Store.benchmarks.some(b => b.wk===c.wk)) out.push({p:4, role:"trainer", t:"Benchmark week: test fresh at the start of a session.", act:"bench", btn:"Record"});
   if (dayIdx(c.today) >= 90){ const lt = Store.sessions.filter(s=>s.w==="X"&&s.act==="test").map(s=>s.date).sort().pop(); if (!lt || daysTo(lt) < -28) out.push({p:4, role:"trainer", t:"Monthly timed test run: same 1 to 3 minute section, filmed.", act:"quicklog", w:"test", btn:"Log"}); }
   if (c.phase!=="M" && !c.before){ const phStart = (c.phase-1)*6; if (!Store.assessments.some(x=>x.wk>=phStart && x.wk<=c.wk)) out.push({p:4.5, role:"trainer", t:`Rate your riding skills for Phase ${c.phase} (2 minutes).`, act:"assess", btn:"Rate"}); }
@@ -266,7 +266,7 @@ function roleStatus(k, c){
   return {t: line ? line.t : "", dot};
 }
 TEAM.status.coach.push(c => { const nr = nextRace(c.today); const g = goalsActive().length; if (!g) return {t:"No season goals set yet", dot:true}; return {t: nr ? `${raceShort(nr)} in ${daysTo(nr.date)} days · ${g} goal${g>1?"s":""}` : `${g} season goal${g>1?"s":""}`}; });
-TEAM.status.trainer.push(c => { const x = activeRtr(); if (x) return {t:`Return to ride: step ${x.rtr.step} of 6`, dot:true}; const ts = todaysSession(c); return {t: ts.kind==="str" ? `Today: Workout ${ts.L==="AC"?"A+C":ts.L}` : ts.kind==="ride" ? "Today: Trail Ride" : ts.kind==="done" ? "✓ Trained today" : "Rest day"}; });
+TEAM.status.trainer.push(c => { const x = activeRtr(); if (x) return {t:`Return to ride: step ${x.rtr.step} of 6`, dot:true}; const ts = todaysSession(c); return {t: ts.kind==="str" ? `Today: Workout ${ts.L==="AC"?"A+C":ts.L}` : ts.kind==="ride" ? "Today: Gravity Ride" : ts.kind==="done" ? "✓ Trained today" : "Rest day"}; });
 TEAM.status.trainer.push(c => (c.phase!=="M" && (c.deload || c.wk===0) && !Store.benchmarks.some(b => b.wk===c.wk)) ? {t:"Benchmarks due this week", dot:true} : null);
 TEAM.status.scout.push(c => { const nr = nextRace(c.today); if (!nr) return {t:"Add races to start a track page"}; const n = (nr.sections||[]).length; const d = daysTo(nr.date); return {t: n ? `${n} section${n>1?"s":""} mapped for ${raceShort(nr)}` : `${raceShort(nr)}: walk and map it in race week`, dot: !n && d <= 7}; });
 TEAM.status.mech.push(c => { if (!mainBike()) return {t:"Add your bike", dot:true}; const sd = serviceDue(); if (sd.length) return {t:`${sd[0].sv.name}: ${sd[0].st.txt.toLowerCase()}`, dot: sd[0].st.cls==="over"}; return {t:"All services OK"}; });
@@ -676,8 +676,8 @@ TEAM.brief.push(c => ["coach","mech"].map(role => { const t = dueSoon(role)[0]; 
 TEAM.home.fuel.push({o:15, fn:c => todosFor("fuel").length ? todoCard("fuel") : ""});
 TEAM.home.trainer.push({o:7, fn:c => todosFor("trainer").length ? todoCard("trainer") : ""});
 TEAM.clicks.push(async (a, t) => { if (a!=="prange") return false; progRange = t.dataset.v; lsSet("dh-prange", progRange); render(); return true; });
-TEAM.clicks.push(async (a, t) => { if (a!=="logride") return false; closeOverlay(); openActivity({w:"trail"});
-  const rb = mainBike(); if (rb){ const chip = overlay.querySelector(`#ac-bikechips [data-bk="${CSS.escape(rb.id)}"]`); if (chip && chip.getAttribute("aria-pressed")!=="true") chip.click(); } return true; });
+TEAM.clicks.push(async (a, t) => { if (a!=="logride") return false; closeOverlay(); const park = gravPark(current().wk); openActivity({w: park ? "park" : "trail"});
+  const rb = park && mainBike(); if (rb){ const chip = overlay.querySelector(`#ac-bikechips [data-bk="${CSS.escape(rb.id)}"]`); if (chip && chip.getAttribute("aria-pressed")!=="true") chip.click(); } return true; });
 TEAM.status.mech.push(c => { const n = todosFor("mech").length; return n ? {t:`${n} job${n>1?"s":""} on the list`, dot:true} : null; });
 TEAM.brief.push(c => { const nr = nextRace(c.today); const n = todosFor("mech"); if (!n.length || dueSoon("mech").length) return []; if (!(nr && daysTo(nr.date) <= 14)) return []; return [{p:3, role:"mech", t:`${n[0].text}${n.length>1?` (+${n.length-1} more)`:""}.`, act:"role", k:"mech", btn:"List"}]; });
 

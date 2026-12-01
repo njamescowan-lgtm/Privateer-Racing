@@ -81,11 +81,11 @@ function renderToday(c){
   h += commuteCard(c);
 
   h += `<details class="more"><summary>More This Week</summary><div class="stack" style="margin-top:12px">${briefMore(c)}${commuteLoadCard(c)}`;
-  // Sunday Trail Ride: the core ride of the week; drills are the wet or dark fallback
+  // Sunday Gravity Ride: the core ride of the week; drills are the wet or dark fallback
   const sk = skillsFor(ctx);
   if (sk){
     const rd = rideDone(c.wk);
-    h += `<section class="card stack"><div class="row between"><span class="label">Trail Ride</span><span class="small ${rd?"":"muted"}">${rd?"✓ Done":"1.5 to 2.5 h · Race Bike"}</span></div>
+    h += `<section class="card stack"><div class="row between"><span class="label">Gravity Ride</span><span class="small ${rd?"":"muted"}">${rd?"✓ Done":gravSub(c.wk)}</span></div>
       <ol class="movelist"><li><span>V</span><span><b>${esc(sk.vision.name)}</b> · ${esc(sk.vision.target)}</span></li></ol>
       <div class="row g8"><button class="btn ${rd?"ghost":"primary"}" style="flex:1" data-act="logride">Log Ride</button><button class="btn ghost f1" data-act="skpick">Drills</button></div></section>`;
   }
@@ -520,8 +520,11 @@ function plannedFor(d){
   Object.entries(mv).forEach(([k,to]) => { if (to===key){ const [from,L] = k.split("|"); const orig = basePlanned(parseYmd(from)).find(x=>x.L===L); if (orig) items.push(Object.assign({}, orig, {from})); } });
   return items;
 }
+// Weekly Gravity Ride: off-season any steep ride on any bike counts; in race season it's a DH-bike day on the race bike
 const CORE_RIDES = ["trail","park","shuttle"];
-function rideDone(wk){ const rb = mainBike(); return Store.sessions.some(s => s.wk===wk && (s.w==="S" || (s.w==="X" && CORE_RIDES.includes(s.act) && (!rb || !s.bike || s.bike===rb.id)))); }
+const gravPark = wk => planAt(wk).phase==="M";
+function rideDone(wk){ const park = gravPark(wk), rb = park ? mainBike() : null; return Store.sessions.some(s => s.wk===wk && (s.w==="S" || (s.w==="X" && (CORE_RIDES.includes(s.act) || (!park && s.act==="test")) && (!rb || !s.bike || s.bike===rb.id)))); }
+const gravSub = wk => gravPark(wk) ? "1.5 to 2.5 h · DH Bike" : "1.5 to 2.5 h";
 function isDone(it){ return it.L==="S" ? rideDone(it.wk) : Store.sessions.some(s => s.w===it.L && s.wk===it.wk); }
 const planIco = L => L==="S" ? "trail" : letterIco(L);
 let calMonth = null, calSel = null;
@@ -556,7 +559,7 @@ function renderCal(c){
   if (!pl.length && !daySessions.length && !racesSorted().some(r => calSel>=r.date && calSel<=raceDay(r))) h += `<div class="small muted">Nothing planned.</div>`;
   pl.forEach(it => {
     const done = isDone(it);
-    const nm = it.L==="S" ? "Trail Ride" : it.L==="I" ? INTERVALS.name+" (optional)" : `Workout ${it.L==="AC"?"A+C":it.L}: ${workoutDef(it.L,{phase:planAt(it.wk).phase}).name}`;
+    const nm = it.L==="S" ? "Gravity Ride" : it.L==="I" ? INTERVALS.name+" (optional)" : `Workout ${it.L==="AC"?"A+C":it.L}: ${workoutDef(it.L,{phase:planAt(it.wk).phase}).name}`;
     h += `<div class="dayitem"><span class="tag ${done?"done":""}">${ico(planIco(it.L))}</span><div class="grow"><b>${esc(nm)}</b><div class="small muted">${done?"Done":"Planned"}${it.from?` · moved from ${esc(fmtD(parseYmd(it.from)))}`:""}</div></div>
       ${done?"":`<div class="row g6">${calSel===tk||calSel<tk?(it.L==="S"?`<button class="btn sm primary" data-act="logride">Log Ride</button>`:`<button class="btn sm primary" data-act="calstart" data-w="${it.L}" data-wk="${it.wk}">Start</button>`):""}<button class="btn sm ghost" data-act="calmove" data-w="${it.L}" data-from="${esc(it.from||calSel)}">Move</button></div>`}</div>`;
   });

@@ -89,6 +89,16 @@ let failures = [];
       const want = {30:"raceB", 31:"summer", 32:"summer", 33:"build", 34:"build", 35:"build", 36:"raceB", 37:"build", 38:"lighter", 39:"taper", 40:"race", 41:"recover"};
       const bad = Object.entries(want).filter(([w, b]) => got[w] !== b); if (bad.length) throw new Error(JSON.stringify({bad, got}));
     }));
+    await step("Gravity Ride: any bike off-season, race bike in season", () => app(() => {
+      const other = Store.bikes.find(b => b.id !== (mainBike()||{}).id); if (!other) throw new Error("sample needs two bikes");
+      let sw = 0; while (planAt(sw).phase !== "M") sw++;
+      const keep = Store.sessions; const mk = wk => ({id:"t-g"+wk, w:"X", act:"trail", wk, date:"2026-01-01", dur:5400, bike:other.id});
+      try {
+        Store.sessions = keep.filter(s => s.wk !== 0 && s.wk !== sw).concat([mk(0), mk(sw)]);
+        if (!rideDone(0)) throw new Error("off-season ride on another bike did not count");
+        if (rideDone(sw)) throw new Error("in-season ride on another bike counted");
+      } finally { Store.sessions = keep; }
+    }));
     await step("B race week: two sessions, none in the 3 days before", () => app(() => {
       const keep = Store.races, sun = ymd(addDays(START, 30*7+6)); Store.races = [{id:"b1", name:"B1", date:sun, days:1, pri:"B"}];
       const days = Array.from({length:7}, (_,i) => addDays(START, 30*7+i)); const items = days.map(d => basePlanned(d).filter(x => x.L!=="S" && x.L!=="I").map(x => x.L));
