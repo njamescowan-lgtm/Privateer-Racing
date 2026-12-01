@@ -80,8 +80,7 @@ function habitGrid(days){
       <span></span>${days.map(ds=>`<span class="muted tc">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}<span></span>
       ${rows.map(r => { const n = r.done.filter(Boolean).length; return `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.t)}</span>${r.done.map(x=>`<i style="display:block;width:22px;height:22px;border-radius:5px;background:${x?goalCell(n>=r.tg):"var(--surface2)"}"></i>`).join("")}${goalTag(n, r.tg)}`; }).join("")}
     </div>
-    
-    <div class="row wrap small g6">${HABITS.map(h=>`<span class="chip" style="gap:4px">${esc(h.s)} ${habTarget(h.k)}/wk <button class="linkbtn" style="padding:2px 8px" data-act="habtg" data-k="${h.k}" data-d="-1" aria-label="Lower ${esc(h.t)} target">−</button><button class="linkbtn" style="padding:2px 8px" data-act="habtg" data-k="${h.k}" data-d="1" aria-label="Raise ${esc(h.t)} target">+</button></span>`).join("")}</div></div>`;
+</div>`;
 }
 function sleepChart(days){
   const tg = sleepTargets(); const nights = days.map(ds => { const d = dailyFor(ds); const hrs = sleepHours(d); return hrs==null ? null : {ds, b:hm2m(d.bed), w:hm2m(d.wake), hrs}; });
@@ -105,7 +104,6 @@ function sleepChart(days){
 TEAM.status.psych.push(c => { const days = monWeek(0); const g = days.map(ds => (dailyFor(ds)||{}).grateful).filter(Boolean).length; return g ? {t:`${g} grateful line${g>1?"s":""} this week`} : null; });
 TEAM.clicks.push(async (a, t) => {
   if (a==="evening"){ openEvening(); return true; }
-  if (a==="habtg"){ const k = t.dataset.k; const tg = Object.assign({}, Store.settings.habitTargets||{}); tg[k] = Math.max(1, Math.min(7, habTarget(k) + Number(t.dataset.d))); await Store.setSettings({habitTargets:tg}); return true; }
   return false;
 });
 
