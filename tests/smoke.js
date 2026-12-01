@@ -80,6 +80,15 @@ let failures = [];
     }));
     await step("settings lists safety copies", () => app(async () => { openSettings(); await new Promise(r => setTimeout(r, 300)); if (!document.querySelector('#snaplist [data-act="snaprestore"]')) throw new Error("no copies listed"); closeOverlay(); }));
     if (process.env.SHOTS) for (const t of ["today", "cal", "team", "race", "log"]) { await page.click(`#tab-${t}`); await page.waitForTimeout(300); await page.screenshot({path: path.join(process.env.SHOTS, `${scheme}-${t}.png`), fullPage: true}); }
+    await step("data updates run once with a safety copy", async () => {
+      await app(async () => { const d = {settings:{offset:0, weight:80}, savedAt:Date.now(), sessions:[{id:"m1", w:"X", act:"park", date:"2026-01-01", notes:"shuttle laps"}], bikes:[{id:"mb", name:"Sample DH", setup:{forkReb:7}}]};
+        COLLS.forEach(cn => d[cn] = d[cn] || []); await IDB.set("kv", "data", d); lsSet("dh-data-v1", d); await IDB.set("kv", "snaps", []); });
+      await page.reload(); await page.waitForFunction(() => window.PR_EVAL && window.PR_EVAL("Store.ready"));
+      const r = await app(async () => ({flags: MIGRATIONS.every(([k]) => Store.settings[k]), act: Store.sessions.find(x => x.id==="m1").act, lsr: Store.bikes[0].setup.forkLSR, copies: (await IDB.get("kv", "snaps")).length, weights: Store.weights.length}));
+      if (!r.flags || r.act !== "shuttle" || r.lsr !== 7 || r.copies !== 1 || r.weights !== 1) throw new Error(JSON.stringify(r));
+    });
+    await page.reload(); await page.waitForFunction(() => window.PR_EVAL && window.PR_EVAL("Store.ready"));
+    await step("no second run", async () => { const n = await app(async () => (await IDB.get("kv", "snaps")).length); if (n !== 1) throw new Error(`copies ${n}`); });
     await ctx.close();
   }
   await browser.close(); server.close();

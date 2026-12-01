@@ -85,27 +85,15 @@ const IDB = { db:null,
   keys(store){ return this.tx(store, "readonly", o => o.getAllKeys()); }
 };
 
-/* ============ Store: account db with local fallback ============ */
-const IS_APP = !!window.DH_APP;
+/* ============ Store: the log lives on this phone (IndexedDB, mirrored to localStorage) ============ */
 const COLLS = ["sessions","benchmarks","bikes","crashes","checkins","assessments","races"];
 const isStrength = s => ["A","B","C","AC"].includes(s.w);
 const Store = {
-  mode:"pending", sessions:[], benchmarks:[], bikes:[], crashes:[], checkins:[], assessments:[], races:[], settings:{offset:0}, db:null, ready:false,
+  mode:"pending", sessions:[], benchmarks:[], bikes:[], crashes:[], checkins:[], assessments:[], races:[], settings:{offset:0}, ready:false,
   async init(){
-    let use = null;
-    for (let i=0; i<30 && !use && !IS_APP; i++){ if (window.claude && typeof window.claude.use==="function") use = window.claude.use.bind(window.claude); else await new Promise(r=>setTimeout(r,100)); }
-    let db = null;
-    if (use){ try { db = await Promise.race([use("db"), new Promise(r=>setTimeout(()=>r(null), 10000))]); } catch(e){ db = null; } }
-    if (db){ this.db = db; this.mode = "db"; this.subscribe(); }
-    else { this.mode = "local"; await this.loadLocal(); this.ready = true; render(); }
-    renderSync();
-  },
-  subscribe(){
-    let got = 0; const done = () => { if (++got >= COLLS.length+1 && !this.ready){ this.ready = true; clearTimeout(this.t); } render(); };
-    this.t = setTimeout(()=>{ if(!this.ready){ this.ready = true; render(); toast("Your log is slow to load. Showing what's here so far."); } }, 10000);
-    const fail = async e => { console.warn("db error", e); if (!this.ready){ this.mode="local"; await this.loadLocal(); this.ready=true; renderSync(); render(); } };
-    COLLS.forEach(cn => this.db.collection(cn).onSnapshot(s => { this[cn] = s.docs.map(d => Object.assign({id:d.id}, d.data())); done(); }, fail));
-    this.db.doc("settings/main").onSnapshot(s => { this.settings = Object.assign({offset:0}, s.exists ? s.data() : {}); done(); }, fail);
+    this.mode = "local"; await this.loadLocal();
+    try { await migrate(); } catch(e){ console.warn("migration failed", e); }
+    this.ready = true; render(); renderSync();
   },
   async loadLocal(){
     let d = null;
@@ -126,25 +114,22 @@ const Store = {
   async put(coll, obj){
     const id = obj.id || (Date.now().toString(36) + Math.random().toString(36).slice(2,6));
     const data = JSON.parse(JSON.stringify(Object.assign({}, obj, {id, updatedAt:Date.now()})));
-    if (this.mode==="db"){ await this.db.collection(coll).doc(id).set(data); }
-    else { const arr = this[coll]; const i = arr.findIndex(x=>x.id===id); if (i>=0) arr[i]=data; else arr.push(data); await this.saveLocal(); render(); }
+    const arr = this[coll]; const i = arr.findIndex(x=>x.id===id); if (i>=0) arr[i]=data; else arr.push(data); await this.saveLocal(); render();
     return id;
   },
   async del(coll, id, o){
     const doc = (this[coll]||[]).find(x => x.id===id);
     if (doc && !(o && o.quiet)) toast(o && o.msg || "Deleted", {undo: () => this.put(coll, doc)});
-    if (this.mode==="db"){ await this.db.collection(coll).doc(id).delete(); }
-    else { this[coll] = this[coll].filter(x=>x.id!==id); await this.saveLocal(); render(); }
+    this[coll] = this[coll].filter(x=>x.id!==id); await this.saveLocal(); render();
   },
   async setSettings(patch){
     this.settings = Object.assign({}, this.settings, patch);
-    if (this.mode==="db"){ await this.db.doc("settings/main").set(this.settings); } else { await this.saveLocal(); render(); }
+    await this.saveLocal(); render();
   }
 };
 function renderSync(){
   const el = $("#sync");
-  if (Store.mode==="db"){ el.className="sync db"; el.innerHTML="<b></b>Saved to your account"; }
-  else if (Store.mode==="local"){ el.className="sync"; el.innerHTML="<b></b>Saved on this phone"; }
+  el.className = "sync"; el.innerHTML = "<b></b>Saved on this phone";
 }
 const byDate = (a,b) => (b.date||"").localeCompare(a.date||"") || (b.savedAt||0)-(a.savedAt||0);
 
@@ -166,3 +151,32 @@ function summarize(entries){
 
 /* after an update, say so once */
 { const seen = lsGet("dh-ver", null); if (seen && seen !== APP_VERSION) setTimeout(() => toast(`Updated to version ${APP_VERSION.replace(/^dh-v/, "")}`), 1200); lsSet("dh-ver", APP_VERSION); }
+
+/* ============ Data updates: each runs once, in order, after a safety copy. Its flag is stored in settings. ============ */
+const MIGRATIONS = [
+  // the single saved weight becomes the first weigh-in
+  ["wtSeed", async () => { const w = Number(Store.settings.weight); if (w && !(Store.weights||[]).length){ const d = ymd(addDays(new Date(), -1)); await Store.put("weights", {id:`wt-${d}`, date:d, time:null, kg:w, savedAt:Date.now()}); } }],
+  // old arm pump ticks become the Arm Pump note; "Snow or ice" becomes "Snow"
+  ["rideNotesSplit", async () => { for (const s of Store.sessions.filter(x => (x.armpump && !x.rnotes) || x.cond==="Snow or ice")) await Store.put("sessions", Object.assign({}, s, s.armpump && !s.rnotes ? {rnotes:["pump"]} : {}, s.cond==="Snow or ice" ? {cond:"Snow"} : {})); }],
+  // old combined park/shuttle entries stay park unless the notes or place say shuttle
+  ["shuttleSplit", async () => { for (const s of Store.sessions.filter(x => x.w==="X" && x.act==="park" && /shuttl/i.test(`${x.notes||""} ${x.place||""}`))) await Store.put("sessions", Object.assign({}, s, {act:"shuttle"})); }],
+  // the single fork rebound value becomes LSR (the main rebound dial)
+  ["rebSplit", async () => {
+    const mv = v => { if (!v || v.forkReb==null) return null; const o = Object.assign({}, v); if (o.forkLSR==null) o.forkLSR = o.forkReb; delete o.forkReb; return o; };
+    for (const b of Store.bikes) { const n = mv(b.setup); if (n) await Store.put("bikes", Object.assign({}, b, {setup:n})); }
+    for (const x of (Store.setups||[])) { const n = mv(x.vals); if (n) await Store.put("setups", Object.assign({}, x, {vals:n})); }
+    for (const x of Store.races) { const n = x.setup && mv(x.setup.vals); if (n) await Store.put("races", Object.assign({}, x, {setup:Object.assign({}, x.setup, {vals:n})})); } }],
+  // pre-ride check is bike-only (gear items dropped, custom items kept); Tyre becomes Tire in stored names
+  ["bikeCheck", async () => {
+    const GEAR = ["Helmet, goggles and pads","Neck brace and back protector","Water, tools, phone and first aid"], tire = x => String(x).replace(/Tyre/g,"Tire").replace(/tyre/g,"tire");
+    if (Store.settings.checklist) await Store.setSettings({checklist: Store.settings.checklist.filter(x => !GEAR.includes(x)).map(tire)});
+    for (const b of Store.bikes.filter(x => (x.services||[]).some(sv => /tyre/i.test(sv.name||"")))) await Store.put("bikes", Object.assign({}, b, {services: b.services.map(sv => Object.assign({}, sv, {name: tire(sv.name||"")}))})); }],
+  // each bike's single name splits into make + model (known brands) or stays as the nickname
+  ["bikeNames", async () => { for (const b of Store.bikes.filter(x => x.make==null && x.model==null && x.nickname==null)) { const p = splitBikeName(b.name); await Store.put("bikes", Object.assign({}, b, p, {name: bikeLabel(Object.assign({}, b, p))})); } }],
+];
+async function migrate(){
+  const todo = MIGRATIONS.filter(([k]) => !Store.settings[k]);
+  if (!todo.length) return;
+  if (COLLS.some(cn => (Store[cn]||[]).length)) await safetyCopy("Before Update");
+  for (const [k, fn] of todo){ try { await fn(); await Store.setSettings({[k]:1}); } catch(e){ console.warn("data update failed", k, e); } }
+}

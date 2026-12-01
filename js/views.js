@@ -63,8 +63,7 @@ function renderToday(c){
   // banners
   const offset = Store.settings.offset||0;
   if (offset<0) h += `<div class="banner warn"><div>You're repeating weeks: <strong>${-offset} week${offset<-1?"s":""} behind</strong> the calendar. <button class="linkbtn" data-act="resetoffset">Back on schedule</button></div></div>`;
-  if (IS_APP && hasAnyData()){ const ba = backupAge(); if (ba==null || ba>=7) h += `<div class="banner warn"><div>${ba==null ? "<strong>You haven't saved a backup yet.</strong> Your log lives only on this phone." : `<strong>Last backup was ${ba} days ago.</strong>`} <button class="linkbtn" data-act="backup">Back up now</button></div></div>`; }
-  if (!IS_APP) h += `<div class="banner"><div><strong>This web version is a demo.</strong> Your real log is the installed app on your phone. The two don't sync, so log everything there.</div></div>`;
+  if (hasAnyData()){ const ba = backupAge(); if (ba==null || ba>=7) h += `<div class="banner warn"><div>${ba==null ? "<strong>You haven't saved a backup yet.</strong> Your log lives only on this phone." : `<strong>Last backup was ${ba} days ago.</strong>`} <button class="linkbtn" data-act="backup">Back up now</button></div></div>`; }
   const rsoon = raceSoon(c.today);
   if (rsoon && false) h += `<div class="banner warn"><div><strong>${esc(rsoon.name)} ${daysTo(rsoon.date)<=0?"is on":`in ${daysTo(rsoon.date)} day${daysTo(rsoon.date)>1?"s":""}`}.</strong> No strength work now: easy spins, mobility, and the pre-race routine on race day. <button class="linkbtn" data-act="tools">Tools</button></div></div>`;
   if (false){ const lastTest = Store.sessions.filter(s=>s.w==="X"&&s.act==="test").map(s=>s.date).sort().pop(); if (!lastTest || daysTo(lastTest) < -28) h += `<div class="banner info"><div><strong>Timed test run due.</strong> <button class="linkbtn" data-act="quicklog" data-w="test">Log a test run</button></div></div>`; }
@@ -214,11 +213,6 @@ function weightCard(){
       const latest = (Store.weights||[]).slice().sort((a,b)=>(b.date+(b.time||"")).localeCompare(a.date+(a.time||"")))[0];
       if (latest && latest.kg !== Number(Store.settings.weight)) await Store.setSettings({weight: latest.kg}); }
     return _sdw(ds); }; }
-/* one-time: the single saved weight becomes the first weigh-in */
-{ let busy = false; const _rs = render; render = (...a) => { const r = _rs(...a);
-    if (Store.ready && !busy && !Store.settings.wtSeed){ busy = true; (async () => { try { const w = Number(Store.settings.weight); if (w && !(Store.weights||[]).length){ const d = ymd(addDays(new Date(), -1)); await Store.put("weights", {id:`wt-${d}`, date:d, time:null, kg:w, savedAt:Date.now()}); } await Store.setSettings({wtSeed:1}); } catch(e){ busy = false; } })(); }
-    return r; }; }
-
 let progWk = null;
 const wtOfDay = ds => { const w = (Store.weights||[]).filter(x => x.date===ds && x.kg).sort((a,b)=>(a.time||"").localeCompare(b.time||""))[0]; return w ? w.kg : null; };
 function weightRowN(days){
@@ -314,7 +308,7 @@ function seasonGridCard(c){
 }
 function settingsHtml(){
   let h = "";
-  if (IS_APP) h += `<section class="card stack"><h3 style="font-size:22px">Backup</h3><div class="small muted">${Store.settings.lastBackup?`Last backup: ${esc(fmtDow(new Date(Store.settings.lastBackup)))}`:"No backup yet"}</div>
+  h += `<section class="card stack"><h3 style="font-size:22px">Backup</h3><div class="small muted">${Store.settings.lastBackup?`Last backup: ${esc(fmtDow(new Date(Store.settings.lastBackup)))}`:"No backup yet"}</div>
     <div class="row wrap"><button class="btn sm primary" data-act="backup">Save backup file</button><label class="btn sm ghost" for="restore-file">Restore from file</label><input id="restore-file" type="file" accept=".txt,.json,text/plain,application/json" hidden></div><div id="restorebox"></div></section>
     <section class="card stack"><h3 style="font-size:22px">Safety Copies</h3><div id="snaplist" class="stack" style="gap:6px"></div></section>`;
   h += exportCard();

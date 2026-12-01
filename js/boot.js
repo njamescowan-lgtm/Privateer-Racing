@@ -1,31 +1,5 @@
 "use strict";
 /* ============ Boot ============ */
-/* one-time, after the log has loaded: old combined park/shuttle entries stay park unless the notes or place say shuttle */
-{ let busy = false; const _rs = render; render = (...a) => { const r = _rs(...a);
-    if (Store.ready && !busy && !Store.settings.shuttleSplit){ busy = true; (async () => { try { for (const s of Store.sessions.filter(x => x.w==="X" && x.act==="park" && /shuttl/i.test(`${x.notes||""} ${x.place||""}`))) await Store.put("sessions", Object.assign({}, s, {act:"shuttle"})); await Store.setSettings({shuttleSplit:1}); } catch(e){ busy = false; } })(); }
-    return r; }; }
-/* one-time: the single fork rebound value becomes LSR (the main rebound dial) */
-{ let busy = false; const _rs = render; render = (...a) => { const r = _rs(...a);
-    if (Store.ready && !busy && !Store.settings.rebSplit){ busy = true; (async () => { try {
-      const mv = v => { if (!v || v.forkReb==null) return null; const o = Object.assign({}, v); if (o.forkLSR==null) o.forkLSR = o.forkReb; delete o.forkReb; return o; };
-      for (const b of Store.bikes) { const n = mv(b.setup); if (n) await Store.put("bikes", Object.assign({}, b, {setup:n})); }
-      for (const x of (Store.setups||[])) { const n = mv(x.vals); if (n) await Store.put("setups", Object.assign({}, x, {vals:n})); }
-      for (const x of Store.races) { const n = x.setup && mv(x.setup.vals); if (n) await Store.put("races", Object.assign({}, x, {setup:Object.assign({}, x.setup, {vals:n})})); }
-      await Store.setSettings({rebSplit:1}); } catch(e){ busy = false; } })(); }
-    return r; }; }
-/* one-time: pre-ride check is bike-only (gear items dropped, custom items kept); Tyre -> Tire in stored names */
-const GEAR_CHECK = ["Helmet, goggles and pads","Neck brace and back protector","Water, tools, phone and first aid"];
-{ let busy = false; const _rs = render; render = (...a) => { const r = _rs(...a);
-    if (Store.ready && !busy && !Store.settings.bikeCheck){ busy = true; (async () => { try {
-      const tire = x => String(x).replace(/Tyre/g,"Tire").replace(/tyre/g,"tire");
-      const patch = {bikeCheck:1}; if (Store.settings.checklist) patch.checklist = Store.settings.checklist.filter(x => !GEAR_CHECK.includes(x)).map(tire);
-      for (const b of Store.bikes.filter(x => (x.services||[]).some(sv => /tyre/i.test(sv.name||"")))) await Store.put("bikes", Object.assign({}, b, {services: b.services.map(sv => Object.assign({}, sv, {name: tire(sv.name||"")}))}));
-      await Store.setSettings(patch); } catch(e){ busy = false; } })(); }
-    return r; }; }
-/* one-time: split each bike's single name into make + model (known brands) or keep it as the nickname */
-{ let busy = false; const _rs = render; render = (...a) => { const r = _rs(...a);
-    if (Store.ready && !busy && !Store.settings.bikeNames){ busy = true; (async () => { try { for (const b of Store.bikes.filter(x => x.make==null && x.model==null && x.nickname==null)) { const p = splitBikeName(b.name); await Store.put("bikes", Object.assign({}, b, p, {name: bikeLabel(Object.assign({}, b, p))})); } await Store.setSettings({bikeNames:1}); } catch(e){ busy = false; } })(); }
-    return r; }; }
 /* ----- Skills Session picker: where, how long, then drills for the current skill focus ----- */
 const SKP_PLACES = [["dry","Dryland"],["pump","Pump Track"],["jumps","Jumps"],["trail","Trail Section"],["park","Bike Park"]];
 const SKP_SURF = [["lot","Parking Lot"],["grass","Grass Field"]];

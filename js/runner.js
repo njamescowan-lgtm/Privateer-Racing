@@ -15,7 +15,7 @@ async function phaseAClick(a, t){
     case "checkin": openCheckin(Number(t.dataset.wk)); return true;
     case "saveck": {
       const wk = Number(t.dataset.wk); const ex = Store.checkins.find(x=>x.wk===wk);
-      try { await Store.put("checkins", Object.assign({}, ex||{}, {id: ex?ex.id:`wk-${wk}`, wk, notes:$("#ck-notes").value.trim(), date:ymd(new Date())})); closeOverlay(); toast("Week notes saved"); if (IS_APP && (backupAge()==null || backupAge()>=1)) openSheet(`<div class="sheethead"><div><span class="label">Saved</span><h2 style="font-size:30px">Back up while you're here?</h2></div>${closeBtn}</div><div class="row wrap"><button class="btn primary" data-act="backup">Save backup</button><button class="btn ghost" data-act="close">Not now</button></div>`); } catch(err){ toast("Couldn't save. Try again."); }
+      try { await Store.put("checkins", Object.assign({}, ex||{}, {id: ex?ex.id:`wk-${wk}`, wk, notes:$("#ck-notes").value.trim(), date:ymd(new Date())})); closeOverlay(); toast("Week notes saved"); if ((backupAge()==null || backupAge()>=1)) openSheet(`<div class="sheethead"><div><span class="label">Saved</span><h2 style="font-size:30px">Back up while you're here?</h2></div>${closeBtn}</div><div class="row wrap"><button class="btn primary" data-act="backup">Save backup</button><button class="btn ghost" data-act="close">Not now</button></div>`); } catch(err){ toast("Couldn't save. Try again."); }
       return true; }
     case "bike": openBike(t.dataset.id); return true;
     case "addtrack": { const box = $("#tracks"); const n = box.querySelectorAll("[data-track]").length; if (!n) box.innerHTML = ""; box.insertAdjacentHTML("beforeend", trackRow({}, n)); return true; }

@@ -101,10 +101,8 @@ async function photosForBackup(){
 }
 function backupAge(){ const lb = Store.settings.lastBackup; return lb ? Math.floor((Date.now()-lb)/86400000) : null; }
 function hasAnyData(){ return COLLS.some(cn => (Store[cn]||[]).length); }
-if (IS_APP){
-  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){}
-  if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
-}
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){}
+if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
 
 /* ============ Commutes: aerobic base, interval commute, power test, one-tap logging, weekly load ============ */
 ACT_TYPES.splice(ACT_TYPES.findIndex(a=>a.k==="run"), 0, {k:"commute", name:"Commute (e-cargo)", tag:"Com"}, {k:"ptest", name:"Power test, 20 min", tag:"Watts"});

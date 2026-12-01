@@ -365,12 +365,6 @@ TEAM.home.psych.push({o:12, fn:c => todosFor("psych").length ? todoCard("psych",
 /* flow days: a good-day marker in the evidence bank and the psych status */
 const flowDays = n => Store.sessions.filter(s => rideNotesOf(s).includes("flow") && s.date >= ymd(addDays(new Date(), -n))).length;
 { const _ev = evidence; evidence = () => { const out = _ev(); const f = flowDays(28); if (f) out.unshift({t:`${f} flow day${f>1?"s":""} in the last 4 weeks`}); return out; }; }
-/* one-time, after the log has loaded: old arm pump ticks become the Arm Pump note; "Snow or ice" becomes "Snow" */
-{ let busy = false; const _rs = render; render = (...a) => { const r = _rs(...a);
-    if (Store.ready && !busy && !Store.settings.rideNotesSplit){ busy = true; (async () => { try { for (const s of Store.sessions.filter(x => (x.armpump && !x.rnotes) || x.cond==="Snow or ice")) await Store.put("sessions", Object.assign({}, s, s.armpump && !s.rnotes ? {rnotes:["pump"]} : {}, s.cond==="Snow or ice" ? {cond:"Snow"} : {})); await Store.setSettings({rideNotesSplit:1}); } catch(e){ busy = false; } })(); }
-    return r; }; }
-
-
 /* ============ Riding goals (secondary: they never change the plan) + headline race ============ */
 COLLS.push("rgoals");
 const headlineRace = () => { const rs = racesSorted().filter(r => raceDay(r) >= ymd(new Date()));

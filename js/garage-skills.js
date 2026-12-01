@@ -360,13 +360,9 @@ function exportData(kind){
   return {name:`dh-${name}-${ymd(new Date())}.csv`, text:toCsv(rows), count:rows.length-1};
 }
 async function saveFile(name, text, mime){
-  if (IS_APP){
-    try { const file = new File([text], name, {type:mime}); if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:name}); return "shared"; } }
-    catch(e){ if (e && e.name==="AbortError") return null; }
-    downloadFile(new Blob([text], {type:mime}), name); return "download";
-  }
-  try { const dl = await claude.use("downloads"); if (!dl) return "unavailable"; await dl.save({filename:name, data:text}); return "saved"; }
-  catch(e){ return null; }
+  try { const file = new File([text], name, {type:mime}); if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:name}); return "shared"; } }
+  catch(e){ if (e && e.name==="AbortError") return null; }
+  downloadFile(new Blob([text], {type:mime}), name); return "download";
 }
 function exportCard(){
   return `<section class="card stack"><h3 style="font-size:22px">Export</h3>
