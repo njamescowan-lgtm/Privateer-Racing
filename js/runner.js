@@ -5,7 +5,7 @@ async function phaseAClick(a, t){
     case "calmonth": calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth()+Number(t.dataset.d), 1); render(); return true;
     case "calday": calSel = t.dataset.date; render(); const sel = document.querySelector(".card.stack h3"); return true;
     case "calstart": openPreview(t.dataset.w); return true;
-    case "calmove": openMove(t.dataset.w, t.dataset.from); return true;
+    case "calmove": openMove(t.dataset.w, t.dataset.from, t.dataset.day); return true;
     case "domove": { const moved = Object.assign({}, Store.settings.moved||{}); const key = `${t.dataset.from}|${t.dataset.w}`; if (t.dataset.to) moved[key] = t.dataset.to; else delete moved[key]; if (t.dataset.to) calSel = t.dataset.to; await Store.setSettings({moved}); toast(t.dataset.to ? `Moved to ${fmtDow(parseYmd(t.dataset.to))}` : "Moved back"); return true; }
     case "clearmoves": await Store.setSettings({moved:{}}); toast("Sessions back on their planned days"); return true;
     case "setday": { const td = trainDays(); const f = t.dataset.field, n = Number(t.dataset.n);

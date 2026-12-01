@@ -148,6 +148,23 @@ let failures = [];
         if (!doneElsewhere(it, ymd(addDays(START, 1))) || doneElsewhere(it, ymd(START))) throw new Error("done workout should show on the day it was logged");
       } finally { Store.sessions = keep; await Store.saveLocal(); }
     }));
+    await step("Plan: week and month views, add, move and remove a planned activity", async () => {
+      await app(() => { planView = "week"; planWkOff = 0; tab = "cal"; render(); });
+      const k = await app(() => ymd(addDays(new Date(), 1))), k2 = await app(() => ymd(addDays(new Date(), 2)));
+      if ((await page.$$(".dayc")).length !== 7 && !(await page.$(`[data-act="planadd"][data-date="${k}"]`))) throw new Error("week view should show the days");
+      if (!(await page.$(`[data-act="planadd"][data-date="${k}"]`))) await app(() => { planWkOff = 1; render(); });
+      await page.click(`[data-act="planadd"][data-date="${k}"]`); await page.click(`[data-act="planpick"][data-date="${k}"][data-v="park"]`);
+      if (!(await app(k => extraPlans(k).some(x => x.act === "park"), k))) throw new Error("planned park day not saved");
+      const id = await app(k => extraPlans(k)[0].id, k);
+      await app(([id, k2]) => setPlans(ps => ps.map(x => x.id === id ? Object.assign({}, x, {date: k2}) : x)), [id, k2]);
+      if (!(await app(k2 => extraPlans(k2).length === 1, k2))) throw new Error("move failed");
+      await app(() => { planWkOff = 0; render(); });
+      if (!(await page.$(`[data-act="premove"][data-id="${id}"]`))) await app(() => { planWkOff = 1; render(); });
+      await page.click(`[data-act="premove"][data-id="${id}"]`); await page.waitForTimeout(100);
+      if (await app(() => (Store.settings.plans||[]).length)) throw new Error("remove failed");
+      await app(() => { planView = "month"; planWkOff = 0; render(); }); if (!(await page.$(".calgrid"))) throw new Error("month view missing");
+      await app(() => { planView = "week"; render(); });
+    });
     await step("B race week: two sessions, none in the 3 days before", () => app(() => {
       const keep = Store.races, sun = ymd(addDays(START, 30*7+6)); Store.races = [{id:"b1", name:"B1", date:sun, days:1, pri:"B"}];
       const days = Array.from({length:7}, (_,i) => addDays(START, 30*7+i)); const items = days.map(d => basePlanned(d).filter(x => x.L!=="S" && x.L!=="I").map(x => x.L));

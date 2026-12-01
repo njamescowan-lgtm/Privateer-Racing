@@ -958,3 +958,16 @@ TEAM.home.trainer.push({o:91, fn:c => { const hs = (Store.niggles||[]).filter(n=
   return `<section class="card stack"><span class="label">Health history</span>${hs.map(n=>`<div class="small rule6"><b>${esc(n.area)}</b> · ${esc(fmtD(parseYmd(n.date)))} ${esc(n.date.slice(0,4))}${n.note?`<br>${esc(n.note)}`:""}</div>`).join("")}</section>`; }});
 TEAM.home.fuel.push({o:12, fn:c => { const h = Store.settings.fuelHistory||[]; if (!h.length) return "";
   return `<section class="card stack"><span class="label">Your history</span><ul class="evlist">${h.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></section>`; }});
+/* Plan page: Week / Month, extra planned activities */
+TEAM.clicks.push(async (a, t) => {
+  switch(a){
+    case "planview": planView = t.dataset.v; lsSet("dh-planview", planView); planWkOff = 0; render(); return true;
+    case "planwk": planWkOff = Number(t.dataset.d) ? planWkOff + Number(t.dataset.d) : 0; render(); return true;
+    case "planadd": openPlanAdd(t.dataset.date); return true;
+    case "planpick": { const before = Store.settings.plans||[]; await setPlans(ps => ps.concat([{id:"pl"+Date.now().toString(36), date:t.dataset.date, act:t.dataset.v}])); toast(`${planActName(t.dataset.v)} planned`, {undo: () => Store.setSettings({plans:before})}); return true; }
+    case "pmove": openPlanMove(t.dataset.id, t.dataset.day); return true;
+    case "pmoveto": await setPlans(ps => ps.map(x => x.id===t.dataset.id ? Object.assign({}, x, {date:t.dataset.to}) : x)); calSel = t.dataset.to; toast(`Moved to ${fmtDow(parseYmd(t.dataset.to))}`); return true;
+    case "premove": { const before = Store.settings.plans||[]; await setPlans(ps => ps.filter(x => x.id!==t.dataset.id)); toast("Removed", {undo: () => Store.setSettings({plans:before})}); return true; }
+  }
+  return false;
+});
