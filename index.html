@@ -1288,11 +1288,11 @@ function recapData(wk){
   const rideMins = Math.round(rides.concat(ss.filter(s=>s.w==="S")).reduce((a,s)=>a+(s.dur||0),0)/60);
   const hurt = ss.some(s=>s.feel==="pain");
   const hard = ss.filter(s=>s.feel==="hard").length;
-  const ck = Store.checkins.find(x=>x.wk===wk) || weekFromDaily(wk);
+  const wkCk = Store.checkins.find(x=>x.wk===wk); const ck = weekFromDaily(wk) || (wkCk && wkCk.sleep ? wkCk : null); const notes = wkCk ? wkCk.notes||"" : "";
   const start = addDays(START, (wk-(Store.settings.offset||0))*7);
   const bms = Store.benchmarks.filter(b=>b.wk===wk);
   const load = ss.reduce((a,s)=>a+sessLoad(s),0);
-  return {wk, p, strength:strength.length, target, skills, iv, rides:rides.length, other:other.length, mins, rideMins, hurt, hard, ck, start, bms, load};
+  return {wk, p, strength:strength.length, target, skills, iv, rides:rides.length, other:other.length, mins, rideMins, hurt, hard, ck, notes, start, bms, load};
 }
 function adviceFor(r, c){
   // Program weeks run Tue to Mon: the current week is only "over" on its last day (Monday), never before Dec 1.
@@ -1307,7 +1307,9 @@ function adviceFor(r, c){
 function recapCard(wk, c){
   wk = Math.max(0, Math.min(wk, c.wk));
   const r = recapData(wk); const a = adviceFor(r, c);
-  const ckTxt = r.ck ? `${r.ck.fromDaily?`From ${r.ck.fromDaily} daily check-in${r.ck.fromDaily>1?"s":""}: `:""}Sleep ${r.ck.sleep??"–"}/5 · Soreness ${r.ck.sore??"–"}/5 · Energy ${r.ck.energy??"–"}/5` : "";
+  const MOODW = ["low","meh","okay","good","great"], SLEEPW = ["poor","short","okay","good","great"];
+  const ckTxt = !r.ck ? "" : r.ck.fromDaily ? [r.ck.sleepH?`Sleep ${r.ck.sleepH} h`:"", r.ck.energy?`Energy ${SCALE_WORDS.energy[r.ck.energy-1]}`:"", r.ck.sore?`Soreness ${SCALE_WORDS.sore[r.ck.sore-1]}`:"", r.ck.stress?`Stress ${SCALE_WORDS.stress[r.ck.stress-1]}`:"", r.ck.mood?`Mood ${MOODW[r.ck.mood-1]}`:""].filter(Boolean).join(" · ") + ` · ${r.ck.fromDaily} day${r.ck.fromDaily>1?"s":""}`
+    : [r.ck.sleep?`Sleep ${SLEEPW[r.ck.sleep-1]}`:"", r.ck.energy?`Energy ${SCALE_WORDS.energy[r.ck.energy-1]}`:"", r.ck.sore?`Soreness ${SCALE_WORDS.sore[r.ck.sore-1]}`:""].filter(Boolean).join(" · ");
   return `<section class="card stack recap"><div class="row between"><button class="iconbtn" data-act="recapwk" data-d="-1" aria-label="Previous week" ${wk<=0?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
     <div style="text-align:center"><span class="label">Week recap</span><div style="font-weight:700">${esc(planLabel(r.p))} · ${esc(fmtD(r.start))}</div></div>
     <button class="iconbtn" data-act="recapwk" data-d="1" aria-label="Next week" ${wk>=c.wk?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></div>
@@ -1316,22 +1318,16 @@ function recapCard(wk, c){
     ${r.iv||r.other ? `<div class="small muted">${[r.iv?`${r.iv} interval session${r.iv>1?"s":""}`:"", r.other?`${r.other} other workout${r.other>1?"s":""}`:""].filter(Boolean).join(" · ")}</div>`:""}
     ${r.bms.length ? `<div class="small"><b>Benchmarks tested this week.</b> See the trends below.</div>`:""}
     <div class="advice ${a.cls}">${esc(a.t)}${a.repeat && wk===c.wk ? ` <button class="linkbtn" data-act="shift" data-d="-1">Repeat this week</button>`:""}</div>
-    <div class="row between wrap"><span class="small muted">${r.ck?esc(ckTxt):"No check-in yet"}</span><button class="btn sm ${r.ck?"ghost":"primary"}" data-act="checkin" data-wk="${wk}">${r.ck&&!r.ck.fromDaily?"Edit check-in":"Check in"}</button></div>
+    ${r.ck?`<div class="small muted">${esc(ckTxt)}</div>`:""}
+    <div class="row between wrap" style="gap:8px"><span class="small" style="min-width:0;flex:1">${r.notes?esc(r.notes):""}</span><button class="btn sm ghost" data-act="checkin" data-wk="${wk}">Week Notes</button></div>
   </section>`;
 }
 function openCheckin(wk){
   const c = current(); const ex = Store.checkins.find(x=>x.wk===wk) || {};
-  const st = {sleep:ex.sleep||null, sore:ex.sore||null, energy:ex.energy||null};
-  const q = (k, label, lo, hi) => `<div class="field"><label>${label}</label><div class="scale" data-q="${k}">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-pressed="${st[k]===n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>${lo}</span><span>${hi}</span></div></div>`;
-  openSheet(`<div class="sheethead"><div><span class="label">Weekly check-in</span><h2 style="font-size:30px">How's your body?</h2></div>${closeBtn}</div>
-    ${recapCard(wk, c).replace(/<button class="btn sm[^"]*" data-act="checkin"[^>]*>[^<]*<\/button>/, "")}
-    ${q("sleep","Sleep this week","Poor","Great")}
-    ${q("sore","Muscle soreness right now","None","Very sore")}
-    ${q("energy","Energy on the bike and in sessions","Flat","Great")}
-    <div class="field"><label for="ck-notes">Notes (optional)</label><textarea id="ck-notes" placeholder="Niggles, life stress, travel">${esc(ex.notes||"")}</textarea></div>
-    <button class="btn primary block" data-act="saveck" data-wk="${wk}">Save check-in</button>`);
-  overlay.querySelectorAll(".scale").forEach(g => g.addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; st[g.dataset.q] = Number(b.dataset.v); g.querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(x===b))); }));
-  overlay._ck = st;
+  openSheet(`<div class="sheethead"><div><span class="label">Week Recap</span><h2 style="font-size:30px">Week Notes</h2></div>${closeBtn}</div>
+    ${recapCard(wk, c).replace(/<div class="row between wrap" style="gap:8px"><span class="small"[\s\S]*?data-act="checkin"[^>]*>[^<]*<\/button><\/div>/, "")}
+    <div class="field"><label for="ck-notes">Week Notes</label><textarea id="ck-notes" placeholder="Travel, life stress, niggles">${esc(ex.notes||"")}</textarea></div>
+    <button class="btn primary block" data-act="saveck" data-wk="${wk}">Save</button>`);
 }
 
 /* ============ Garage: bikes, service, checklist, crashes ============ */
@@ -2307,7 +2303,7 @@ function weekFromDaily(wk){
   const avg = k => { const v = ds.map(x=>x[k]).filter(x=>x!=null); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; };
   const sh = avg("sleepH"); const sleep = sh==null ? null : sh>=8?5:sh>=7.5?4:sh>=7?3:sh>=6?2:1;
   const r = x => x==null ? null : Math.round(x);
-  return {wk, sleep, sore:r(avg("sore")), energy:r(avg("energy")), fromDaily:ds.length};
+  return {wk, sleep, sleepH: sh==null ? null : Math.round(sh*10)/10, sore:r(avg("sore")), energy:r(avg("energy")), stress:r(avg("stress")), mood:r(avg("mood")), fromDaily:ds.length};
 }
 
 /* ----- season goals ----- */
@@ -3180,9 +3176,9 @@ async function phaseAClick(a, t){
       await Store.setSettings({days:{str:td.str, skills:td.skills, iv:td.iv}, commuteV1:1}); return true; }
     case "recapwk": { const c = current(); progWk = Math.max(0, Math.min(c.wk, (progWk==null?c.wk:progWk) + Number(t.dataset.d))); render(); return true; }
     case "checkin": openCheckin(Number(t.dataset.wk)); return true;
-    case "saveck": { const st = overlay._ck; if (!st || !st.sleep || !st.sore || !st.energy){ toast("Answer all three questions to save."); return true; }
+    case "saveck": {
       const wk = Number(t.dataset.wk); const ex = Store.checkins.find(x=>x.wk===wk);
-      try { await Store.put("checkins", Object.assign({}, ex||{}, {id: ex?ex.id:`wk-${wk}`, wk, sleep:st.sleep, sore:st.sore, energy:st.energy, notes:$("#ck-notes").value.trim(), date:ymd(new Date())})); closeOverlay(); toast("Check-in saved"); if (IS_APP && (backupAge()==null || backupAge()>=1)) openSheet(`<div class="sheethead"><div><span class="label">Check-in saved</span><h2 style="font-size:30px">Back up while you're here?</h2></div>${closeBtn}</div><div class="row wrap"><button class="btn primary" data-act="backup">Save backup</button><button class="btn ghost" data-act="close">Not now</button></div>`); } catch(err){ toast("Couldn't save. Try again."); }
+      try { await Store.put("checkins", Object.assign({}, ex||{}, {id: ex?ex.id:`wk-${wk}`, wk, notes:$("#ck-notes").value.trim(), date:ymd(new Date())})); closeOverlay(); toast("Week notes saved"); if (IS_APP && (backupAge()==null || backupAge()>=1)) openSheet(`<div class="sheethead"><div><span class="label">Saved</span><h2 style="font-size:30px">Back up while you're here?</h2></div>${closeBtn}</div><div class="row wrap"><button class="btn primary" data-act="backup">Save backup</button><button class="btn ghost" data-act="close">Not now</button></div>`); } catch(err){ toast("Couldn't save. Try again."); }
       return true; }
     case "bike": openBike(t.dataset.id); return true;
     case "addtrack": { const box = $("#tracks"); const n = box.querySelectorAll("[data-track]").length; if (!n) box.innerHTML = ""; box.insertAdjacentHTML("beforeend", trackRow({}, n)); return true; }
