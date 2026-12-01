@@ -10,3 +10,4 @@ Open the GitHub Pages link in Chrome on Android and tap **Install app**. Your lo
 - `js/*.js` are plain scripts loaded in order (no build step). They share one global scope, so a later file can use anything an earlier file defines.
 - When you change the app, bump `VERSION` in `sw.js`. If you add a file, add it to the list in `sw.js` too.
 - Before shipping, run `node tests/smoke.js` and `node tests/offline.js`. They need Playwright with Chromium.
+- Data that should arrive with a release goes in `data/updates.json` as `[{"id": "...", "data": {<backup-shaped data>}}]`. Each id is merged once on the first launch after a safety copy. The repo is public, so keep personal data out of it.

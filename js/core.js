@@ -94,6 +94,7 @@ const Store = {
     this.mode = "local"; await this.loadLocal();
     try { await migrate(); } catch(e){ console.warn("migration failed", e); }
     this.ready = true; render(); renderSync();
+    if (typeof applyBundledUpdates === "function") applyBundledUpdates().catch(e => console.warn("bundled update failed", e));
   },
   async loadLocal(){
     let d = null;

@@ -100,6 +100,16 @@ let failures = [];
         if (rideDone(sw)) throw new Error("in-season ride on another bike counted");
       } finally { Store.sessions = keep; }
     }));
+    await step("bundled data update merges once", () => app(async () => {
+      const upd = [{id:"t-upd-1", data:{races:[{id:"t-upd-race", name:"Bundled Test Race", date:"2030-01-01", pri:"B", savedAt:1}]}}];
+      const f0 = window.fetch; window.fetch = (u, o) => String(u).includes("data/updates.json") ? Promise.resolve(new Response(JSON.stringify(upd))) : f0(u, o);
+      try {
+        const n0 = Store.races.length; await applyBundledUpdates(); await applyBundledUpdates();
+        if (Store.races.length !== n0 + 1) throw new Error(`expected one race added, got ${Store.races.length - n0}`);
+        if (!(Store.settings.bundled||[]).includes("t-upd-1")) throw new Error("update id not recorded");
+        Store.races = Store.races.filter(r => r.id !== "t-upd-race"); await Store.saveLocal(); await Store.setSettings({bundled:[]});
+      } finally { window.fetch = f0; }
+    }));
     await step("B race week: two sessions, none in the 3 days before", () => app(() => {
       const keep = Store.races, sun = ymd(addDays(START, 30*7+6)); Store.races = [{id:"b1", name:"B1", date:sun, days:1, pri:"B"}];
       const days = Array.from({length:7}, (_,i) => addDays(START, 30*7+i)); const items = days.map(d => basePlanned(d).filter(x => x.L!=="S" && x.L!=="I").map(x => x.L));
