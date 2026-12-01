@@ -45,11 +45,12 @@ let failures = [];
     await step("log list", () => app(() => { tab = "log"; logSub = "log"; render(); }));
     for (const r of ["coach", "trainer", "scout", "mech", "fuel", "psych"]) await step(`crew ${r}`, () => app(k => { tab = "team"; teamRole = k; render(); }, r));
     await app(() => { tab = "today"; render(); });
-    for (const [fn, ...args] of OPENERS) await step(`sheet ${fn}(${args.map(a => JSON.stringify(a)).join(",")})`, () => app(([fn, args]) => {
+    for (const [fn, ...args] of OPENERS) { await step(`sheet ${fn}(${args.map(a => JSON.stringify(a)).join(",")})`, () => app(([fn, args]) => {
       const t = new Date(); args = args.map(a => typeof a === "string" && a.startsWith("@D") ? ymd(addDays(t, Number(a.slice(2)))) : a);
       if (typeof eval(fn) !== "function") throw new Error(`${fn} missing`);
       closeOverlay(); return eval(fn)(...args);
     }, [fn, args]));
+    if (process.env.SHOTS) { await page.waitForTimeout(150); await page.screenshot({path: path.join(process.env.SHOTS, `${scheme}-sheet-${fn}-${args.join('_').replace(/[^A-Za-z0-9_-]/g,'')}.png`)}); } }
     await app(() => closeOverlay());
     // backup round-trip: what a backup file holds restores to the same log
     await step("backup round-trip", () => app(async () => {
