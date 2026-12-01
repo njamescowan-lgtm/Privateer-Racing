@@ -68,7 +68,6 @@ function habTile(k, t, on, days){
 { const _ev = evidence; evidence = () => _ev().concat((Store.daily||[]).filter(d => d.grateful && d.date >= ymd(addDays(new Date(), -30))).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(d => ({t:`Grateful (${fmtD(parseYmd(d.date))}): ${d.grateful}`}))); }
 
 /* ----- weekly picture: habit grid, sleep chart, mood strips (Log → Progress) ----- */
-let habWk = 0;
 const moodCol = v => scaleCol("mood", v);
 function habitGrid(days){
   const rows = HABITS.map(h => ({t:h.s, k:h.k, done: days.map(ds => habDone(dailyFor(ds), h.k)), tg: habTarget(h.k), adj:1}))
@@ -104,20 +103,9 @@ function sleepChart(days){
   return `<div class="stack" style="gap:6px"><div class="row between small"><b>Sleep</b><span class="muted">${avg?`${avg} h average · `:""}${got.length} night${got.length===1?"":"s"} logged</span></div>
     ${got.length ? `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bedtime to wake-up each night this week" style="width:100%;height:auto">${svg}</svg>` : `<div class="small muted">No nights logged.</div>`}</div>`;
 }
-function moodStrips(days){
-  const strip = (k, lbl) => `<div class="row" style="gap:6px;align-items:center"><span class="small" style="width:28px">${lbl}</span>${days.map(ds => { const v = (dailyFor(ds)||{})[k]; return `<i title="${esc(fmtDow(parseYmd(ds)))}: ${v||"not logged"}" style="display:block;flex:1;height:22px;border-radius:5px;background:${moodCol(v)}"></i>`; }).join("")}</div>`;
-  return `<div class="stack" style="gap:6px"><div class="row between small"><b>Mood</b></div>${strip("mood","AM")}${strip("moodPM","PM")}</div>`;
-}
-function weekPictureCard(){
-  const days = monWeek(habWk);
-  const lbl = habWk===0 ? "This week" : habWk===-1 ? "Last week" : `Week of ${fmtD(parseYmd(days[0]))}`;
-  return `<section class="card stack" style="gap:14px"><div class="row between"><button class="btn sm ghost" data-act="habwk" data-d="-1" aria-label="Previous week">‹</button><span class="label">${esc(lbl)} · habits, sleep, mood</span><button class="btn sm ghost" data-act="habwk" data-d="1" aria-label="Next week" ${habWk>=0?"disabled":""}>›</button></div>
-    ${habitGrid(days)}${sleepChart(days)}${moodStrips(days)}</section>`;
-}
 TEAM.status.psych.push(c => { const days = monWeek(0); const g = days.map(ds => (dailyFor(ds)||{}).grateful).filter(Boolean).length; return g ? {t:`${g} grateful line${g>1?"s":""} this week`} : null; });
 TEAM.clicks.push(async (a, t) => {
   if (a==="evening"){ openEvening(); return true; }
-  if (a==="habwk"){ habWk = Math.min(0, habWk + Number(t.dataset.d)); render(); return true; }
   if (a==="habtg"){ const k = t.dataset.k; const tg = Object.assign({}, Store.settings.habitTargets||{}); tg[k] = Math.max(1, Math.min(7, habTarget(k) + Number(t.dataset.d))); await Store.setSettings({habitTargets:tg}); return true; }
   return false;
 });
@@ -298,7 +286,7 @@ function sleepChartN(days){
 }
 function monthPictureCard(){
   const days = lastNDays(28);
-  return `<section class="card stack" style="gap:14px"><span class="label">Last 4 weeks · ${esc(fmtD(parseYmd(days[0])))} to today</span>${habitGridN(days)}${sleepChartN(days)}${checkinStrips(days)}${weightRowN(days)}${visionRowN(days)}</section>`;
+  return `<section class="card stack" style="gap:14px"><span class="label">Last 4 weeks · ${esc(fmtD(parseYmd(days[0])))} to today</span>${habitGridN(days)}${sleepChartN(days)}${checkinStrips(days)}${weightRowN(days)}${visionRowN(days)}<div class="row between small"><b>DH-Bike Hours</b><span class="muted">${dhHrs(dhMinutes(days[0]))} h</span></div></section>`;
 }
 function visionRowN(days){
   const from = days[0], rides = Store.sessions.filter(s => s.date >= from);
@@ -306,8 +294,6 @@ function visionRowN(days){
   const bar = n ? `<div style="display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line)"><div style="width:${up/n*100}%;background:var(--good)"></div><div style="width:${wg/n*100}%;background:var(--s3)"></div></div>` : "";
   return `<div class="stack" style="gap:6px"><div class="row between small"><b>Vision</b><span class="muted">${up} Eyes Up · ${wg} Wheel Gazing</span></div>${bar}</div>`;
 }
-/* the weekly card gets the same check-in rows; the 4-week card sits under it */
-{ const _wp = weekPictureCard; weekPictureCard = () => { const days = monWeek(habWk); return _wp().replace(/<div class="stack" style="gap:6px"><div class="row between small"><b>Mood<\/b>[\s\S]*?<\/div><\/div>(?=<\/section>)/, checkinStrips(days)) + monthPictureCard(); }; }
 
 
 

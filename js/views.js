@@ -169,8 +169,7 @@ function weightCard(){
   const inp = (id, val, lbl) => `<div class="field compact" style="flex:1;min-width:0"><label for="${id}">${lbl}</label><input id="${id}" type="number" inputmode="decimal" step="0.1" min="40" max="150" value="${esc(val??"")}" placeholder="kg"></div>`;
   const last = all[all.length-1];
   return `<section class="card stack" id="wtcard"><div class="row between"><span class="label">Race Weight</span><span class="small muted">${togo==null?"":togo<=0?"At race weight":`${togo} kg to go`}</span></div>
-    ${weightChart(ws, goal, all)}
-    <form id="wtform" class="row" style="gap:8px;align-items:flex-end">${inp("wt-goal", goal, "Race Weight")}<button class="btn sm primary" type="submit">Save</button></form></section>`;
+    ${weightChart(ws, goal, all)}</section>`;
 }
 { const _odw = openDaily; openDaily = (ds, preset) => { _odw(ds, preset); ds = ds || todayKey();
     const ex = (Store.weights||[]).find(w => w.id===`wt-${ds}-ci`); const f = overlay.querySelector(".field"); if (!f || !overlay.querySelector("#dq-note")) return;
@@ -210,19 +209,34 @@ function weekCard(c){
   return `<section class="card stack recap" style="gap:14px"><div class="row between">${arrow(-1, wk<=0, "M15 6l-6 6 6 6")}
     <div style="text-align:center"><span class="label">Week</span><div style="font-weight:700">${esc(planLabel(r.p))} · ${esc(fmtD(r.start))}</div></div>${arrow(1, wk>=c.wk, "M9 6l6 6-6 6")}</div>
     <div class="grid3"><div><div class="big">${r.strength}<span style="font-size:18px;color:var(--muted)">/${r.target}</span></div><div class="small muted">strength</div></div><div><div class="big">${r.skills+r.rides}</div><div class="small muted">rides and skills</div></div><div><div class="big">${r.mins>=60?`${Math.floor(r.mins/60)}h${pad(r.mins%60)}`:r.mins+"m"}</div><div class="small muted">training time</div></div></div>
-    ${r.load||r.iv||r.other||streak ? `<div class="row wrap small" style="gap:6px">${r.load?`<span class="chip">Load ${r.load}</span>`:""}${r.iv?`<span class="chip">${r.iv} interval${r.iv>1?"s":""}</span>`:""}${r.other?`<span class="chip">${r.other} other</span>`:""}${streak?`<span class="chip">${streak}-week streak</span>`:""}</div>`:""}
+    ${r.load||r.iv||r.other||streak||dhMinutes(days[0], days[6]) ? `<div class="row wrap small" style="gap:6px">${dhMinutes(days[0], days[6])?`<span class="chip">DH-Bike ${dhHrs(dhMinutes(days[0], days[6]))} h</span>`:""}${r.load?`<span class="chip">Load ${r.load}</span>`:""}${r.iv?`<span class="chip">${r.iv} interval${r.iv>1?"s":""}</span>`:""}${r.other?`<span class="chip">${r.other} other</span>`:""}${streak?`<span class="chip">${streak}-week streak</span>`:""}</div>`:""}
     ${r.bms.length ? `<div class="small"><b>Benchmarks tested this week.</b></div>`:""}
     ${weekFlags(c)}
     <div class="advice ${a.cls}">${esc(a.t)}${a.repeat && wk===c.wk ? ` <button class="linkbtn" data-act="shift" data-d="-1">Repeat this week</button>`:""}</div>
     ${habitGrid(days)}${sleepChart(days)}${checkinStrips(days)}${weightRowN(days)}
     <div class="row between wrap" style="gap:8px;border-top:1px solid var(--line);padding-top:10px"><span class="small" style="min-width:0;flex:1">${r.notes?esc(r.notes):""}</span><button class="btn sm ghost" data-act="checkin" data-wk="${wk}">Week Notes</button></div></section>`;
 }
+/* DH-bike hours: ride time on the race bike (park, shuttle, trail, test runs, skills sessions) */
+const DH_ACTS = ["park","shuttle","trail","test"];
+function dhMinutes(from, to){ const rb = mainBike(); if (!rb) return 0; return Store.sessions.filter(s => s.bike===rb.id && s.date>=from && (!to || s.date<=to) && (s.w==="S" || (s.w==="X" && DH_ACTS.includes(s.act)))).reduce((a,s)=>a+(s.dur||0),0)/60; }
+const dhHrs = m => (Math.round(m/6)/10).toFixed(1);
+function parkDays(){ const from = ymd(START); return new Set(Store.sessions.filter(s => s.w==="X" && ["park","shuttle"].includes(s.act) && s.date>=from).map(s=>s.date)).size; }
+const parkTarget = () => Number(Store.settings.parkTarget) || 15;
+function seasonCard(){
+  const pd = parkDays(), tg = parkTarget();
+  return `<section class="card stack"><span class="label">Season</span><div class="grid3">
+    <div><div class="big">${dhHrs(dhMinutes(ymd(START)))}<span style="font-size:18px;color:var(--muted)"> h</span></div><div class="small muted">DH-Bike Hours</div></div>
+    <div><div class="big">${pd}<span style="font-size:18px;color:var(--muted)">/${tg}</span></div><div class="small muted">Park Days</div></div>
+    <div>${flagPole(Math.min(1, pd/tg))}</div></div></section>`;
+}
+let progRange = lsGet("dh-prange", "wk");
+const loadWeeks = c => { let n = 0; for (let w=0; w<=c.wk; w++) if (Store.sessions.some(s => s.wk===w && sessLoad(s) > 0)) n++; return n; };
 function renderProgress(c){
-  let h = `<h2 style="font-size:28px">Progress</h2>
-  ${weekCard(c)}
-  ${monthPictureCard()}
+  let h = `<div class="row between"><h2 style="font-size:28px">Progress</h2><div class="seg" role="tablist" style="display:flex"><button data-act="prange" data-v="wk" aria-pressed="${progRange!=="4wk"}">Week</button><button data-act="prange" data-v="4wk" aria-pressed="${progRange==="4wk"}">4 Weeks</button></div></div>
+  ${progRange==="4wk" ? monthPictureCard() : weekCard(c)}
+  ${seasonCard()}
   ${weightCard()}
-  ${loadCard(c)}
+  ${loadWeeks(c) >= 2 ? loadCard(c) : ""}
   ${skillsCard(c)}`;
 
   // benchmarks
@@ -279,6 +293,10 @@ function settingsHtml(){
   let h = "";
   h += `<section class="card stack"><h3 style="font-size:22px">Backup</h3><div class="small muted">${Store.settings.lastBackup?`Last backup: ${esc(fmtDow(new Date(Store.settings.lastBackup)))}`:"No backup yet"}</div>
     <div class="row wrap"><button class="btn sm primary" data-act="backup">Save backup file</button><label class="btn sm ghost" for="restore-file">Restore from file</label><input id="restore-file" type="file" accept=".txt,.json,text/plain,application/json" hidden></div><div id="restorebox"></div></section>
+    <section class="card stack"><h3 style="font-size:22px">Targets</h3><form id="tgform" class="stack" style="gap:10px"><div class="grid2">
+      <div class="field compact"><label for="wt-goal">Race Weight (kg)</label><input id="wt-goal" type="number" inputmode="decimal" step="0.1" min="40" max="150" value="${esc(Store.settings.wtGoal??"")}"></div>
+      <div class="field compact"><label for="pk-goal">Park Days</label><input id="pk-goal" type="number" inputmode="numeric" min="1" max="200" value="${esc(Store.settings.parkTarget??15)}"></div></div>
+      <button class="btn sm" type="submit" style="align-self:flex-start">Save</button></form></section>
     <section class="card stack"><h3 style="font-size:22px">Safety Copies</h3><div id="snaplist" class="stack" style="gap:6px"></div></section>`;
   h += exportCard();
   h += `<div class="small muted" style="text-align:center">Version ${esc(APP_VERSION.replace(/^dh-v/,""))}</div>`;
@@ -395,21 +413,36 @@ function actDetails(s){
   }
   return rows.length ? `<div class="kv">${rows.map(r=>`<span>${esc(r[0])}</span><span>${esc(r[1])}</span>`).join("")}</div>` : "";
 }
+/* Log Activity: tap tiles, the last 3 used first */
+function actTiles(sel){
+  const c = current(), prog = (c.phase==="M" ? ["AC","B"] : ["A","B","C"]).concat(["S","I"]);
+  const name = k => k.startsWith("mind:") ? mindType(k.slice(5)).t : ACT_TYPES.some(a=>a.k===k) ? actType(k).name.replace(/ \(e-cargo\)$/,"").replace(/, 20 min$/,"") : k==="S" ? "Skills Session" : k==="I" ? "Bike Intervals" : `Workout ${k==="AC"?"A+C":k}`;
+  const icon = k => k.startsWith("mind:") ? "mind" : ACT_TYPES.some(a=>a.k===k) ? (ACT_ICO[k]||"other") : letterIco(k);
+  const tile = k => `<button type="button" class="acttile" data-at="${esc(k)}" aria-pressed="${k===sel}">${ico(icon(k), 22)}<span>${esc(name(k))}</span></button>`;
+  const used = Store.sessions.slice().sort(byDate).map(x => x.w==="X" ? x.act : x.w).concat((Store.mind||[]).slice().sort(byDate).map(m => "mind:"+m.type));
+  const recent = [...new Set(used)].filter(k => k && (ACT_TYPES.some(a=>a.k===k) || prog.includes(k) || k.startsWith("mind:"))).slice(0, 3);
+  const ride = ACT_TYPES.filter(a=>a.ride).map(a=>a.k), other = ACT_TYPES.filter(a=>!a.ride).map(a=>a.k);
+  const mind = MIND_TYPES.filter(m=>m.k!=="reset").map(m=>"mind:"+m.k);
+  const grp = (t, ks) => ks.length ? `<div class="stack" style="gap:6px"><span class="label">${t}</span><div class="acttiles">${ks.map(tile).join("")}</div></div>` : "";
+  return `<div id="ac-tiles" class="stack" style="gap:12px">${recent.length ? grp("Recent", recent) : ""}${grp("Ride", ride)}${grp("Train", other)}
+    <details class="ref"><summary>Mind And Program</summary><div class="stack" style="gap:12px;margin-top:10px">${grp("Mind", mind)}${grp("Program", prog)}</div></details></div>`;
+}
 function openActivity(o){
   const c = current();
   const ex = o.editId ? Store.sessions.find(x=>x.id===o.editId) : null;
   const progOpts = (c.phase==="M" ? ["AC","B"] : ["A","B","C"]).concat(["S","I"]);
-  const sel = ex ? (ex.w==="X" ? ex.act : ex.w) : (o.w || "park");
+  const lastAct = Store.sessions.filter(x => x.w==="X" && !["commute","ptest"].includes(x.act)).sort(byDate)[0];
+  const sel = ex ? (ex.w==="X" ? ex.act : ex.w) : (o.w || (lastAct ? (lastAct.w==="X" ? lastAct.act : lastAct.w) : "park"));
   const bikes = Store.bikes.filter(b=>!b.retired);
   const st = {rpe: ex ? ex.rpe||null : null, cond: ex ? ex.cond||null : null};
   const optLabel = x => x==="I" ? "Bike intervals" : x==="S" ? "Skills session (on the bike)" : `Workout ${x==="AC"?"A+C":x}: ${workoutDef(x,{phase:c.phase}).name}`;
   openSheet(`<div class="sheethead"><div><span class="label">${ex?"Edit":"Add to log"}</span><h2 style="font-size:30px">${ex?"Edit activity":"Log activity"}</h2></div>${closeBtn}</div>
     <form id="actform" class="stack">
-      <div class="field"><label for="ac-type">What did you do?</label><select id="ac-type">
+      ${ex ? "" : actTiles(sel)}<div class="field" ${ex ? "" : "hidden"}><label for="ac-type">What Did You Do?</label><select id="ac-type">
         <optgroup label="Riding and other training">${ACT_TYPES.map(a=>`<option value="${a.k}" ${a.k===sel?"selected":""}>${esc(a.name)}</option>`).join("")}</optgroup>
         <optgroup label="Mind (counts toward your weekly mind target)">${MIND_TYPES.filter(m=>m.k!=="reset").map(m=>`<option value="mind:${m.k}">${esc(m.t)}</option>`).join("")}</optgroup>
         <optgroup label="Program session done without the timer">${progOpts.map(x=>`<option value="${x}" ${x===sel?"selected":""}>${esc(optLabel(x))}</option>`).join("")}</optgroup></select></div>
-      <div class="grid2"><div class="field"><label for="ac-date">Date</label><input id="ac-date" type="date" value="${esc(ex?ex.date:(o.date||ymd(new Date())))}" min="2026-11-01" max="2027-12-31"></div>
+      <div class="grid2"><div class="field"><label for="ac-date">Date</label><input id="ac-date" type="date" value="${esc(ex?ex.date:(o.date||ymd(new Date())))}" max="${ymd(addDays(new Date(), 1))}"></div>
         <div class="field"><label for="ac-dur">Minutes</label><input id="ac-dur" type="number" inputmode="numeric" min="0" step="5" value="${ex&&ex.dur?Math.round(ex.dur/60):""}" placeholder="e.g. 90"></div></div>
       <div id="ac-ride" class="stack">
         ${bikes.length ? `<div class="field"><label for="ac-bike">Bike</label><select id="ac-bike"><option value="">None</option>${bikes.map(b=>`<option value="${esc(b.id)}" ${(ex?ex.bike:bikes[0].id)===b.id?"selected":""}>${esc(b.name)}</option>`).join("")}</select></div>` : ``}
@@ -427,6 +460,15 @@ function openActivity(o){
   const typeSel = $("#ac-type");
   const sync = () => { const v = typeSel.value; const ride = RIDE_TYPES.includes(v) || v==="S"; { const rp = $("#ac-rpe"); if (rp) rp.closest(".field").hidden = v.startsWith("mind:"); } $("#ac-ride").hidden = !ride; $("#ac-lapsf").hidden = !LAP_TYPES.includes(v); $("#ac-timef").hidden = v!=="test"; $("#ac-videof").hidden = v!=="test"; const pl = $("#ac-place"); if (pl) pl.placeholder = v==="test" ? "Section name, e.g. Top rock garden" : "e.g. Local trail"; };
   typeSel.addEventListener("change", sync); sync();
+  const tiles = $("#ac-tiles");
+  if (tiles){
+    tiles.addEventListener("click", e => { const b = e.target.closest("[data-at]"); if (!b) return; typeSel.value = b.dataset.at; tiles.querySelectorAll("[data-at]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.at===typeSel.value))); typeSel.dispatchEvent(new Event("change")); });
+    typeSel.addEventListener("change", () => { // the last bike and conditions used for this kind of activity
+      const last = Store.sessions.filter(x => (x.w==="X" ? x.act : x.w)===typeSel.value).sort(byDate)[0]; if (!last) return;
+      if (last.bike){ const chip = overlay.querySelector(`#ac-bikechips [data-bk="${CSS.escape(last.bike)}"]`); if (chip && chip.getAttribute("aria-pressed")!=="true") chip.click(); }
+      if (last.cond && !st.cond){ const cb = overlay.querySelector(`[data-cond="${CSS.escape(last.cond==="Snow or ice"?"Snow":last.cond)}"]`); if (cb) cb.click(); }
+    });
+  }
   overlay.querySelectorAll("[data-rn]").forEach(b => b.addEventListener("click", () => b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed")!=="true"))));
   overlay.querySelectorAll("[data-rpe]").forEach(b => b.addEventListener("click", () => { st.rpe = Number(b.dataset.rpe); overlay.querySelectorAll("[data-rpe]").forEach(x=>x.setAttribute("aria-pressed", String(x===b))); }));
   overlay.querySelectorAll("[data-cond]").forEach(b => b.addEventListener("click", () => { st.cond = st.cond===b.dataset.cond ? null : b.dataset.cond; overlay.querySelectorAll("[data-cond]").forEach(x=>x.setAttribute("aria-pressed", String(x.dataset.cond===st.cond))); }));
@@ -478,7 +520,10 @@ function plannedFor(d){
   Object.entries(mv).forEach(([k,to]) => { if (to===key){ const [from,L] = k.split("|"); const orig = basePlanned(parseYmd(from)).find(x=>x.L===L); if (orig) items.push(Object.assign({}, orig, {from})); } });
   return items;
 }
-function isDone(it){ return Store.sessions.some(s => s.w===it.L && s.wk===it.wk); }
+const CORE_RIDES = ["trail","park","shuttle"];
+function rideDone(wk){ const rb = mainBike(); return Store.sessions.some(s => s.wk===wk && (s.w==="S" || (s.w==="X" && CORE_RIDES.includes(s.act) && (!rb || !s.bike || s.bike===rb.id)))); }
+function isDone(it){ return it.L==="S" ? rideDone(it.wk) : Store.sessions.some(s => s.w===it.L && s.wk===it.wk); }
+const planIco = L => L==="S" ? "trail" : letterIco(L);
 let calMonth = null, calSel = null;
 function renderCal(c){
   const today = new Date();
@@ -496,7 +541,7 @@ function renderCal(c){
     const pl = plannedFor(d);
     const acts = Store.sessions.filter(s=>s.date===k && (s.w==="X"));
     const progDone = Store.sessions.filter(s=>s.date===k && s.w!=="X");
-    const chips = pl.map(it => `<span class="pill ${isDone(it)?"done":(k<tk?"miss":"")}">${ico(letterIco(it.L), 12)}</span>`).join("")
+    const chips = pl.map(it => `<span class="pill ${isDone(it)?"done":(k<tk?"miss":"")}">${ico(planIco(it.L), 12)}</span>`).join("")
       + progDone.filter(s=>!pl.some(it=>it.L===s.w)).map(s=>`<span class="pill done">${ico(sessIco(s), 12)}</span>`).join("")
       + acts.map(s=>`<span class="pill act">${ico(sessIco(s), 12)}</span>`).join("")
       + racesSorted().filter(r => k>=r.date && k<=raceDay(r)).map(r=>`<span class="pill race">${ico("race", 12)}</span>`).join("");
@@ -511,9 +556,9 @@ function renderCal(c){
   if (!pl.length && !daySessions.length && !racesSorted().some(r => calSel>=r.date && calSel<=raceDay(r))) h += `<div class="small muted">Nothing planned.</div>`;
   pl.forEach(it => {
     const done = isDone(it);
-    const nm = it.L==="S" ? SKILLS_DEF.name : it.L==="I" ? INTERVALS.name+" (optional)" : `Workout ${it.L==="AC"?"A+C":it.L}: ${workoutDef(it.L,{phase:planAt(it.wk).phase}).name}`;
-    h += `<div class="dayitem"><span class="tag ${done?"done":""}">${ico(letterIco(it.L))}</span><div class="grow"><b>${esc(nm)}</b><div class="small muted">${done?"Done":"Planned"}${it.from?` · moved from ${esc(fmtD(parseYmd(it.from)))}`:""}</div></div>
-      ${done?"":`<div class="row" style="gap:6px">${calSel===tk||calSel<tk?`<button class="btn sm primary" data-act="calstart" data-w="${it.L}" data-wk="${it.wk}">Start</button>`:""}<button class="btn sm ghost" data-act="calmove" data-w="${it.L}" data-from="${esc(it.from||calSel)}">Move</button></div>`}</div>`;
+    const nm = it.L==="S" ? "Trail Ride" : it.L==="I" ? INTERVALS.name+" (optional)" : `Workout ${it.L==="AC"?"A+C":it.L}: ${workoutDef(it.L,{phase:planAt(it.wk).phase}).name}`;
+    h += `<div class="dayitem"><span class="tag ${done?"done":""}">${ico(planIco(it.L))}</span><div class="grow"><b>${esc(nm)}</b><div class="small muted">${done?"Done":"Planned"}${it.from?` · moved from ${esc(fmtD(parseYmd(it.from)))}`:""}</div></div>
+      ${done?"":`<div class="row" style="gap:6px">${calSel===tk||calSel<tk?(it.L==="S"?`<button class="btn sm primary" data-act="logride">Log Ride</button>`:`<button class="btn sm primary" data-act="calstart" data-w="${it.L}" data-wk="${it.wk}">Start</button>`):""}<button class="btn sm ghost" data-act="calmove" data-w="${it.L}" data-from="${esc(it.from||calSel)}">Move</button></div>`}</div>`;
   });
   daySessions.filter(s=>!pl.some(it=>it.L===s.w)).forEach(s => {
     h += `<div class="dayitem"><span class="tag ${s.w==="X"?"act":"done"}">${ico(sessIco(s))}</span><div class="grow"><b>${esc(sessionTitle(s))}</b><div class="small muted">${s.dur?`${Math.round(s.dur/60)} min`:"Logged"}${s.rpe?` · effort ${esc(s.rpe)}/10`:""}</div></div></div>`;

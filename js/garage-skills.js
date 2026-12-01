@@ -136,7 +136,8 @@ function openBike(id){
   <form id="bikeform" class="stack">
     <div class="field"><label for="bk-nick">Nickname</label><input id="bk-nick" maxlength="40" value="${esc(b.nickname||"")}"></div>
     <div class="grid3"><div class="field compact"><label for="bk-make">Make</label><input id="bk-make" maxlength="30" value="${esc(b.make||"")}"></div><div class="field compact"><label for="bk-model">Model</label><input id="bk-model" maxlength="40" value="${esc(b.model||"")}"></div><div class="field compact"><label for="bk-year">Year</label><input id="bk-year" type="number" inputmode="numeric" min="1980" max="2100" value="${esc(b.year||"")}"></div></div>
-    <div class="grid2"><div class="field"><label for="bk-type">Type</label><select id="bk-type">${["DH","Enduro","Trail","Dirt jump","Other"].map(t=>`<option ${b.type===t?"selected":""}>${t}</option>`).join("")}</select></div></div>
+    <div class="grid2"><div class="field"><label for="bk-type">Type</label><select id="bk-type">${["DH","Enduro","Trail","Dirt jump","Other"].map(t=>`<option ${b.type===t?"selected":""}>${t}</option>`).join("")}</select></div>
+      <div class="field"><label>Race Bike</label><div class="daychips"><button type="button" id="bk-race" aria-pressed="${mainBike() ? (ex && mainBike().id===ex.id) : false}">Race Bike</button></div></div></div>
     <div class="grid2"><div class="field compact"><label for="bk-fork">Fork</label><input id="bk-fork" maxlength="40" value="${esc(b.fork||"")}"></div><div class="field compact"><label for="bk-shock">Shock</label><input id="bk-shock" maxlength="40" value="${esc(b.shock||"")}"></div></div>
     ${SETUP_FIELDS.map(([grp, fs]) => `<div class="card stack" style="padding:12px"><span class="label">${grp} setup</span><div class="grid3">${fs.map(([k,l]) => fld(k, l, su[k], TEXT_SETUP.has(k)?"text":"number")).join("")}</div></div>`).join("")}
     <div class="field"><label for="bk-notes">Setup notes</label><textarea id="bk-notes" placeholder="Bar height, brake lever reach, what you changed and why">${esc(su.notes||"")}</textarea></div>
@@ -152,6 +153,7 @@ function openBike(id){
   </form>`;
   openSheet(h);
   overlay._bike = JSON.parse(JSON.stringify(b));
+  $("#bk-race").addEventListener("click", e => { const on = e.currentTarget.getAttribute("aria-pressed")!=="true"; e.currentTarget.setAttribute("aria-pressed", String(on)); overlay._bike.raceBike = on; });
   $("#bikeform").addEventListener("submit", async e => { e.preventDefault(); await saveBike(false); });
 }
 function trackRow(t, i){ return `<div class="grid2" style="grid-template-columns:1fr 2fr;margin-top:8px" data-track="${i}"><input class="trk-name" maxlength="40" value="${esc(t.name||"")}" placeholder="Track" aria-label="Track name" style="border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--surface);min-width:0"><input class="trk-notes" maxlength="200" value="${esc(t.notes||"")}" placeholder="What you ran" aria-label="Setup notes for this track" style="border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--surface);min-width:0"></div>`; }
@@ -168,7 +170,9 @@ function collectBike(){
 }
 async function saveBike(stay){
   const b = collectBike(); if (!b) return;
-  try { const id = await Store.put("bikes", b); b.id = id; if (stay){ openBike(id); } else { closeOverlay(); toast("Bike saved"); } }
+  try { const id = await Store.put("bikes", b); b.id = id;
+    if (b.raceBike) for (const x of Store.bikes.filter(x => x.id!==id && x.raceBike)) await Store.put("bikes", Object.assign({}, x, {raceBike:false}));
+    if (stay){ openBike(id); } else { closeOverlay(); toast("Bike saved"); } }
   catch(err){ toast("Couldn't save. Check your connection and try again."); }
 }
 function openChecklist(){
