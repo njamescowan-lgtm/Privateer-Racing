@@ -362,13 +362,11 @@ document.addEventListener("click", async e => {
     case "quicklog": openQuickLog(t.dataset.w, t.dataset.date); break;
     case "editact": openActivity({editId:t.dataset.id}); break;
     case "bench": openBench(t.dataset.id); break;
-    case "shift": await Store.setSettings({offset: Math.min(0, (Store.settings.offset||0) + Number(t.dataset.d))}); toast(Number(t.dataset.d)<0 ? "Plan shifted back a week" : "Plan shifted forward a week"); break;
+    case "shift": await shiftPlan(Math.min(0, (Store.settings.offset||0) + Number(t.dataset.d))); toast(Number(t.dataset.d)<0 ? "Plan shifted back a week" : "Plan shifted forward a week"); break;
     case "togglebar": await Store.setSettings({hasBar: !(Store.settings.hasBar===true)}); toast(Store.settings.hasBar ? "Bar moves on" : "Back to doorframe holds"); break;
-    case "resetoffset": await Store.setSettings({offset:0}); toast("Back on the calendar schedule"); break;
+    case "resetoffset": await shiftPlan(0); toast("Back on the calendar schedule"); break;
     case "toggle": { const d = t.nextElementSibling; d.hidden = !d.hidden; t.setAttribute("aria-expanded", String(!d.hidden)); break; }
-    case "askdel": { const box = t.closest(".confirm"); box.innerHTML = `<span class="small">Delete for good?</span><button type="button" class="btn sm danger" data-act="dodel">Delete</button><button type="button" class="btn sm ghost" data-act="canceldel">Keep</button>`; break; }
-    case "canceldel": { const box = t.closest(".confirm"); box.innerHTML = `<button type="button" class="btn sm ghost" data-act="askdel">Delete</button>`; break; }
-    case "dodel": { const box = t.closest(".confirm"); const coll = box.dataset.coll || "sessions"; try { await Store.del(coll, box.dataset.id); if (coll!=="sessions") closeOverlay(); toast("Deleted"); } catch(err){ toast("Couldn't delete. Try again."); } break; }
+    case "askdel": { const box = t.closest(".confirm"); const coll = box.dataset.coll || "sessions"; try { await Store.del(coll, box.dataset.id); if (coll!=="sessions") closeOverlay(); } catch(err){ toast("Couldn't delete. Try again."); } break; }
     // runner
     case "rplay": ensureAudio(); if (run.paused){ run.paused=false; run.endAt = Date.now() + (run.remain ?? run.steps[run.idx].secs)*1000; } else { run.paused=true; run.remain = (run.endAt-Date.now())/1000; run.endAt=null; } saveRun(); drawRunner(); break;
     case "rdone": ensureAudio(); beep(880,.1); { const nx = run.steps[run.idx+1]; enterStep(run.idx+1, true); } break;

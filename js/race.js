@@ -462,9 +462,11 @@ async function raceClick(a, t){
     case "secedit": openSection(r, t.dataset.s); return true;
     case "secdraw": openMarkup(r, t.dataset.s); return true;
     case "secmove": { const list = (r.sections||[]).slice(); const i = list.findIndex(s=>s.id===t.dataset.s), j = i+Number(t.dataset.d); if (i<0||j<0||j>=list.length) return true; [list[i], list[j]] = [list[j], list[i]]; await raceSave(id, {sections:list}); openRace(id); return true; }
-    case "secdel": { const sec = (r.sections||[]).find(s=>s.id===t.dataset.s); await raceSave(id, {sections:(r.sections||[]).filter(s=>s.id!==t.dataset.s)});
-      if (sec && sec.photo && !Store.races.some(x=>(x.sections||[]).some(s=>s.photo===sec.photo))){ try { await IDB.del("photos", sec.photo); } catch(e){} }
-      raceTab = "track"; openRace(id); toast("Section deleted"); return true; }
+    case "secdel": { const sec = (r.sections||[]).find(s=>s.id===t.dataset.s), before = (r.sections||[]).slice(); await raceSave(id, {sections:before.filter(s=>s.id!==t.dataset.s)});
+      raceTab = "track"; openRace(id);
+      toast("Deleted", {undo: async () => { await raceSave(id, {sections:before}); if (overlay.innerHTML) openRace(id); },
+        after: async () => { if (sec && sec.photo && !Store.races.some(x=>(x.sections||[]).some(s=>s.photo===sec.photo))){ try { await IDB.del("photos", sec.photo); } catch(e){} } }});
+      return true; }
     case "prsave": { const st = overlay._prun || {}; const runs = (r.runs||[]).slice(); const n = runs.reduce((a,x)=>Math.max(a,x.n),0)+1;
       runs.push({n, feel:st.feel, good:st.good||[], bad:st.bad||[], crash:!!st.crash, time:parseTime($("#pr-time").value), setup:$("#pr-setup").value.trim()||null, video:$("#pr-video").value.trim()||null, note:$("#pr-note").value.trim(), bike:!!st.bike, at:Date.now()});
       await raceSave(id, {runs}); if (st.bike) await bikeNoteToMech(r, $("#pr-note").value.trim()); overlay._prun = null; toast(st.bike ? `Run ${n} saved. Mechanic has the note` : `Run ${n} saved`); openRace(id); return true; }

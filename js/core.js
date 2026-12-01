@@ -1,4 +1,5 @@
 "use strict";
+const APP_VERSION = "dh-v57"; // keep in step with VERSION in sw.js
 /* ============ Helpers ============ */
 const $ = (s, r=document) => r.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -16,7 +17,15 @@ const lsGet = (k, f) => { try { const v = localStorage.getItem(k); return v ? JS
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
 const lsDel = k => { try { localStorage.removeItem(k); } catch(e){} };
 const firstNum = t => { const x = String(t).match(/\d+/); return x ? Number(x[0]) : 8; };
-function toast(msg){ const t = document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 2400); }
+function toast(msg, o){
+  document.querySelectorAll(".toast").forEach(x => x.remove());
+  const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg;
+  let undone = false;
+  if (o && o.undo){ const b = document.createElement("button"); b.type = "button"; b.className = "toastbtn"; b.textContent = "Undo";
+    b.addEventListener("click", async () => { undone = true; t.remove(); try { await o.undo(); toast("Restored"); } catch(e){ toast("Couldn't undo. Try again."); } }); t.appendChild(b); }
+  document.body.appendChild(t);
+  setTimeout(() => { t.remove(); if (!undone && o && o.after) o.after(); }, o && o.undo ? 6000 : 2400);
+}
 
 /* ============ Plan position ============ */
 function calWeek(today){ return Math.max(0, Math.floor(dayIdx(today)/7)); }
@@ -33,6 +42,14 @@ function current(){
   p.cal = cal; p.before = dayIdx(today) < 0; p.today = today;
   p.weekStart = p.before ? START : addDays(START, cal*7);
   return p;
+}
+/* Shifting the plan moves this calendar week to another program week. Sessions already logged this week
+   move with it, so they still count for the week on screen. Earlier weeks keep the week they were done in. */
+async function shiftPlan(offset){
+  await safetyCopy("Before Plan Shift");
+  const cal = calWeek(new Date()), from = ymd(addDays(START, cal*7)), wk = Math.max(0, cal + offset);
+  for (const s of Store.sessions.filter(x => x.date >= from && x.wk !== wk)) await Store.put("sessions", Object.assign({}, s, {wk}));
+  await Store.setSettings({offset});
 }
 function moveFor(st, ctx){
   const pi = ctx.phase==="M" ? (ctx.heavy ? 2 : 1) : ctx.phase-1;
@@ -113,7 +130,9 @@ const Store = {
     else { const arr = this[coll]; const i = arr.findIndex(x=>x.id===id); if (i>=0) arr[i]=data; else arr.push(data); await this.saveLocal(); render(); }
     return id;
   },
-  async del(coll, id){
+  async del(coll, id, o){
+    const doc = (this[coll]||[]).find(x => x.id===id);
+    if (doc && !(o && o.quiet)) toast(o && o.msg || "Deleted", {undo: () => this.put(coll, doc)});
     if (this.mode==="db"){ await this.db.collection(coll).doc(id).delete(); }
     else { this[coll] = this[coll].filter(x=>x.id!==id); await this.saveLocal(); render(); }
   },
@@ -145,3 +164,5 @@ function summarize(entries){
   return entries.map(e => `${e.reps}${unit}${e.load ? ` × ${e.load}kg` : ""}`).join(", ");
 }
 
+/* after an update, say so once */
+{ const seen = lsGet("dh-ver", null); if (seen && seen !== APP_VERSION) setTimeout(() => toast(`Updated to version ${APP_VERSION.replace(/^dh-v/, "")}`), 1200); lsSet("dh-ver", APP_VERSION); }

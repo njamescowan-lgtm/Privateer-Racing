@@ -6,6 +6,33 @@ function downloadFile(blob, name){
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
 }
+/* Safety copies: a full copy of the log kept on the phone before anything rewrites it. The last 3 are kept. */
+const SNAP_KEEP = 3;
+async function safetyCopy(reason){
+  try {
+    const snap = {app:"dh-offseason-tracker", version:3, exportedAt:new Date().toISOString(), reason, settings:JSON.parse(JSON.stringify(Store.settings))};
+    COLLS.forEach(cn => snap[cn] = JSON.parse(JSON.stringify(Store[cn]||[])));
+    const list = (await IDB.get("kv", "snaps")) || [];
+    list.unshift(snap); await IDB.set("kv", "snaps", list.slice(0, SNAP_KEEP));
+    return true;
+  } catch(e){ console.warn("safety copy failed", e); return false; }
+}
+async function safetyCopies(){
+  let list = []; try { list = ((await IDB.get("kv", "snaps")) || []).slice(); } catch(e){}
+  try { const old = await IDB.get("kv", "snap-pre-team"); if (old) list.push(Object.assign({reason:"Before Team Update"}, old)); } catch(e){}
+  return list;
+}
+async function fillSnapList(){
+  const box = $("#snaplist"); if (!box) return;
+  const list = await safetyCopies();
+  box.innerHTML = list.length ? list.map((s, i) => { const d = new Date(s.exportedAt);
+    return `<div class="row between small" style="gap:8px"><span><b>${esc(s.reason||"Copy")}</b> · ${esc(fmtDow(d))}, ${pad(d.getHours())}:${pad(d.getMinutes())} · ${(s.sessions||[]).length} sessions</span><button class="btn sm ghost" data-act="snaprestore" data-i="${i}">Restore</button></div>`; }).join("") : `<div class="small muted">None yet.</div>`;
+}
+function restoreChoice(line){
+  return `<div class="banner warn"><div class="stack" style="gap:8px">${line}
+    <span><b>Merge</b> keeps everything on the phone and adds what's missing. <b>Replace</b> makes the phone match this copy. A safety copy is saved first either way.</span>
+    <div class="row wrap"><button class="btn sm primary" data-act="dorestore" data-how="merge">Merge</button><button class="btn sm danger" data-act="dorestore" data-how="replace">Replace</button><button class="btn sm ghost" data-act="cancelrestore">Cancel</button></div></div></div>`;
+}
 async function backupData(){
   const data = {app:"dh-offseason-tracker", version:3, exportedAt:new Date().toISOString(), settings:Store.settings};
   COLLS.forEach(cn => data[cn] = Store[cn]);
@@ -39,9 +66,7 @@ document.addEventListener("change", e => {
       if (d.app !== "dh-offseason-tracker" || !Array.isArray(d.sessions)) throw new Error("bad");
       pendingRestore = d;
       const box = $("#restorebox") || (openSheet(`<div class="sheethead"><div><span class="label">Backup</span><h2 style="font-size:30px">Restore</h2></div>${closeBtn}</div><div id="restorebox"></div>`), $("#restorebox"));
-      box.innerHTML = `<div class="banner warn"><div class="stack" style="gap:8px">Backup from ${esc(fmtDow(new Date(d.exportedAt)))}: ${d.sessions.length} sessions, ${(d.benchmarks||[]).length} benchmark tests, ${(d.bikes||[]).length} bikes${d.races?`, ${d.races.length} races`:""}.
-        <span><b>Merge</b> adds anything from the backup that isn't on this phone and keeps the newer copy of anything on both. Nothing on the phone is lost. <b>Replace</b> wipes the phone's log and uses only the backup.</span>
-        <div class="row wrap"><button class="btn sm primary" data-act="dorestore" data-how="merge">Merge (recommended)</button><button class="btn sm danger" data-act="dorestore" data-how="replace">Replace</button><button class="btn sm ghost" data-act="cancelrestore">Cancel</button></div></div></div>`;
+      box.innerHTML = restoreChoice(`Backup from ${esc(fmtDow(new Date(d.exportedAt)))}: ${d.sessions.length} sessions, ${(d.benchmarks||[]).length} benchmark tests, ${(d.bikes||[]).length} bikes${d.races?`, ${d.races.length} races`:""}.`);
     } catch(err){ toast("That file isn't a tracker backup."); }
   };
   r.readAsText(e.target.files[0]);
@@ -50,6 +75,7 @@ document.addEventListener("change", e => {
 async function doRestore(how){
   if (!pendingRestore) return;
   const b = pendingRestore; let added = 0, updated = 0;
+  if (!(await safetyCopy(how==="replace" ? "Before Restore" : "Before Merge"))){ toast("Couldn't save a safety copy first, so nothing changed."); return; }
   if (how==="replace"){
     COLLS.forEach(cn => Store[cn] = b[cn]||[]); Store.settings = Object.assign({offset:0}, b.settings||{});
   } else {

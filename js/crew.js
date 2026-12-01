@@ -68,14 +68,13 @@ async function ensureTeamSnap(){
   } catch(e){ console.warn("snapshot failed", e); }
   snapBusy = false;
 }
-async function offerSnapRestore(){
-  let snap = null; try { snap = await IDB.get("kv", "snap-pre-team"); } catch(e){}
+async function offerSnapRestore(i){
+  const snap = (await safetyCopies())[Number(i)||0];
   if (!snap){ toast("No saved copy on this phone."); return; }
   pendingRestore = snap;
   const box = $("#restorebox") || (openSheet(`<div class="sheethead"><div><span class="label">Backup</span><h2 style="font-size:30px">Restore</h2></div>${closeBtn}</div><div id="restorebox"></div>`), $("#restorebox"));
-  box.innerHTML = `<div class="banner warn"><div class="stack" style="gap:8px">Copy saved ${esc(fmtDow(new Date(snap.exportedAt)))}, just before the team update: ${(snap.sessions||[]).length} sessions, ${(snap.races||[]).length} races, ${(snap.bikes||[]).length} bikes.
-    <span><b>Merge</b> brings back anything missing and keeps everything you've logged since. <b>Replace</b> puts the phone back exactly as it was then.</span>
-    <div class="row wrap"><button class="btn sm primary" data-act="dorestore" data-how="merge">Merge (recommended)</button><button class="btn sm danger" data-act="dorestore" data-how="replace">Replace</button><button class="btn sm ghost" data-act="cancelrestore">Cancel</button></div></div></div>`;
+  box.innerHTML = restoreChoice(`${esc(snap.reason||"Copy")}, ${esc(fmtDow(new Date(snap.exportedAt)))}: ${(snap.sessions||[]).length} sessions, ${(snap.races||[]).length} races, ${(snap.bikes||[]).length} bikes.`);
+  box.scrollIntoView({block:"nearest"});
 }
 
 /* ----- daily check-in: one 20-second form every role reads ----- */
@@ -354,7 +353,7 @@ async function teamClick(a, t){
     case "gotoprog": tab = "log"; logSub = "progress"; lsSet("dh-tab", tab); lsSet("dh-logsub", logSub); render(); window.scrollTo(0,0); return true;
     case "startmini": closeOverlay(); miniNext = true; startRun(t.dataset.w); return true;
     case "startbw": closeOverlay(); miniNext = 2; startRun(t.dataset.w); return true;
-    case "snaprestore": await offerSnapRestore(); return true;
+    case "snaprestore": await offerSnapRestore(t.dataset.i); return true;
   }
   return false;
 }

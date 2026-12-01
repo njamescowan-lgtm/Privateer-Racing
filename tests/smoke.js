@@ -63,6 +63,22 @@ let failures = [];
       const afterMerge = JSON.stringify(COLLS.map(cn => (Store[cn]||[]).map(x => x.id).sort()));
       if (afterMerge !== before) throw new Error("merge duplicated or lost items");
     }));
+    await step("version matches sw.js", async () => { const v = await app(() => APP_VERSION); const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").match(/VERSION = "([^"]+)"/)[1]; if (v !== sw) throw new Error(`app ${v} vs sw.js ${sw}`); });
+    await step("delete then undo", () => app(async () => {
+      const id = Store.sessions[0].id; await Store.del("sessions", id);
+      if (Store.sessions.some(x => x.id === id)) throw new Error("not deleted");
+      const b = document.querySelector(".toastbtn"); if (!b) throw new Error("no Undo button"); b.click(); await new Promise(r => setTimeout(r, 300));
+      if (!Store.sessions.some(x => x.id === id)) throw new Error("undo did not bring it back");
+    }));
+    await step("plan shift keeps this week's sessions", () => app(async () => {
+      const today = ymd(new Date()); await Store.put("sessions", {id:"t-shift", w:"B", date:today, wk:current().wk, dur:600});
+      await shiftPlan(-1); const s = Store.sessions.find(x => x.id === "t-shift");
+      if (s.wk !== current().wk) throw new Error(`session in week ${s.wk}, screen shows week ${current().wk}`);
+      await shiftPlan(0); if (Store.sessions.find(x => x.id === "t-shift").wk !== current().wk) throw new Error("shift back failed");
+      if ((await safetyCopies()).length < 2) throw new Error("no safety copies saved");
+      await Store.del("sessions", "t-shift", {quiet:1});
+    }));
+    await step("settings lists safety copies", () => app(async () => { openSettings(); await new Promise(r => setTimeout(r, 300)); if (!document.querySelector('#snaplist [data-act="snaprestore"]')) throw new Error("no copies listed"); closeOverlay(); }));
     if (process.env.SHOTS) for (const t of ["today", "cal", "team", "race", "log"]) { await page.click(`#tab-${t}`); await page.waitForTimeout(300); await page.screenshot({path: path.join(process.env.SHOTS, `${scheme}-${t}.png`), fullPage: true}); }
     await ctx.close();
   }

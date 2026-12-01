@@ -315,11 +315,13 @@ function seasonGridCard(c){
 function settingsHtml(){
   let h = "";
   if (IS_APP) h += `<section class="card stack"><h3 style="font-size:22px">Backup</h3><div class="small muted">${Store.settings.lastBackup?`Last backup: ${esc(fmtDow(new Date(Store.settings.lastBackup)))}`:"No backup yet"}</div>
-    <div class="row wrap"><button class="btn sm primary" data-act="backup">Save backup file</button><label class="btn sm ghost" for="restore-file">Restore from file</label><input id="restore-file" type="file" accept=".txt,.json,text/plain,application/json" hidden></div>${Store.settings.teamSnap && !((Store.settings.lastBackup||0) > Store.settings.teamSnap) && Date.now()-Store.settings.teamSnap < 14*86400000?`<button class="linkbtn small" data-act="snaprestore" style="align-self:flex-start">Restore the copy saved before the team update (${esc(fmtD(new Date(Store.settings.teamSnap)))})</button>`:""}<div id="restorebox"></div></section>`;
+    <div class="row wrap"><button class="btn sm primary" data-act="backup">Save backup file</button><label class="btn sm ghost" for="restore-file">Restore from file</label><input id="restore-file" type="file" accept=".txt,.json,text/plain,application/json" hidden></div><div id="restorebox"></div></section>
+    <section class="card stack"><h3 style="font-size:22px">Safety Copies</h3><div id="snaplist" class="stack" style="gap:6px"></div></section>`;
   h += exportCard();
+  h += `<div class="small muted" style="text-align:center">Version ${esc(APP_VERSION.replace(/^dh-v/,""))}</div>`;
   return h;
 }
-function openSettings(){ openSheet(`<div class="sheethead"><div><span class="label">App</span><h2 style="font-size:30px">Settings</h2></div>${closeBtn}</div>${settingsHtml()}`); }
+function openSettings(){ openSheet(`<div class="sheethead"><div><span class="label">App</span><h2 style="font-size:30px">Settings</h2></div>${closeBtn}</div>${settingsHtml()}`); fillSnapList(); }
 
 /* ============ Overlays: preview, quick log, benchmarks ============ */
 const overlay = $("#overlay");

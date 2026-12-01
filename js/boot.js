@@ -228,7 +228,7 @@ function openLinePlan(id){
       const doc = Object.assign({}, ex||{}, {name:st.name.trim()||"Line", place:st.place.trim()||null, gnar:st.gnar, marks, savedAt: ex ? ex.savedAt : Date.now(), editedAt:Date.now()});
       try { const nid = await Store.put("lineplans", doc); toast("Line plan saved"); openLinePlan(ex ? ex.id : nid); } catch(err){ toast("Couldn't save. Try again."); } });
     const go = $("#lp-go"); if (go) go.addEventListener("click", () => openReset({plan: ex.id}));
-    const del = $("#lp-del"); if (del) del.addEventListener("click", async () => { await Store.del("lineplans", ex.id); closeOverlay(); toast("Line plan deleted"); render(); });
+    const del = $("#lp-del"); if (del) del.addEventListener("click", async () => { await Store.del("lineplans", ex.id); closeOverlay(); render(); });
   };
   draw();
 }
