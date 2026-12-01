@@ -443,7 +443,7 @@ nav.tabs button[aria-selected="true"] svg{box-shadow:inset 0 -3px 0 var(--s3)}
 </g></svg></div>
       <div><h1>Privateer</h1><small id="hdrSub" hidden>Strength program</small></div>
     </div>
-    <div class="row" style="gap:10px"><span class="hdrrace" id="hdrRace" hidden></span><div class="sync" id="sync" title="Save status"><b></b>Connecting…</div></div>
+    <div class="row" style="gap:10px"><span class="hdrrace" id="hdrRace" hidden></span><div class="sync" id="sync" title="Save status"><b></b>Connecting…</div><button class="iconbtn" data-act="settings" aria-label="Settings" style="width:36px;height:36px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </header>
   <main id="view" aria-live="polite"></main>
   <nav class="tabs" aria-label="Sections">
@@ -942,8 +942,7 @@ function weightCard(){
   const chg = ws.length > 1 ? Math.round((now - ws[0].kg)*10)/10 : null, togo = now && goal ? Math.round((now - goal)*10)/10 : null;
   const inp = (id, val, lbl) => `<div class="field compact" style="flex:1;min-width:0"><label for="${id}">${lbl}</label><input id="${id}" type="number" inputmode="decimal" step="0.1" min="40" max="150" value="${esc(val??"")}" placeholder="kg"></div>`;
   const last = all[all.length-1];
-  return `<section class="card stack" id="wtcard"><div class="row between"><span class="label">Body Weight</span>${last?`<span class="small muted">${esc(fmtD(parseYmd(last.date)))} · ${esc(fmtClock(last.time))}</span>`:""}</div>
-    <div class="stats"><div class="stat"><b>${now??"–"}</b><span>kg now</span></div><div class="stat"><b>${chg==null?"–":(chg>0?"+":"")+chg}</b><span>kg change</span></div><div class="stat"><b>${togo==null?"–":togo<=0?"✓":togo}</b><span>kg to race weight</span></div></div>
+  return `<section class="card stack" id="wtcard"><div class="row between"><span class="label">Race Weight</span><span class="small muted">${togo==null?"":togo<=0?"At race weight":`${togo} kg to go`}</span></div>
     ${weightChart(ws, goal, all)}
     <form id="wtform" class="row" style="gap:8px;align-items:flex-end">${inp("wt-goal", goal, "Race Weight")}<button class="btn sm primary" type="submit">Save</button></form></section>`;
 }
@@ -963,19 +962,36 @@ function weightCard(){
     return r; }; }
 
 let progWk = null;
-function renderProgress(c){
+const wtOfDay = ds => { const w = (Store.weights||[]).filter(x => x.date===ds && x.kg).sort((a,b)=>(a.time||"").localeCompare(b.time||""))[0]; return w ? w.kg : null; };
+function weightRowN(days){
+  const vals = days.map(wtOfDay), got = vals.filter(v=>v!=null);
+  if (days.length <= 7) return `<div class="stack" style="gap:6px"><div class="row between small"><b>Weight</b><span class="muted">${got.length?`${got[got.length-1]} kg`:""}</span></div><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;font-size:12px;text-align:center">${days.map(ds=>`<span class="muted">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}${vals.map(v=>`<span style="font-weight:600">${v==null?"·":v}</span>`).join("")}</div></div>`;
+  const chg = got.length > 1 ? Math.round((got[got.length-1]-got[0])*10)/10 : null;
+  return `<div class="stack" style="gap:6px"><div class="row between small"><b>Weight</b><span class="muted">${got.length?`${got[got.length-1]} kg${chg!=null?` · ${chg>0?"+":""}${chg} kg`:""}`:"No weigh-ins"}</span></div>${got.length>1?spark(vals).replace(/<circle[^>]*\/>/g,"").replace('<svg ','<svg width="100%" height="36" preserveAspectRatio="none" style="display:block" ').replace('stroke-width="2.5"','stroke-width="2.5" vector-effect="non-scaling-stroke"'):""}</div>`;
+}
+function weekCard(c){
+  const wk = Math.max(0, Math.min(progWk==null ? c.wk : progWk, c.wk));
+  const r = recapData(wk), a = adviceFor(r, c);
+  const days = Array.from({length:7}, (_,i) => ymd(addDays(r.start, i)));
   const strength = Store.sessions.filter(isStrength);
-  const weeksWith = new Set(strength.map(s=>s.wk));
-  // streak of consecutive program weeks (up to current) with >=2 sessions
   let streak = 0; for (let w=c.wk; w>=0; w--){ const n = strength.filter(s=>s.wk===w).length; if (n>=2) streak++; else if (w===c.wk) continue; else break; }
+  const arrow = (d, dis, path) => `<button class="iconbtn" data-act="recapwk" data-d="${d}" aria-label="${d<0?"Previous":"Next"} week" ${dis?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="${path}"/></svg></button>`;
+  return `<section class="card stack recap" style="gap:14px"><div class="row between">${arrow(-1, wk<=0, "M15 6l-6 6 6 6")}
+    <div style="text-align:center"><span class="label">Week</span><div style="font-weight:700">${esc(planLabel(r.p))} · ${esc(fmtD(r.start))}</div></div>${arrow(1, wk>=c.wk, "M9 6l6 6-6 6")}</div>
+    <div class="grid3"><div><div class="big">${r.strength}<span style="font-size:18px;color:var(--muted)">/${r.target}</span></div><div class="small muted">strength</div></div><div><div class="big">${r.skills+r.rides}</div><div class="small muted">rides and skills</div></div><div><div class="big">${r.mins>=60?`${Math.floor(r.mins/60)}h${pad(r.mins%60)}`:r.mins+"m"}</div><div class="small muted">training time</div></div></div>
+    ${r.load||r.iv||r.other||streak ? `<div class="row wrap small" style="gap:6px">${r.load?`<span class="chip">Load ${r.load}</span>`:""}${r.iv?`<span class="chip">${r.iv} interval${r.iv>1?"s":""}</span>`:""}${r.other?`<span class="chip">${r.other} other</span>`:""}${streak?`<span class="chip">${streak}-week streak</span>`:""}</div>`:""}
+    ${r.bms.length ? `<div class="small"><b>Benchmarks tested this week.</b></div>`:""}
+    <div class="advice ${a.cls}">${esc(a.t)}${a.repeat && wk===c.wk ? ` <button class="linkbtn" data-act="shift" data-d="-1">Repeat this week</button>`:""}</div>
+    ${habitGrid(days)}${sleepChart(days)}${checkinStrips(days)}${weightRowN(days)}
+    <div class="row between wrap" style="gap:8px;border-top:1px solid var(--line);padding-top:10px"><span class="small" style="min-width:0;flex:1">${r.notes?esc(r.notes):""}</span><button class="btn sm ghost" data-act="checkin" data-wk="${wk}">Week Notes</button></div></section>`;
+}
+function renderProgress(c){
   let h = `<h2 style="font-size:28px">Progress</h2>
-  ${recapCard(progWk==null ? c.wk : progWk, c)}
-  ${weekPictureCard()}
+  ${weekCard(c)}
+  ${monthPictureCard()}
   ${weightCard()}
   ${loadCard(c)}
-  ${skillsCard(c)}
-  ${testsCard()}
-  <div class="stats"><div class="stat"><b>${strength.length}</b><span>sessions done</span></div><div class="stat"><b>${Math.min(c.wk+1,18)}<span style="font-size:18px;color:var(--muted)">/18</span></b><span>program week</span></div><div class="stat"><b>${streak}</b><span>week streak (2+)</span></div></div>`;
+  ${skillsCard(c)}`;
 
   // benchmarks
   const bms = Store.benchmarks.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||""));
@@ -995,18 +1011,7 @@ function renderProgress(c){
   }
   h += `</section>`;
 
-  // season grid
-  h += `<section class="card stack"><h3 style="font-size:22px">Season</h3><div class="grid18">
-    <span></span><span class="h">A</span><span class="h">B</span><span class="h">C</span><span></span>`;
-  for (let w=0; w<18; w++){
-    if (w%6===0) h += `<span class="ph" style="color:var(--p${w/6+1})">Phase ${w/6+1} · ${esc(PHASES[w/6+1])}</span>`;
-    const ss = Store.sessions.filter(s=>s.wk===w);
-    const iv = ss.filter(s=>s.w==="I").length, skn = ss.filter(s=>s.w==="S").length, rides = ss.filter(s=>s.w==="X" && RIDE_TYPES.includes(s.act)).length;
-    const d = addDays(START, w*7);
-    h += `<span class="wk">${w%6+1}${w%6===5?"d":""} · ${fmtD(d)}</span>` + ["A","B","C"].map(L=>`<span class="c ${ss.some(s=>s.w===L)?"on":""} ${w===c.wk?"now":""}" title="Workout ${L}"></span>`).join("") + `<span class="ex">${[skn?"skills":"", iv?`${iv} int`:"", rides?`${rides} ride${rides>1?"s":""}`:""].filter(Boolean).join(" · ")}</span>`;
-  }
-  h += `</div></section>`;
-
+  h += testsCard();
   // strength log for load moves
   const loadMoves = [];
   ["A","B","C"].forEach(L => W[L].st.forEach(st => st.p.forEach((mv,pi) => { if (pi>0) loadMoves.push({st:st.k, move:mv.move, load:mv.load, hold:mv.hold}); })));
@@ -1020,12 +1025,32 @@ function renderProgress(c){
     const first = best(hist[0]), last = best(hist[hist.length-1]);
     rows.push(`<div class="bmrow" style="grid-template-columns:1fr auto"><div class="nm">${esc(lm.move)}<small>${hist.length} session${hist.length>1?"s":""} · first ${esc(first.reps)}${first.load?` × ${esc(first.load)}kg`:""}</small></div><div class="v" style="font-size:20px">${esc(last.reps)}${last.load?`<span style="font-size:15px"> × ${esc(last.load)}kg</span>`:""}</div></div>`);
   });
+  h += rows.length ? `<details class="card ref"><summary><b>Strength Log</b></summary><div class="bm" style="margin-top:8px">${rows.join("")}</div></details>` : "";
+  view.innerHTML = h;
+}
+function seasonGridCard(c){
+  let h = "";
+  h += `<section class="card stack"><h3 style="font-size:22px">Season</h3><div class="grid18">
+    <span></span><span class="h">A</span><span class="h">B</span><span class="h">C</span><span></span>`;
+  for (let w=0; w<18; w++){
+    if (w%6===0) h += `<span class="ph" style="color:var(--p${w/6+1})">Phase ${w/6+1} · ${esc(PHASES[w/6+1])}</span>`;
+    const ss = Store.sessions.filter(s=>s.wk===w);
+    const iv = ss.filter(s=>s.w==="I").length, skn = ss.filter(s=>s.w==="S").length, rides = ss.filter(s=>s.w==="X" && RIDE_TYPES.includes(s.act)).length;
+    const d = addDays(START, w*7);
+    h += `<span class="wk">${w%6+1}${w%6===5?"d":""} · ${fmtD(d)}</span>` + ["A","B","C"].map(L=>`<span class="c ${ss.some(s=>s.w===L)?"on":""} ${w===c.wk?"now":""}" title="Workout ${L}"></span>`).join("") + `<span class="ex">${[skn?"skills":"", iv?`${iv} int`:"", rides?`${rides} ride${rides>1?"s":""}`:""].filter(Boolean).join(" · ")}</span>`;
+  }
+  h += `</div></section>`;
+
+  return h;
+}
+function settingsHtml(){
+  let h = "";
   if (IS_APP) h += `<section class="card stack"><h3 style="font-size:22px">Backup</h3><div class="small muted">${Store.settings.lastBackup?`Last backup: ${esc(fmtDow(new Date(Store.settings.lastBackup)))}`:"No backup yet"}</div>
     <div class="row wrap"><button class="btn sm primary" data-act="backup">Save backup file</button><label class="btn sm ghost" for="restore-file">Restore from file</label><input id="restore-file" type="file" accept=".txt,.json,text/plain,application/json" hidden></div>${Store.settings.teamSnap && !((Store.settings.lastBackup||0) > Store.settings.teamSnap) && Date.now()-Store.settings.teamSnap < 14*86400000?`<button class="linkbtn small" data-act="snaprestore" style="align-self:flex-start">Restore the copy saved before the team update (${esc(fmtD(new Date(Store.settings.teamSnap)))})</button>`:""}<div id="restorebox"></div></section>`;
   h += exportCard();
-  h += `<section class="card stack"><h3 style="font-size:22px">Strength log</h3>${rows.length ? `<div class="bm">${rows.join("")}</div>` : `<div class="empty">Starts filling in from Phase 2, when sets, reps and backpack load are logged.</div>`}</section>`;
-  view.innerHTML = h;
+  return h;
 }
+function openSettings(){ openSheet(`<div class="sheethead"><div><span class="label">App</span><h2 style="font-size:30px">Settings</h2></div>${closeBtn}</div>${settingsHtml()}`); }
 
 /* ============ Overlays: preview, quick log, benchmarks ============ */
 const overlay = $("#overlay");
@@ -3615,7 +3640,7 @@ async function doRestore(how){
     Store.settings = Object.assign({offset:0}, b.settings||{}, Store.settings); // the phone's settings win
   }
   try { const have = new Set(await IDB.keys("photos")); for (const [id, url] of Object.entries(b.photos||{})){ if (how==="replace" || !have.has(id)) await IDB.set("photos", id, await (await fetch(url)).blob()); } } catch(e){ console.warn("photo restore", e); }
-  await Store.saveLocal(); pendingRestore = null; const box = $("#restorebox"); if (box) box.innerHTML = ""; render();
+  await Store.saveLocal(); pendingRestore = null; const box = $("#restorebox"); if (box) box.innerHTML = ""; closeOverlay(); render();
   toast(how==="replace" ? "Backup restored" : `Merged: ${added} added, ${updated} updated`);
 }
 async function photosForBackup(){
@@ -4020,7 +4045,7 @@ function sleepChart(days){
   for (let t=top; t<=bot; t+=60){ const yy = padT + (t-top)/(bot-top)*ih; if ((t/60)%2===0) svg += `<text x="${padL-6}" y="${yy+4}" text-anchor="end" font-size="10" fill="var(--muted)">${esc(clock12(m2hm(t%1440)).replace(":00",""))}</text>`; svg += `<line x1="${padL}" x2="${W-6}" y1="${yy}" y2="${yy}" stroke="var(--line)" stroke-width=".5"/>`; }
   [tg.bed, tg.up].forEach(t => { const yy = y(hm2m(t)); svg += `<line x1="${padL}" x2="${W-6}" y1="${yy}" y2="${yy}" stroke="var(--accent)" stroke-dasharray="4 3" stroke-width="1.2"/>`; });
   nights.forEach((n,i) => { const x = padL + i*cw + cw*0.2, bw = cw*0.6;
-    svg += `<text x="${padL+i*cw+cw/2}" y="${H-4}" text-anchor="middle" font-size="10" fill="var(--muted)">${"MTWTFSS"[i]}</text>`;
+    svg += `<text x="${padL+i*cw+cw/2}" y="${H-4}" text-anchor="middle" font-size="10" fill="var(--muted)">${"MTWTFSS"[(parseYmd(days[i]).getDay()+6)%7]}</text>`;
     if (!n) return; const y1 = y(n.b), y2 = y(n.w);
     svg += `<rect x="${x.toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(2,y2-y1).toFixed(1)}" rx="4" fill="var(--rest)"><title>${esc(fmtDow(parseYmd(n.ds)))}: ${n.hrs} h</title></rect><text x="${(x+bw/2).toFixed(1)}" y="${(y1-4).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink)">${n.hrs}</text>`; });
   return `<div class="stack" style="gap:6px"><div class="row between small"><b>Sleep</b><span class="muted">${avg?`${avg} h average · `:""}${got.length} night${got.length===1?"":"s"} logged</span></div>
@@ -4221,7 +4246,7 @@ function sleepChartN(days){
 }
 function monthPictureCard(){
   const days = lastNDays(28);
-  return `<section class="card stack" style="gap:14px"><span class="label">Last 4 weeks · ${esc(fmtD(parseYmd(days[0])))} to today</span>${habitGridN(days)}${sleepChartN(days)}${checkinStrips(days)}${visionRowN(days)}</section>`;
+  return `<section class="card stack" style="gap:14px"><span class="label">Last 4 weeks · ${esc(fmtD(parseYmd(days[0])))} to today</span>${habitGridN(days)}${sleepChartN(days)}${checkinStrips(days)}${weightRowN(days)}${visionRowN(days)}</section>`;
 }
 function visionRowN(days){
   const from = days[0], rides = Store.sessions.filter(s => s.date >= from);
@@ -4333,6 +4358,9 @@ TEAM.clicks.push(async (a, t) => {
 { const _r = render; render = (...a) => { const out = _r(...a); try { const hr = $("#hdrRace"), hl = Store.ready && headlineRace(), nr = Store.ready && nextRace(); const r = nr && hl && nr.id!==hl.id && daysTo(nr.date) <= 7 ? nr : (hl || nr); if (hr && r){ const d = daysTo(r.date); hr.innerHTML = `<span>${esc(raceShort(r))}</span><b>${d<=0?"Race day":d+" d"}</b>`; hr.hidden = false; } } catch(e){} return out; }; }
 
 
+/* ----- Settings sheet (gear) and the season grid on the Plan tab ----- */
+TEAM.clicks.push(async (a) => { if (a==="settings"){ openSettings(); return true; } return false; });
+{ const _rcal = renderCal; renderCal = c => { _rcal(c); view.insertAdjacentHTML("beforeend", seasonGridCard(c)); }; }
 /* ============ Title Case: every title and subtitle (house style) ============ */
 const TC_SMALL = new Set("a an the and but or nor for so yet as at by in of on per to via vs with from into onto".split(" "));
 const TC_KEEP = new Set("min h s km kg lb psi x e.g. i.e. am pm".split(" "));
