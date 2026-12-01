@@ -467,7 +467,7 @@ nav.tabs button[aria-selected="true"] svg{box-shadow:inset 0 -3px 0 var(--s3)}
 (function(){
 "use strict";
 /* ============ Program (from "DH Off-Season Strength Program") ============ */
-const START = new Date(2026, 11, 1); // Tue Dec 1, 2026
+const START = new Date(2026, 10, 30); // a Monday: program weeks run Monday to Sunday
 const PHASES = {1:"Foundation", 2:"Strength", 3:"Power and race endurance", M:"In-season maintenance"};
 const P1 = {work:[30,35,40,40,45,30], rest:[30,25,20,20,15,30], rounds:[3,3,3,3,3,2],
   notes:["Learn the moves, perfect form","","","Add the harder variation of one move if 40s felt easy","Hardest week of the phase","Deload: no jumps. Retest your benchmarks"]};
@@ -823,7 +823,7 @@ function renderToday(c){
   // weekly check-in prompt (Sat to Mon)
   const dowT = c.today.getDay();
   if (!c.before && [0,1,6].includes(dowT)){
-    const ckWk = dowT===1 && dayIdx(c.today)%7===6 ? c.wk : c.wk; // program weeks run Tue to Mon
+    const ckWk = c.wk; // program weeks run Monday to Sunday
     const has = Store.checkins.some(x=>x.wk===ckWk);
     if (false) h += `<div class="banner info"><div><strong>Weekly check-in.</strong> <button class="linkbtn" data-act="checkin" data-wk="${ckWk}">Check in</button></div></div>`;
   }
@@ -1320,8 +1320,8 @@ function recapData(wk){
   return {wk, p, strength:strength.length, target, skills, iv, rides:rides.length, other:other.length, mins, rideMins, hurt, hard, ck, notes, start, bms, load};
 }
 function adviceFor(r, c){
-  // Program weeks run Tue to Mon: the current week is only "over" on its last day (Monday), never before Dec 1.
-  const weekOver = !c.before && (r.wk < c.wk || (c.today.getDay()===1 && r.wk===c.wk));
+  // Program weeks run Monday to Sunday: the current week is only "over" on its last day (Sunday), never before the start.
+  const weekOver = !c.before && (r.wk < c.wk || (c.today.getDay()===0 && r.wk===c.wk));
   if (c.before) return {cls:"ok", t:`The program starts ${fmtDow(START)}.`};
   if (r.ck && (r.ck.sore>=4 || r.ck.energy<=2 || r.ck.sleep<=2)) return {cls:"warn", t:"You're carrying fatigue. Take an extra rest day, and if your legs still feel dead on the bike, repeat this week.", repeat:1};
   if (r.hurt) return {cls:"warn", t:"Something hurt in a session this week. Use the easier version of that move next time, and tell me about it if it keeps happening."};
@@ -1778,7 +1778,7 @@ function loadCard(c){
   const cur = wks[wks.length-1].load, prev4 = wks.slice(-5,-1).filter(x=>x.load>0); const avg = prev4.length ? prev4.reduce((a,x)=>a+x.load,0)/prev4.length : 0;
   let msg = "";
   if (avg && cur > avg*1.2) msg = `Heavy week: ${Math.round((cur/avg-1)*100)}% above your 4-week average. Turn the assist up to Tour+ or Cargo on your commutes rather than skipping strength.`;
-  else if (avg && cur && cur < avg*0.6 && c.today.getDay()===1) msg = "A light week compared with your recent average. Fine for a taper or recovery week.";
+  else if (avg && cur && cur < avg*0.6 && c.today.getDay()===0) msg = "A light week compared with your recent average. Fine for a taper or recovery week.";
   return `<section class="card stack"><h3 style="font-size:22px">Training load</h3>${msg?`<div class="small muted">${esc(msg)}</div>`:""}
     <svg viewBox="0 0 ${W0} ${H0}" role="img" aria-label="Weekly training load, program weeks ${startWk+1} to ${end+1}" style="width:100%;height:auto"><line x1="0" y1="${H0-16}" x2="${W0}" y2="${H0-16}" stroke="var(--line)"/>${bars}</svg>
     <details class="ref"><summary>Numbers</summary>${wks.slice().reverse().map(x=>`<div class="row between small" style="padding-block:4px;border-top:1px solid var(--line)"><span>Week ${x.w+1} · ${esc(planLabel(planAt(x.w)))}</span><b class="num">${x.load}</b></div>`).join("")}</details></section>`;
@@ -2445,7 +2445,7 @@ TEAM.brief.push(c => {
 function briefHeader(c){
   const nr = nextRace(c.today); const parts = [];
   if (nr){ const d = daysTo(nr.date); parts.push(`${raceShort(nr)} ${d<=0?"today":d===1?"tomorrow":d<70?`in ${d} days`:`in ${Math.round(d/7)} weeks`}.`); }
-  if (c.before) parts.push("Program starts Tue Dec 1.");
+  if (c.before) parts.push(`Program starts ${fmtDow(START)}.`);
   return parts.join(" ") || "Here's today.";
 }
 function briefItems(c){
@@ -2580,7 +2580,7 @@ document.addEventListener("submit", async e => {
   const g = Number($("#wt-goal").value); if (!g || g < 40 || g > 150){ toast("Enter a race weight in kg."); return; }
   await Store.setSettings({wtGoal: Math.round(g*10)/10}); toast("Race weight saved");
 });
-TEAM.brief.push(c => { if (c.before || c.today.getDay()!==1) return []; const has = Store.checkins.some(x=>x.wk===c.wk); return has ? [] : [{p:4.8, role:"coach", t:"Last day of the training week. Your week in one screen.", act:"checkin", wk:c.wk, btn:"See recap"}]; });
+TEAM.brief.push(c => { if (c.before || c.today.getDay()!==0) return []; const has = Store.checkins.some(x=>x.wk===c.wk); return has ? [] : [{p:4.8, role:"coach", t:"Last day of the training week. Your week in one screen.", act:"checkin", wk:c.wk, btn:"See recap"}]; });
 
 /* ============ Team phase 2: mind log, cue words, confidence and nerves, protein, supplements, niggles, mobility ============ */
 COLLS.push("mind","niggles","food");
