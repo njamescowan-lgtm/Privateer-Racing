@@ -1,0 +1,122 @@
+// Smoke test: boots the app with generic sample data, opens every tab, crew page and sheet,
+// round-trips a backup, and fails on any page error. Run: node tests/smoke.js
+const { chromium } = require("playwright");
+const http = require("http"), fs = require("fs"), path = require("path");
+const ROOT = path.join(__dirname, "..");
+const TYPES = {".html":"text/html",".js":"text/javascript",".css":"text/css",".png":"image/png",".webmanifest":"application/manifest+json",".json":"application/json"};
+const server = http.createServer((req, res) => {
+  const p = path.join(ROOT, decodeURIComponent(req.url.split("?")[0]).replace(/\/$/, "/index.html"));
+  if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()){ res.writeHead(404); return res.end(); }
+  res.writeHead(200, {"Content-Type": TYPES[path.extname(p)] || "application/octet-stream"}); fs.createReadStream(p).pipe(res);
+});
+const SAMPLE = fs.readFileSync(path.join(__dirname, "sample-data.json"), "utf8");
+const OPENERS = [
+  ["openSettings"], ["openDaily"], ["openActivity", {}], ["openActivity", {w:"X", act:"park"}], ["openCommute", {}],
+  ["openPreview", "A"], ["openPreview", "B"], ["openPreview", "C"], ["openBench"], ["openBike"], ["openBike", "t-b1"], ["openCrash"],
+  ["openRace", "t-r1"], ["openRace", "t-r0"], ["openRaceEdit"], ["openRaces"], ["openGoals"], ["openRGoal"], ["openNiggle"], ["openNiggle", "t-n1"],
+  ["openChecklist"], ["openAssess"], ["openReview"], ["openTools"], ["openSkillsPicker"], ["openEvidence"], ["openCafTrial"],
+  ["openReset"], ["openBreath", "box"], ["openSetupTest", "t-b1"], ["openLinePlan"], ["openRtr"], ["openMove", "A", "@D+1"]
+];
+let failures = [];
+// a function defined in two files silently replaces the first one, so names must be unique
+{ const seen = {}; for (const f of fs.readdirSync(path.join(__dirname, "../js"))) for (const m of fs.readFileSync(path.join(__dirname, "../js", f), "utf8").matchAll(/^(?:async )?function ([\w$]+)/gm)) { if (seen[m[1]]) failures.push(`${m[1]} defined in ${seen[m[1]]} and ${f}`); seen[m[1]] = f; } }
+(async () => {
+  await new Promise(r => server.listen(0, r));
+  const url = `http://localhost:${server.address().port}/index.html`;
+  const browser = await chromium.launch();
+  for (const scheme of ["light", "dark"]) {
+    const ctx = await browser.newContext({ viewport: {width: 412, height: 915}, colorScheme: scheme });
+    await ctx.addInitScript(() => { window.PR_TEST = 1; });
+    const page = await ctx.newPage();
+    const app = (fn, arg) => page.evaluate(([src, a]) => window.PR_EVAL(`(${src})`)(a), [fn.toString(), arg]);
+    const errs = []; page.on("pageerror", e => errs.push(e.message));
+    page.on("console", m => { if (m.type() === "error" && !/fonts\.g|Failed to load resource/.test(m.text())) errs.push(m.text()); });
+    const step = async (name, fn) => { const n = errs.length; try { await fn(); await page.waitForTimeout(120); } catch (e) { errs.push(e.message); } if (errs.length > n) failures.push(`[${scheme}] ${name}: ${errs.slice(n).join(" | ")}`); };
+    await page.goto(url); await page.waitForFunction(() => window.PR_EVAL && window.PR_EVAL("Store.ready"));
+    // seed sample data through the app's own restore path, with dates relative to today
+    await step("seed", () => app(async raw => {
+      const t = new Date(); const d = s => ymd(addDays(t, Number(s)));
+      const b = JSON.parse(raw.replace(/"@D([+-]\d+)"/g, (_, n) => JSON.stringify(d(n))));
+      COLLS.forEach(cn => (b[cn]||[]).forEach(x => { if (x.wk === "@WK") x.wk = wkOfDate(x.date); }));
+      pendingRestore = b; await doRestore("replace");
+    }, SAMPLE));
+    await page.reload(); await page.waitForFunction(() => window.PR_EVAL && window.PR_EVAL("Store.ready"));
+    await step("boot", async () => { const n = await app(() => Store.sessions.length); if (n < 3) throw new Error("sample data did not persist"); });
+    for (const t of ["today", "cal", "team", "race", "log"]) await step(`tab ${t}`, () => page.click(`#tab-${t}`));
+    await step("progress", async () => { await app(() => { tab = "log"; logSub = "progress"; render(); }); if (!(await page.textContent("main")).includes("DH-Bike Hours")) throw new Error("Season card missing on Progress"); });
+    await step("log list", () => app(() => { tab = "log"; logSub = "log"; render(); }));
+    for (const r of ["coach", "trainer", "scout", "mech", "fuel", "psych"]) await step(`crew ${r}`, () => app(k => { tab = "team"; teamRole = k; render(); }, r));
+    await app(() => { tab = "today"; render(); });
+    for (const [fn, ...args] of OPENERS) { await step(`sheet ${fn}(${args.map(a => JSON.stringify(a)).join(",")})`, () => app(([fn, args]) => {
+      const t = new Date(); args = args.map(a => typeof a === "string" && a.startsWith("@D") ? ymd(addDays(t, Number(a.slice(2)))) : a);
+      if (typeof eval(fn) !== "function") throw new Error(`${fn} missing`);
+      closeOverlay(); return eval(fn)(...args);
+    }, [fn, args]));
+    if (process.env.SHOTS) { await page.waitForTimeout(150); await page.screenshot({path: path.join(process.env.SHOTS, `${scheme}-sheet-${fn}-${args.join('_').replace(/[^A-Za-z0-9_-]/g,'')}.png`)}); } }
+    await app(() => closeOverlay());
+    // backup round-trip: what a backup file holds restores to the same log
+    await step("backup round-trip", () => app(async () => {
+      const before = JSON.stringify(COLLS.map(cn => (Store[cn]||[]).map(x => x.id).sort()));
+      const file = JSON.parse(JSON.stringify(await backupData()));
+      pendingRestore = JSON.parse(JSON.stringify(file)); await doRestore("replace");
+      const afterReplace = JSON.stringify(COLLS.map(cn => (Store[cn]||[]).map(x => x.id).sort()));
+      if (afterReplace !== before) throw new Error("replace changed the log");
+      pendingRestore = file; await doRestore("merge");
+      const afterMerge = JSON.stringify(COLLS.map(cn => (Store[cn]||[]).map(x => x.id).sort()));
+      if (afterMerge !== before) throw new Error("merge duplicated or lost items");
+    }));
+    await step("version matches sw.js", async () => { const v = await app(() => APP_VERSION); const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").match(/VERSION = "([^"]+)"/)[1]; if (v !== sw) throw new Error(`app ${v} vs sw.js ${sw}`); });
+    await step("delete then undo", () => app(async () => {
+      const id = Store.sessions[0].id; await Store.del("sessions", id);
+      if (Store.sessions.some(x => x.id === id)) throw new Error("not deleted");
+      const b = document.querySelector(".toastbtn"); if (!b) throw new Error("no Undo button"); b.click(); await new Promise(r => setTimeout(r, 300));
+      if (!Store.sessions.some(x => x.id === id)) throw new Error("undo did not bring it back");
+    }));
+    await step("plan shift keeps this week's sessions", () => app(async () => {
+      const today = ymd(new Date()); await Store.put("sessions", {id:"t-shift", w:"B", date:today, wk:current().wk, dur:600});
+      await shiftPlan(-1); const s = Store.sessions.find(x => x.id === "t-shift");
+      if (s.wk !== current().wk) throw new Error(`session in week ${s.wk}, screen shows week ${current().wk}`);
+      await shiftPlan(0); if (Store.sessions.find(x => x.id === "t-shift").wk !== current().wk) throw new Error("shift back failed");
+      if ((await safetyCopies()).length < 2) throw new Error("no safety copies saved");
+      await Store.del("sessions", "t-shift", {quiet:1});
+    }));
+    await step("settings lists safety copies", () => app(async () => { openSettings(); await new Promise(r => setTimeout(r, 300)); if (!document.querySelector('#snaplist [data-act="snaprestore"]')) throw new Error("no copies listed"); closeOverlay(); }));
+    if (process.env.SHOTS) for (const t of ["today", "cal", "team", "race", "log"]) { await page.click(`#tab-${t}`); await page.waitForTimeout(300); await page.screenshot({path: path.join(process.env.SHOTS, `${scheme}-${t}.png`), fullPage: true}); }
+    await step("season blocks: B races train through, 7-week A block", () => app(() => {
+      const keep = Store.races; const sun = w => ymd(addDays(START, w*7+6));
+      Store.races = [{id:"b1", name:"B1", date:sun(30), days:1, pri:"B"}, {id:"b2", name:"B2", date:sun(36), days:1, pri:"B"}, {id:"a1", name:"A1", date:sun(40), days:1, pri:"A"}];
+      const got = {}; for (let w=29; w<=41; w++) got[w] = seasonWeek(w).block; Store.races = keep;
+      const want = {30:"raceB", 31:"summer", 32:"summer", 33:"build", 34:"build", 35:"build", 36:"raceB", 37:"build", 38:"lighter", 39:"taper", 40:"race", 41:"recover"};
+      const bad = Object.entries(want).filter(([w, b]) => got[w] !== b); if (bad.length) throw new Error(JSON.stringify({bad, got}));
+    }));
+    await step("Gravity Ride: any bike off-season, race bike in season", () => app(() => {
+      const other = Store.bikes.find(b => b.id !== (mainBike()||{}).id); if (!other) throw new Error("sample needs two bikes");
+      let sw = 0; while (planAt(sw).phase !== "M") sw++;
+      const keep = Store.sessions; const mk = wk => ({id:"t-g"+wk, w:"X", act:"trail", wk, date:"2026-01-01", dur:5400, bike:other.id});
+      try {
+        Store.sessions = keep.filter(s => s.wk !== 0 && s.wk !== sw).concat([mk(0), mk(sw)]);
+        if (!rideDone(0)) throw new Error("off-season ride on another bike did not count");
+        if (rideDone(sw)) throw new Error("in-season ride on another bike counted");
+      } finally { Store.sessions = keep; }
+    }));
+    await step("B race week: two sessions, none in the 3 days before", () => app(() => {
+      const keep = Store.races, sun = ymd(addDays(START, 30*7+6)); Store.races = [{id:"b1", name:"B1", date:sun, days:1, pri:"B"}];
+      const days = Array.from({length:7}, (_,i) => addDays(START, 30*7+i)); const items = days.map(d => basePlanned(d).filter(x => x.L!=="S" && x.L!=="I").map(x => x.L));
+      Store.races = keep;
+      if (items.flat().length !== 2 || items.slice(3).flat().length) throw new Error(JSON.stringify(items));
+    }));
+    await step("data updates run once with a safety copy", async () => {
+      await app(async () => { const d = {settings:{offset:0, weight:80}, savedAt:Date.now(), sessions:[{id:"m1", w:"X", act:"park", date:"2026-01-01", notes:"shuttle laps"}], bikes:[{id:"mb", name:"Sample DH", setup:{forkReb:7}}]};
+        COLLS.forEach(cn => d[cn] = d[cn] || []); await IDB.set("kv", "data", d); lsSet("dh-data-v1", d); await IDB.set("kv", "snaps", []); });
+      await page.reload(); await page.waitForFunction(() => window.PR_EVAL && window.PR_EVAL("Store.ready"));
+      const r = await app(async () => ({flags: MIGRATIONS.every(([k]) => Store.settings[k]), act: Store.sessions.find(x => x.id==="m1").act, lsr: Store.bikes[0].setup.forkLSR, copies: (await IDB.get("kv", "snaps")).length, weights: Store.weights.length}));
+      if (!r.flags || r.act !== "shuttle" || r.lsr !== 7 || r.copies !== 1 || r.weights !== 1) throw new Error(JSON.stringify(r));
+    });
+    await page.reload(); await page.waitForFunction(() => window.PR_EVAL && window.PR_EVAL("Store.ready"));
+    await step("no second run", async () => { const n = await app(async () => (await IDB.get("kv", "snaps")).length); if (n !== 1) throw new Error(`copies ${n}`); });
+    await ctx.close();
+  }
+  await browser.close(); server.close();
+  if (failures.length) { console.log(`FAIL (${failures.length})\n` + failures.join("\n")); process.exit(1); }
+  console.log("PASS: tabs, crew pages, " + OPENERS.length + " sheets and backup round-trip, light and dark");
+})().catch(e => { console.error(e); process.exit(1); });
