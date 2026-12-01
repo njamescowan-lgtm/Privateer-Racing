@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "dh-v60"; // keep in step with VERSION in sw.js
+const APP_VERSION = "dh-v61"; // keep in step with VERSION in sw.js
 /* ============ Helpers ============ */
 const $ = (s, r=document) => r.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -155,7 +155,10 @@ function summarize(entries){
 { const seen = lsGet("dh-ver", null); if (seen && seen !== APP_VERSION) setTimeout(() => toast(`Updated to version ${APP_VERSION.replace(/^dh-v/, "")}`), 1200); lsSet("dh-ver", APP_VERSION); }
 
 /* ============ Data updates: each runs once, in order, after a safety copy. Its flag is stored in settings. ============ */
+// logs dated before the program started belong to no program week (they used to count for week 1)
+async function fixPreStart(){ const k = ymd(START); for (const s of Store.sessions.filter(x => x.date && x.date < k && x.wk !== -1)) await Store.put("sessions", Object.assign({}, s, {wk:-1})); }
 const MIGRATIONS = [
+  ["preStartWk", fixPreStart],
   // the single saved weight becomes the first weigh-in
   ["wtSeed", async () => { const w = Number(Store.settings.weight); if (w && !(Store.weights||[]).length){ const d = ymd(addDays(new Date(), -1)); await Store.put("weights", {id:`wt-${d}`, date:d, time:null, kg:w, savedAt:Date.now()}); } }],
   // old arm pump ticks become the Arm Pump note; "Snow or ice" becomes "Snow"

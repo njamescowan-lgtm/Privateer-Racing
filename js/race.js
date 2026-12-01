@@ -6,6 +6,33 @@ const raceDay = r => ymd(addDays(parseYmd(r.date), (Number(r.days)||1)-1));
 function racesSorted(){ return (Store.races||[]).filter(r=>r.date).slice().sort((a,b)=>a.date.localeCompare(b.date)); }
 function nextRace(from){ const k = ymd(from || new Date()); return racesSorted().find(r => raceDay(r) >= k) || null; }
 function daysTo(ds){ return Math.round((parseYmd(ds) - new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()))/86400000); }
+/* Season phases after Phase 3, built from the races: Spring Build, each other race week, Race Season stretches,
+   the A race block, its taper and race, then Recovery and Off-Season. Weeks are calendar weeks from START. */
+function seasonTarget(){
+  const rs = racesSorted().filter(r => r.date >= ymd(START)), As = rs.filter(r => r.pri!=="B");
+  return As.find(r => r.id===Store.settings.headline) || As.slice(-1)[0] || null;
+}
+function seasonPhases(){
+  const rs = racesSorted().filter(r => r.date >= ymd(START)); if (!rs.length) return [];
+  const rw = r => calWkOf(raceDay(r)), A = seasonTarget(), aw = A ? rw(A) : null, last = Math.max(aw ?? 0, ...rs.map(rw)) + 1;
+  const sh = r => (r.venue || r.name).replace(/\s+(Mountain|Mtn|Bike Park|Resort)$/i, "");
+  const kindOf = w => {
+    if (A && w === aw + 1) return {k:"rec", name:"Recovery"};
+    if (A && w > aw + 1) return {k:"off", name:"Off-Season"};
+    if (A && aw - w <= 1 && w <= aw) return {k:"taper", name:`${sh(A)} Taper + Race`};
+    if (A && aw - w >= 2 && aw - w <= 6) return {k:"block", name:`${sh(A)} Block`};
+    const r = rs.find(x => x !== A && rw(x) === w); if (r) return {k:"race", name:`${sh(r)} (${r.pri==="B"?"B":"A"})`, id:r.id};
+    return w < rw(rs[0]) ? {k:"spring", name:"Spring Build"} : {k:"summer", name:"Race Season"};
+  };
+  const out = [];
+  for (let w = 18; w <= Math.max(last, 19); w++){ const k = kindOf(w), p = out[out.length-1];
+    if (p && p.k === k.k && p.name === k.name && (k.k !== "race" || p.id === k.id)) p.to = w; else out.push(Object.assign({from:w, to:w}, k)); }
+  let n = 4; out.forEach(p => { p.n = ["rec","off"].includes(p.k) ? null : n++; p.len = p.to - p.from + 1; });
+  return out;
+}
+function seasonPhaseAt(cw){ const ps = seasonPhases(); const p = ps.find(x => cw >= x.from && cw <= x.to) || (ps.length && cw > ps[ps.length-1].to ? ps[ps.length-1] : null); return p ? Object.assign({i: Math.min(cw, p.to) - p.from + 1}, p) : null; }
+// the Gravity Ride becomes a DH-bike day from the week after the first race of the season
+function firstRaceWk(){ const rs = racesSorted().filter(r => r.date >= ymd(START)); return rs.length ? calWkOf(raceDay(rs[0])) : null; }
 function seasonWeek(wk){
   const cw = wk - (Store.settings.offset||0);
   const rs = racesSorted().filter(r => r.date >= ymd(START));
@@ -25,13 +52,18 @@ function seasonWeek(wk){
     if (gap >= 7){
       if (out===2) return {block:"lighter", race:nextA, title:`Sharpen for ${nextA.name}`, letters:["AC","B"], sets:2, heavy:1, note:"Phase 3 moves, 2 sets. Fresh legs for the taper."};
       return {block:"build", race:nextA, title:`Build for ${nextA.name}`, letters:["AC","B"], sets:3, heavy:1, note:`Phase 3 moves, 3 sets, and plenty of steep, rough riding. ${out} weeks to go.`}; } }
+  if (!past.length && (cw - 17) % 4 === 0) return {block:"spring", race:next, title:"Spring Build", letters:["AC","B"], sets:2, heavy:1, lighter:1, note:"Lighter week: 2 sets of the Phase 3 moves."};
   if (!past.length) return {block:"spring", race:next, title:"Spring Build", letters:["AC","B"], sets:3, heavy:1, note:`Two sessions with the heavier Phase 3 moves, jumps included. Riding builds to 2 or 3 days a week, and a timed test run once a month.${next?` ${rw(next)-cw} weeks to ${next.name}.`:""}`};
   if (next) return {block:"summer", race:next, title:"Race Season", letters:["AC","B"], sets:2, note:`Between races: two short sessions to hold strength, plus park days. Next up: ${next.name}.`};
   return {block:"off", title:"Season Done", letters:["AC","B"], sets:2, note:"Two short sessions a week hold your strength until the next off-season."};
 }
 function ctxOf(p){ return {phase:p.phase, week:p.week, deload:p.deload, wk:p.wk, heavy:!!p.heavy, noJump:!!p.noJump, msets:p.sets||2, block:p.block, gym:atGym()}; }
 function lettersOf(p){ return p.phase==="M" ? (p.letters || ["AC","B"]) : ["A","B","C"]; }
-function planLabel(p){ return p.phase==="M" ? (p.title || "Race Season") : `Phase ${p.phase}, Week ${p.week}`; }
+function planLabel(p){
+  if (p.phase!=="M") return `Phase ${p.phase}, Week ${p.week}`;
+  const sp = seasonPhaseAt((p.wk||0) - (Store.settings.offset||0));
+  return sp ? `${sp.n?`Phase ${sp.n} · `:""}${sp.name}${sp.len>1?` · Week ${sp.i} of ${sp.len}`:""}` : (p.title || "Race Season");
+}
 function raceSoon(d){ const k = ymd(d||new Date()); return racesSorted().find(r => { const n = Math.round((parseYmd(r.date) - parseYmd(k))/86400000); return n>=0 && n<=2 || (k>=r.date && k<=raceDay(r)); }) || null; }
 
 /* season skills: weighted to steep terrain and starts, but mixed so it carries over to shorter, flatter BC Cup tracks */
@@ -71,7 +103,7 @@ function ivSuggest(c){
   if (c.phase===3) return c.week%2 ? "sim5" : "sim4"; // build from 4 to 5 minutes in spring
   const cw = c.wk - (Store.settings.offset||0); const r = c.race || nextRace();
   if (["race","raceB","recover"].includes(c.block)) return "starts";
-  if (cw%2){ if (r && Number(r.runMin)>=6) return "sim6"; return ["spring","build","lighter","taper"].includes(c.block) || (r && Number(r.runMin)>=5) ? "sim5" : "sim4"; }
+  if (cw%2){ if (r && Number(r.runMin)>=6) return "sim6"; if (c.block==="summer") return "sim4"; return ["spring","build","lighter","taper"].includes(c.block) || (r && Number(r.runMin)>=5) ? "sim5" : "sim4"; }
   return cw%4===0 ? "bursts" : "starts";
 }
 let ivSel = null;
@@ -113,7 +145,7 @@ function openRaces(){
   const rs = racesSorted();
   let h = `<div class="sheethead"><div><span class="label">Season</span><h2 class="t30">Your races</h2></div>${closeBtn}</div>
     `;
-  if (rs.length) h += `<div class="card">${rs.map(r=>`<button class="dayitem" data-act="raceedit" data-id="${esc(r.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag ${r.pri==="B"?"":"done"}">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(fmtDow(parseYmd(r.date)))}${Number(r.days)>1?` to ${esc(fmtD(parseYmd(raceDay(r))))}`:""}${r.confirmed?"":" · date not confirmed"}</div></div></button>`).join("")}</div>`;
+  if (rs.length) h += `<div class="card">${rs.map(r=>`<button class="dayitem" data-act="raceedit" data-id="${esc(r.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag ${r.pri==="B"?"":"done"}">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b> ${regChip(r)}<div class="small muted">${esc(fmtDow(parseYmd(r.date)))}${Number(r.days)>1?` to ${esc(fmtD(parseYmd(raceDay(r))))}`:""}${r.confirmed?"":" · date not confirmed"}</div></div></button>`).join("")}</div>`;
   const missing = RACE_PRESETS.filter(p => !rs.some(r=>r.preset===p.k));
   if (missing.length) h += `<div class="card stack"><span class="label">${rs.length?"Add more":"Add your races"}</span>${missing.map(p=>`<button type="button" class="check" data-preset="${p.k}" aria-pressed="${!rs.length && !!p.on}"><span class="box">✓</span><span class="plain"><b>${esc(p.name)}</b> · ${p.pri==="B"?"B, tune-up":"A, target"}<br><span class="small muted">${esc(fmtDow(parseYmd(p.date)))} · ${esc(p.note)}</span></span></button>`).join("")}<button class="btn primary block" data-act="addpresets">Add selected</button></div>`;
   h += `<button class="btn ghost block" data-act="raceedit">+ Add another race</button>`;
@@ -131,6 +163,7 @@ function openRaceEdit(id){
         <div class="field"><label for="rc-run">Run length (min)</label><input id="rc-run" type="number" inputmode="decimal" min="1" max="10" step="0.5" value="${esc(r.runMin||"")}"></div></div>
       <div class="field"><label>Priority</label><div class="daychips"><button type="button" data-pri="A" aria-pressed="${r.pri!=="B"}">A: target race</button><button type="button" data-pri="B" aria-pressed="${r.pri==="B"}">B: tune-up</button></div></div>
       <button type="button" class="check" id="rc-head" aria-pressed="${!!(ex && headlineRace() && headlineRace().id===ex.id)}"><span class="box">✓</span><span class="plain">Headline target of the season</span></button>
+      <button type="button" class="check" id="rc-reg" aria-pressed="${!!r.registered}"><span class="box">✓</span><span class="plain">Registered</span></button>
       <button type="button" class="check" id="rc-conf" aria-pressed="${!!r.confirmed}"><span class="box">✓</span><span class="plain">Date confirmed by the organizer</span></button>
       <button class="btn primary block" type="submit">Save race</button>
     </form>
@@ -138,9 +171,10 @@ function openRaceEdit(id){
   let pri = r.pri||"A";
   overlay.querySelectorAll("[data-pri]").forEach(b => b.addEventListener("click", () => { pri = b.dataset.pri; overlay.querySelectorAll("[data-pri]").forEach(x=>x.setAttribute("aria-pressed", String(x===b))); }));
   $("#rc-head").addEventListener("click", e => { const b = e.currentTarget; b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed")!=="true")); });
+  $("#rc-reg").addEventListener("click", e => { const b = e.currentTarget; b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed")!=="true")); });
   $("#rc-conf").addEventListener("click", e => { const b = e.currentTarget; b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed")!=="true")); });
   $("#raceform").addEventListener("submit", async e => { e.preventDefault();
-    const doc = Object.assign({}, ex||{}, {name:$("#rc-name").value.trim(), venue:$("#rc-venue").value.trim(), date:$("#rc-date").value, days:Number($("#rc-days").value)||1, runMin:Number($("#rc-run").value)||null, pri, confirmed:$("#rc-conf").getAttribute("aria-pressed")==="true", savedAt: ex?ex.savedAt:Date.now()});
+    const doc = Object.assign({}, ex||{}, {name:$("#rc-name").value.trim(), venue:$("#rc-venue").value.trim(), date:$("#rc-date").value, days:Number($("#rc-days").value)||1, runMin:Number($("#rc-run").value)||null, pri, confirmed:$("#rc-conf").getAttribute("aria-pressed")==="true", registered:$("#rc-reg").getAttribute("aria-pressed")==="true", savedAt: ex?ex.savedAt:Date.now()});
     try { const rid = await Store.put("races", doc); if ($("#rc-head").getAttribute("aria-pressed")==="true") await Store.setSettings({headline:rid}); else if (Store.settings.headline===rid) await Store.setSettings({headline:null}); openRaces(); toast("Race saved. The plan follows it."); } catch(err){ toast("Couldn't save. Try again."); } });
 }
 function seasonCard(c){
@@ -230,10 +264,12 @@ async function hydratePhotos(root){
 }
 
 /* Race tab */
+// Registered races fly the black flag; the rest are targets
+const regChip = r => r.registered ? `<span class="regchip on">${FLAG_SVG}Registered</span>` : `<span class="regchip">Target</span>`;
 function raceLine(r){
   const res = r.result||{}; const pb = pctBehind(res);
   const sub = res.time ? `${fmtTime(res.time)}${res.place?` · ${res.place}${res.field?` of ${res.field}`:""}`:""}${pb!=null?` · ${pb.toFixed(1)}% behind the winner`:""}` : `${fmtDow(parseYmd(r.date))}${r.confirmed?"":" · date not confirmed"}`;
-  return `<button class="dayitem" data-act="race" data-id="${esc(r.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag ${r.pri==="B"?"":"done"}">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(sub)}</div></div></button>`;
+  return `<button class="dayitem" data-act="race" data-id="${esc(r.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag ${r.pri==="B"?"":"done"}">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b> ${res.time?"":regChip(r)}<div class="small muted">${esc(sub)}</div></div></button>`;
 }
 function renderRace(){
   const rs = racesSorted(); const today = ymd(new Date());

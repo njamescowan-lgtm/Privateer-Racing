@@ -442,3 +442,10 @@ nav.tabs button[aria-selected="true"] svg{box-shadow:inset 0 -3px 0 var(--s3)}
 .pline span{position:absolute;top:0;height:30px;display:grid;place-items:center;font-size:13px;font-weight:700;color:#F7F3EA;overflow:hidden;white-space:nowrap;border-right:2px solid var(--surface)}
 .pline span:first-child{border-radius:8px 0 0 8px}.pline span:nth-child(4){border-radius:0 8px 8px 0;border-right:0}
 .pline i{position:absolute;top:-5px;width:4px;height:40px;margin-left:-2px;background:var(--ink);border-radius:2px}
+.regchip{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border:1.5px solid var(--line);color:var(--muted);white-space:nowrap}
+.regchip.on{background:#000;color:#F7F3EA;border-color:var(--s4)}
+.regchip svg{width:9px;height:11px}
+.rmark.t{background:var(--surface)!important;border:3px solid var(--s1)}.rmark.b.t{border-color:var(--s4)}
+.plegend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted)}
+.plegend span{display:inline-flex;align-items:center;gap:5px}
+.plegend i{width:10px;height:10px;border-radius:3px;display:inline-block}
