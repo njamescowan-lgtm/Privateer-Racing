@@ -76,9 +76,9 @@ function habitGrid(days){
   const onTrack = rows.filter(r => r.done.filter(Boolean).length >= r.tg).length;
   const logged = days.filter(ds => dailyFor(ds)).length;
   return `<div class="stack g6"><div class="row between small"><b>Habits</b><span class="muted">${onTrack} of ${rows.length} on track · ${logged} day${logged===1?"":"s"} logged</span></div>
-    <div style="display:grid;grid-template-columns:minmax(0,1fr) repeat(7,22px) 44px;gap:4px;align-items:center;font-size:13px">
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) repeat(7,22px) 52px;gap:4px;align-items:center;font-size:13px">
       <span></span>${days.map(ds=>`<span class="muted tc">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}<span></span>
-      ${rows.map(r => { const n = r.done.filter(Boolean).length; return `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.t)}</span>${r.done.map(x=>`<i style="display:block;width:22px;height:22px;border-radius:5px;background:${x?"var(--accent)":"var(--surface2)"}"></i>`).join("")}<span class="num" style="text-align:right;${n>=r.tg?"color:var(--good);font-weight:700":""}">${n}/${r.tg}${n>=r.tg?" ✓":""}</span>`; }).join("")}
+      ${rows.map(r => { const n = r.done.filter(Boolean).length; return `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.t)}</span>${r.done.map(x=>`<i style="display:block;width:22px;height:22px;border-radius:5px;background:${x?goalCell(n>=r.tg):"var(--surface2)"}"></i>`).join("")}${goalTag(n, r.tg)}`; }).join("")}
     </div>
     
     <div class="row wrap small g6">${HABITS.map(h=>`<span class="chip" style="gap:4px">${esc(h.s)} ${habTarget(h.k)}/wk <button class="linkbtn" style="padding:2px 8px" data-act="habtg" data-k="${h.k}" data-d="-1" aria-label="Lower ${esc(h.t)} target">−</button><button class="linkbtn" style="padding:2px 8px" data-act="habtg" data-k="${h.k}" data-d="1" aria-label="Raise ${esc(h.t)} target">+</button></span>`).join("")}</div></div>`;
@@ -257,6 +257,9 @@ function checkinStrips(days){
     return `<span style="white-space:nowrap;display:flex;align-items:center;gap:5px"><i title="Average" style="display:block;flex:none;width:8px;height:8px;border-radius:50%;background:${scaleCol(k, avg)}"></i>${esc(t)}</span>${vals.map((v,i)=>`<i title="${esc(fmtDow(parseYmd(days[i])))}: ${v||"not logged"}" style="display:block;height:${cell}px;border-radius:${n<=7?5:3}px;background:${scaleCol(k, v)}"></i>`).join("")}`; }).join("");
   return `<div class="stack g6"><div class="row between small"><b>Check-in</b></div><div style="${grid}"><span></span>${dayHeader(days)}${rows}</div></div>`;
 }
+// Goal reached: the row's squares and count turn green
+const goalTag = (n, tg) => `<span class="num" style="text-align:right${n>=tg?";color:var(--g2);font-weight:700":""}">${n}/${tg}${n>=tg?" ✓":""}</span>`;
+const goalCell = met => met ? "var(--g2)" : "var(--accent)";
 function habitGridN(days){
   const n = days.length, f = n/7, cell = n<=7 ? 22 : 12;
   const rows = HABITS.map(h => ({t:h.s, done: days.map(ds => habDone(dailyFor(ds), h.k)), tg: habTarget(h.k)}))
@@ -266,8 +269,8 @@ function habitGridN(days){
   const T = r => Math.round(r.tg*f);
   const onTrack = rows.filter(r => r.done.filter(Boolean).length >= T(r)).length;
   return `<div class="stack g6"><div class="row between small"><b>Habits</b><span class="muted">${onTrack} of ${rows.length} on target</span></div>
-    <div style="display:grid;grid-template-columns:72px repeat(${n},minmax(0,1fr)) 44px;gap:${n<=7?4:2}px;align-items:center;font-size:13px"><span></span>${dayHeader(days)}<span></span>
-    ${rows.map(r => { const c = r.done.filter(Boolean).length, tg = T(r); return `<span>${esc(r.t)}</span>${r.done.map(x=>`<i style="display:block;height:${cell}px;border-radius:${n<=7?5:3}px;background:${x?"var(--accent)":"var(--surface2)"}"></i>`).join("")}<span class="num" style="text-align:right;${c>=tg?"color:var(--good);font-weight:700":""}">${c}/${tg}</span>`; }).join("")}</div></div>`;
+    <div style="display:grid;grid-template-columns:72px repeat(${n},minmax(0,1fr)) 52px;gap:${n<=7?4:2}px;align-items:center;font-size:13px"><span></span>${dayHeader(days)}<span></span>
+    ${rows.map(r => { const c = r.done.filter(Boolean).length, tg = T(r); return `<span>${esc(r.t)}</span>${r.done.map(x=>`<i style="display:block;height:${cell}px;border-radius:${n<=7?5:3}px;background:${x?goalCell(c>=tg):"var(--surface2)"}"></i>`).join("")}${goalTag(c, tg)}`; }).join("")}</div></div>`;
 }
 function sleepChartN(days){
   if (days.length <= 7) return sleepChart(days);
