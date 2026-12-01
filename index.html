@@ -398,6 +398,18 @@ main>div>h2,main>.row>h2{text-transform:uppercase}
 .cihalf{position:absolute;bottom:0;width:32px;height:32px;overflow:hidden}.cihalf.l{left:0}.cihalf.r{right:0}
 .cihalf i{position:absolute;bottom:-32px;width:64px;height:64px;border-radius:50%;border:4px solid var(--surface2)}.cihalf.l i{left:0}.cihalf.r i{right:0}
 .cihalf.l.on i{border-color:var(--s4);box-shadow:inset 0 0 0 4px var(--s3),inset 0 0 0 8px var(--s2)}.cihalf.r.on i{border-color:var(--s1);box-shadow:inset 0 0 0 4px var(--s2),inset 0 0 0 8px var(--s3)}
+.bflag{position:relative;display:block;width:40px;min-height:78px;align-self:stretch}
+.bflag::before{content:"";position:absolute;left:4px;top:0;bottom:0;width:3px;border-radius:2px;background:var(--muted)}
+.bflag::after{content:"";position:absolute;left:0;top:-5px;width:11px;height:11px;border-radius:50%;background:var(--muted)}
+.bflag .cloth{position:absolute;left:6px;bottom:calc((100% - 26px) * var(--f));width:34px;height:26px;overflow:visible;transition:bottom .5s cubic-bezier(.3,1.4,.5,1)}
+.bflag .fc{fill:var(--surface2)}.bflag .sk{fill:var(--muted);opacity:.6}
+.bflag.full .fc{fill:#000;stroke:var(--s4);stroke-width:2;stroke-linejoin:round}.bflag.full .sk{fill:#F7F3EA;opacity:1}
+.bflag.full::after{background:var(--s4);box-shadow:0 0 0 3px color-mix(in srgb,var(--s4) 30%,transparent)}
+.bflag.full::before{background:var(--s4)}
+.flagrow{display:flex;gap:6px;flex-wrap:wrap;padding-top:4px}
+.bflag.mini{width:24px;min-height:34px;height:34px}.bflag.mini::before{left:2px;width:2px}.bflag.mini::after{width:7px;height:7px;top:-3px;left:-0.5px}
+.bflag.mini .cloth{left:3px;width:20px;height:15px;bottom:calc((100% - 15px) * var(--f))}.bflag.mini.full .fc{stroke-width:2.5}
+
 .cipips{display:flex;gap:6px;margin-top:6px}.cipips em{font-style:normal;font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:.1em;padding:2px 8px;border-radius:999px;background:var(--surface2);color:var(--muted)}.cipips em.on{background:var(--s3);color:#141414}
 .wtile.done .t,.wtile.done .st{color:#141414}
 .season i.p1{background:color-mix(in srgb,var(--s4) 35%,var(--surface2))}
@@ -848,9 +860,9 @@ function renderToday(c){
 
   // week tiles
   h += `<section class="stack"><div class="row between"><span class="label">This week</span><span class="small muted num">${doneL.size} of ${letters.length}</span></div>
-    <div class="week3" style="grid-template-columns:repeat(${letters.length},1fr)">${letters.map(L => {
+    <div class="week3" style="grid-template-columns:repeat(${letters.length},1fr) 40px">${letters.map(L => {
       const s = wkSessions.filter(x=>x.w===L).sort(byDate)[0];
-      return `<button class="wtile ${s?"done":""}" data-act="preview" data-w="${L}"><span class="L">${ico(letterIco(L), 30)}</span><span class="t">${esc((L==="AC"?"A+C":L)+" · "+workoutDef(L,ctx).name)}</span>${s ? `<span class="st">✓ ${esc(DOW[parseYmd(s.date).getDay()])}</span>` : ""}</button>`;}).join("")}</div></section>`;
+      return `<button class="wtile ${s?"done":""}" data-act="preview" data-w="${L}"><span class="L">${ico(letterIco(L), 30)}</span><span class="t">${esc((L==="AC"?"A+C":L)+" · "+workoutDef(L,ctx).name)}</span>${s ? `<span class="st">✓ ${esc(DOW[parseYmd(s.date).getDay()])}</span>` : ""}</button>`;}).join("")}${flagPole(letters.length ? doneL.size/letters.length : 0)}</div></section>`;
   h += checkinRow(c) + waterRow(c) + vitRow(c) + noteRow(c);
   h += commuteCard(c);
 
@@ -975,6 +987,16 @@ function weightRowN(days){
   const chg = got.length > 1 ? Math.round((got[got.length-1]-got[0])*10)/10 : null;
   return `<div class="stack" style="gap:6px"><div class="row between small"><b>Weight</b><span class="muted">${got.length?`${got[got.length-1]} kg${chg!=null?` · ${chg>0?"+":""}${chg} kg`:""}`:"No weigh-ins"}</span></div>${got.length>1?spark(vals).replace(/<circle[^>]*\/>/g,"").replace('<svg ','<svg width="100%" height="36" preserveAspectRatio="none" style="display:block" ').replace('stroke-width="2.5"','stroke-width="2.5" vector-effect="non-scaling-stroke"'):""}</div>`;
 }
+const SKULL_P = "M12 2C7 2 4 5.5 4 10c0 2.6 1.2 4.6 3 5.8V19h2v2h2v-2h2v2h2v-2h2v-3.2c1.8-1.2 3-3.2 3-5.8 0-4.5-3-8-8-8zm-3.5 8.5a2 2 0 110-4 2 2 0 010 4zm7 0a2 2 0 110-4 2 2 0 010 4z";
+function flagPole(frac, mini){
+  const f = Math.max(0, Math.min(1, frac||0)), full = f>=1;
+  return `<span class="bflag${mini?" mini":""}${full?" full":""}" style="--f:${f}" aria-hidden="true"><svg class="cloth" viewBox="0 0 34 26"><path class="fc" d="M1 3 C9 0 19 6 33 2 L33 23 C22 27 11 20 1 24 Z"/><path class="sk" transform="translate(9.5 5) scale(.62)" d="${SKULL_P}"/></svg></span>`;
+}
+function weekFlags(c){
+  const ws = []; for (let w=Math.max(0,c.wk-11); w<=c.wk; w++){ const r = recapData(w); if (r.target) ws.push(Math.min(r.strength, r.target)/r.target); }
+  if (ws.length<2) return "";
+  return `<div class="flagrow">${ws.map(f=>flagPole(f,true)).join("")}</div>`;
+}
 function weekCard(c){
   const wk = Math.max(0, Math.min(progWk==null ? c.wk : progWk, c.wk));
   const r = recapData(wk), a = adviceFor(r, c);
@@ -987,6 +1009,7 @@ function weekCard(c){
     <div class="grid3"><div><div class="big">${r.strength}<span style="font-size:18px;color:var(--muted)">/${r.target}</span></div><div class="small muted">strength</div></div><div><div class="big">${r.skills+r.rides}</div><div class="small muted">rides and skills</div></div><div><div class="big">${r.mins>=60?`${Math.floor(r.mins/60)}h${pad(r.mins%60)}`:r.mins+"m"}</div><div class="small muted">training time</div></div></div>
     ${r.load||r.iv||r.other||streak ? `<div class="row wrap small" style="gap:6px">${r.load?`<span class="chip">Load ${r.load}</span>`:""}${r.iv?`<span class="chip">${r.iv} interval${r.iv>1?"s":""}</span>`:""}${r.other?`<span class="chip">${r.other} other</span>`:""}${streak?`<span class="chip">${streak}-week streak</span>`:""}</div>`:""}
     ${r.bms.length ? `<div class="small"><b>Benchmarks tested this week.</b></div>`:""}
+    ${weekFlags(c)}
     <div class="advice ${a.cls}">${esc(a.t)}${a.repeat && wk===c.wk ? ` <button class="linkbtn" data-act="shift" data-d="-1">Repeat this week</button>`:""}</div>
     ${habitGrid(days)}${sleepChart(days)}${checkinStrips(days)}${weightRowN(days)}
     <div class="row between wrap" style="gap:8px;border-top:1px solid var(--line);padding-top:10px"><span class="small" style="min-width:0;flex:1">${r.notes?esc(r.notes):""}</span><button class="btn sm ghost" data-act="checkin" data-wk="${wk}">Week Notes</button></div></section>`;
