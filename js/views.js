@@ -254,16 +254,24 @@ function raceRunCard(c){
     <div class="big">${d<=0?"Race Day":d}<span class="unit">${d<=0?"":" days"}</span></div>
     <div class="rline"><span class="rnow"></span>${marks}</div>${rows}</section>`;
 }
-const PHASE_COL = {spring:"var(--pm)", race:"var(--s4)", summer:"var(--g2)", block:"var(--s1)", taper:"#000", rec:"var(--muted)", off:"var(--surface2)"};
+const PHASE_COL = {spring:"var(--g2)", race:"var(--s4)", summer:"#2C6E91", block:"var(--s1)", taper:"#000", rec:"var(--muted)", off:"var(--surface2)"};
 function phaseLineCard(c){
   const ps = seasonPhases().filter(p => p.k !== "off"), endWk = ps.length ? ps[ps.length-1].to + 1 : 30;
-  const segs = [[0,6,"P1","var(--p1)"],[6,12,"P2","var(--p2)"],[12,18,"P3","var(--p3)"]].concat(ps.length ? ps.map(p => [p.from, p.to+1, p.n ? `P${p.n}` : "", PHASE_COL[p.k], p.name]) : [[18,endWk,"Race Season","var(--pm)"]]);
-  const pct = w => w/endWk*100, cw = c.wk - (Store.settings.offset||0), now = Math.min(cw+0.5, endWk);
-  const A = seasonTarget();
+  const segs = [{from:0,to:5,n:1,name:PHASES[1],col:"var(--p1)"},{from:6,to:11,n:2,name:PHASES[2],col:"var(--p2)"},{from:12,to:17,n:3,name:PHASES[3],col:"var(--p3)"}]
+    .concat(ps.length ? ps.map(p => ({from:p.from, to:p.to, n:p.n, name:p.name, col:PHASE_COL[p.k]})) : [{from:18,to:endWk-1,n:null,name:"Race Season",col:"var(--pm)"}]);
+  const pct = w => Math.max(0, Math.min(100, w/endWk*100)), off = Store.settings.offset||0, cw = c.wk - off, now = Math.min(cw+0.5, endWk);
+  const A = seasonTarget(), wkD = w => fmtD(addDays(START, (w+off)*7));
+  const segInfo = g => `${g.n?`Phase ${g.n} · `:""}${titleCase(g.name)} · ${wkD(g.from)} to ${fmtD(addDays(START, (g.to+off)*7+6))}`;
+  const races = racesSorted().filter(r => r.date >= ymd(START)).map(r => ({r, w:calWkOf(raceDay(r)) - off})).filter(x => x.w < endWk);
+  const flag = (x) => { const a = x.r.pri !== "B", reg = !!x.r.registered, sz = a ? 22 : 15;
+    return `<button type="button" class="pflag${a?" a":""}" style="left:${pct(x.w+0.5)}%" data-act="pinfo" data-t="${esc(`${x.r.name} · ${fmtD(parseYmd(x.r.date))} · ${a?"A race":"B race"} · ${reg?"Registered":"Target"}`)}" aria-label="${esc(x.r.name)}"><svg viewBox="0 0 12 14" width="${sz}" height="${Math.round(sz*14/12)}" aria-hidden="true"><path d="M1.5 1v12.5" stroke="currentColor" stroke-width="1.6"/><path d="M2.5 1.5h8l-2 3 2 3h-8z" style="fill:${reg?"currentColor":"var(--surface)"}" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></button>`; };
+  const cur = segs.find(g => cw >= g.from && cw <= g.to);
   return `<section class="card stack"><div class="row between"><span class="label">Plan</span><span class="small muted">${esc(planLabel(c))}</span></div>
-    <div class="pline">${segs.map(([a,b,t,col,nm])=>`<span style="left:${pct(a)}%;width:${pct(b)-pct(a)}%;background:${col}"${nm?` title="${esc(nm)}"`:""}>${(pct(b)-pct(a))>7?t:""}</span>`).join("")}<i style="left:${pct(now)}%"></i></div>
+    <div class="pwrap"><div class="pflags">${races.map(flag).join("")}</div>
+    <div class="pline">${segs.map(g => { const w = pct(g.to+1)-pct(g.from); return `<button type="button" style="left:${pct(g.from)}%;width:${w}%;background:${g.col}" data-act="pinfo" data-t="${esc(segInfo(g))}" aria-label="${esc(segInfo(g))}">${w>4.5&&g.n?g.n:""}</button>`; }).join("")}<i style="left:${pct(now)}%"></i></div>
+    <div class="pnow" style="left:${pct(now)}%">Today</div></div>
     <div class="row between small muted"><span>${esc(fmtD(START))}</span><span>${A?esc(fmtD(parseYmd(A.date))):""}</span></div>
-    ${ps.length?`<div class="plegend">${ps.map(p=>`<span><i style="background:${PHASE_COL[p.k]}"></i>${p.n?`P${p.n} `:""}${esc(p.name)}</span>`).join("")}</div>`:""}</section>`;
+    <div class="pinfo small" id="pinfo">${cur?esc(segInfo(cur)):""}</div></section>`;
 }
 function streaksCard(c){
   const run = f => { let n = 0; for (let w = f(c.wk) ? c.wk : c.wk-1; w >= 0 && f(w); w--) n++; return n; };
@@ -493,7 +501,7 @@ function openActivity(o){
     <form id="actform" class="stack">
       ${ex ? "" : actTiles(sel)}<div class="field" ${ex ? "" : "hidden"}><label for="ac-type">What Did You Do?</label><select id="ac-type">
         <optgroup label="Riding and other training">${ACT_TYPES.map(a=>`<option value="${a.k}" ${a.k===sel?"selected":""}>${esc(a.name)}</option>`).join("")}</optgroup>
-        <optgroup label="Mind (counts toward your weekly mind target)">${MIND_TYPES.filter(m=>m.k!=="reset").map(m=>`<option value="mind:${m.k}">${esc(m.t)}</option>`).join("")}</optgroup>
+        <optgroup label="Mind">${MIND_TYPES.filter(m=>m.k!=="reset").map(m=>`<option value="mind:${m.k}">${esc(m.t)}</option>`).join("")}</optgroup>
         <optgroup label="Program session done without the timer">${progOpts.map(x=>`<option value="${x}" ${x===sel?"selected":""}>${esc(optLabel(x))}</option>`).join("")}</optgroup></select></div>
       <div class="grid2"><div class="field"><label for="ac-date">Date</label><input id="ac-date" type="date" value="${esc(ex?ex.date:(o.date||ymd(new Date())))}" max="${ymd(addDays(new Date(), 1))}"></div>
         <div class="field"><label for="ac-dur">Minutes</label><input id="ac-dur" type="number" inputmode="numeric" min="0" step="5" value="${ex&&ex.dur?Math.round(ex.dur/60):""}" placeholder="e.g. 90"></div></div>
@@ -527,7 +535,7 @@ function openActivity(o){
   overlay.querySelectorAll("[data-cond]").forEach(b => b.addEventListener("click", () => { st.cond = st.cond===b.dataset.cond ? null : b.dataset.cond; overlay.querySelectorAll("[data-cond]").forEach(x=>x.setAttribute("aria-pressed", String(x.dataset.cond===st.cond))); }));
   $("#actform").addEventListener("submit", async e => {
     e.preventDefault();
-    if (typeSel.value.startsWith("mind:")){ const k = typeSel.value.slice(5); const date = $("#ac-date").value || ymd(new Date()); try { await Store.put("mind", {date, type:k, min:Number($("#ac-dur").value)||mindType(k).min, note:$("#ac-notes").value.trim(), savedAt:Date.now()}); closeOverlay(); toast("Mind session logged"); } catch(err){ toast("Couldn't save. Try again."); } return; }
+    if (typeSel.value.startsWith("mind:")){ const k = typeSel.value.slice(5); const date = $("#ac-date").value || ymd(new Date()); try { await Store.put("mind", {date, type:k, min:Number($("#ac-dur").value)||mindType(k).min, note:$("#ac-notes").value.trim(), savedAt:Date.now()}); closeOverlay(); toast(`${mindType(k).t} logged`); } catch(err){ toast("Couldn't save. Try again."); } return; }
     const v = typeSel.value, date = $("#ac-date").value || ymd(new Date());
     const wk = Math.max(0, Math.floor(dayIdx(parseYmd(date))/7) + (Store.settings.offset||0));
     const isAct = ACT_TYPES.some(a=>a.k===v);

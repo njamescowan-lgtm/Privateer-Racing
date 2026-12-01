@@ -44,7 +44,11 @@ let failures = [];
     await step("boot", async () => { const n = await app(() => Store.sessions.length); if (n < 3) throw new Error("sample data did not persist"); });
     for (const t of ["today", "cal", "team", "race", "log"]) await step(`tab ${t}`, () => page.click(`#tab-${t}`));
     for (const r of ["wk", "4wk"]) await step(`progress ${r}`, () => app(r => { tab = "log"; logSub = "progress"; progRange = r; render(); }, r));
-    await step("progress season", async () => { await app(() => { tab = "log"; logSub = "progress"; progRange = "season"; render(); }); const t = await page.textContent("main"); for (const w of ["DH-Bike Hours", "Streaks", "Benchmarks", "Race Season"]) if (!t.includes(w)) throw new Error(`${w} missing on Season`); });
+    await step("progress season", async () => { await app(() => { tab = "log"; logSub = "progress"; progRange = "season"; render(); }); const t = await page.textContent("main"); for (const w of ["DH-Bike Hours", "Streaks", "Benchmarks"]) if (!t.includes(w)) throw new Error(`${w} missing on Season`);
+      if (await page.$(".plegend")) throw new Error("legend should be gone");
+      const nf = await page.$$eval(".pflag", e => e.length), nr = await app(() => racesSorted().filter(r => r.date >= ymd(START)).length);
+      if (nf !== nr) throw new Error(`race flags ${nf} vs races ${nr}`);
+      await page.click(".pline button:nth-child(2)"); if (!(await page.textContent("#pinfo")).startsWith("Phase 2 · Strength")) throw new Error("tap a phase should name it"); });
     await step("log list", () => app(() => { tab = "log"; logSub = "log"; render(); }));
     for (const r of ["coach", "tm", "trainer", "scout", "mech", "fuel", "psych"]) await step(`crew ${r}`, () => app(k => { tab = "team"; teamRole = k; render(); }, r));
     await app(() => { tab = "today"; render(); });
@@ -151,6 +155,17 @@ let failures = [];
         const it = {L:"A", wk:0}; Store.sessions.push({id:"t-a0", w:"A", wk:0, date:ymd(START)});
         if (!doneElsewhere(it, ymd(addDays(START, 1))) || doneElsewhere(it, ymd(START))) throw new Error("done workout should show on the day it was logged");
       } finally { Store.sessions = keep; await Store.saveLocal(); }
+    }));
+    await step("only meditation counts toward the Meditation habit", () => app(async () => {
+      const keep = (Store.mind||[]).slice(), t = todayKey();
+      try {
+        Store.mind = [{id:"m1", date:t, type:"breath", min:3}, {id:"m2", date:t, type:"imagery", min:8}];
+        const c = current();
+        if (medWeek(c).length !== 0) throw new Error("breathing counted as meditation");
+        Store.mind.push({id:"m3", date:t, type:"happier", min:10});
+        if (medWeek(c).length !== 1) throw new Error("Happier session should count");
+        const g = habitGrid(monWeek(0)); if (!g.includes(">Meditation<") || g.includes(">Mind<")) throw new Error("Habits row should read Meditation");
+      } finally { Store.mind = keep; await Store.saveLocal(); }
     }));
     await step("habit targets live in Settings, not on the Progress card", async () => {
       await app(() => { tab = "log"; logSub = "progress"; render(); });

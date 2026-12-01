@@ -448,14 +448,20 @@ nav.tabs button[aria-selected="true"] svg{box-shadow:inset 0 -3px 0 var(--s3)}
 .rmark.a{background:var(--s1)}.rmark.b{background:var(--s4)}
 .rtag{display:inline-block;min-width:20px;text-align:center;border-radius:5px;font-size:12px;padding:0 4px;color:#141414}
 .rtag.a{background:var(--s1);color:#F7F3EA}.rtag.b{background:var(--s4)}
-.pline{position:relative;height:30px;margin-top:4px}
-.pline span{position:absolute;top:0;height:30px;display:grid;place-items:center;font-size:13px;font-weight:700;color:#F7F3EA;overflow:hidden;white-space:nowrap;border-right:2px solid var(--surface)}
-.pline span:first-child{border-radius:8px 0 0 8px}.pline span:nth-child(4){border-radius:0 8px 8px 0;border-right:0}
-.pline i{position:absolute;top:-5px;width:4px;height:40px;margin-left:-2px;background:var(--ink);border-radius:2px}
 .regchip{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border:1.5px solid var(--line);color:var(--muted);white-space:nowrap}
 .regchip.on{background:#000;color:#F7F3EA;border-color:var(--s4)}
 .regchip svg{width:9px;height:11px}
 .rmark.t{background:var(--surface)!important;border:3px solid var(--s1)}.rmark.b.t{border-color:var(--s4)}
+.pwrap{position:relative;padding-top:28px;padding-bottom:18px}
+.pflags{position:absolute;left:0;right:0;top:0;height:28px}
+.pflag{position:absolute;bottom:-2px;transform:translateX(-2px);background:none;border:0;padding:0;color:var(--s4);line-height:0;cursor:pointer}
+.pflag.a{color:var(--ink)}
+.pline{position:relative;height:22px}
+.pline button{position:absolute;top:0;height:22px;padding:0;border:0;border-right:2px solid var(--surface);display:grid;place-items:center;font:700 12px/1 var(--display);color:#F7F3EA;overflow:hidden;cursor:pointer;border-radius:0}
+.pline button:first-child{border-radius:7px 0 0 7px}.pline button:last-of-type{border-radius:0 7px 7px 0;border-right:0}
+.pline i{position:absolute;top:-4px;width:3px;height:30px;margin-left:-1.5px;background:var(--ink);border-radius:2px;pointer-events:none}
+.pnow{position:absolute;bottom:0;transform:translateX(-50%);font:700 11px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+.pinfo{min-height:1.4em;font-weight:600}
 .plegend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted)}
 .plegend span{display:inline-flex;align-items:center;gap:5px}
 .plegend i{width:10px;height:10px;border-radius:3px;display:inline-block}
