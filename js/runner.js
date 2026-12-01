@@ -90,7 +90,7 @@ function buildSteps(L, ctx){
   if (L==="I") return ivSteps(ctx.preset || "std");
   const def = workoutDef(L, ctx);
   add({k:"rest", secs:10, name:"Get ready", cue: ctx.gym ? "Dumbbells, kettlebells and a bench ready" : "Mat out"+(hasBar(ctx)?", pull-up bar up":"")+(ctx.phase!==1?", backpack or dumbbells ready":""), sec:"Warm-up"});
-  warmupList(hasBar(ctx)).forEach((w,i) => add({k:"work", secs:20, name:w[0], cue:w[1], sec:`Warm-up · ${i+1} of 9`}));
+  warmupList(hasBar(ctx), ctx.gym).forEach((w,i) => add({k:"work", secs:20, name:w[0], cue:w[1], sec:`Warm-up · ${i+1} of 9`}));
   add({k:"work", secs:120, name:BALL_CATCH[0], cue:BALL_CATCH[1], sec:"Warm-up · 9 of 9"});
   if (L==="A" && ctx.phase===3){ add({k:"rest", secs:5, name:"Neck isometrics next", sec:"Warm-up"}); neck("Warm-up · Neck"); }
   part = "Main block";
@@ -101,20 +101,20 @@ function buildSteps(L, ctx){
       const mv = moveFor(st, ctx);
       const secLbl = `Round ${r} of ${R} · move ${si+1} of 4`;
       const timed = mv.hold || /\bm\b|\d+\s*m\b/.test(mv.target||""); // holds and carries keep the clock; rep moves wait for Done
-      if (!timed) add({k:"reps", name:mv.move, cue:mv.detail, target:mv.target, sec:secLbl, st:st.k});
+      const lg = {key:`${st.k}|r${r}`, st:st.k, move:mv.move, n:r, hold:mv.hold?1:0, side:mv.side?1:0, load:mv.load?1:0, def:firstNum(mv.target)};
+      if (!timed) add({k:"reps", name:mv.move, cue:mv.detail, target:mv.target, sec:secLbl, st:st.k, log:lg});
       else if (mv.uni){
         const per = Math.min(P1.work[i], mv.cap || 999);
         add({k:"work", secs:per, name:mv.move, cue:mv.detail, target:mv.target, side:"Side 1 of 2", sec:secLbl, st:st.k});
         add({k:"rest", secs:5, name:"Switch sides", sw:1, sec:secLbl});
         add({k:"work", secs:per, name:mv.move, cue:mv.detail, target:mv.target, side:"Side 2 of 2", sec:secLbl, st:st.k});
       } else add({k:"work", secs:P1.work[i], name:mv.move, cue:mv.detail, target:mv.target, sec:secLbl, st:st.k});
-      add({k:"rest", secs:P1.rest[i], name:"Rest", sec:`Round ${r} of ${R}`, log:{key:`${st.k}|r${r}`, st:st.k, move:mv.move, n:r, hold:mv.hold?1:0, side:mv.side?1:0, load:mv.load?1:0, def:firstNum(mv.target)}});
+      add(Object.assign({k:"rest", secs:P1.rest[i], name:"Rest", sec:`Round ${r} of ${R}`}, timed ? {log:lg} : {}));
     });
   } else {
     const N = ctx.sets || setsFor(ctx);
     [[0,1],[2,3]].forEach((pr,pi) => {
       for (let s=1;s<=N;s++){
-        const logs = [];
         pr.forEach(si => {
           const st = def.st[si]; const mv = moveFor(st, ctx);
           if (mv.limit && mv.limit.weeks.includes(ctx.week) && s>mv.limit.sets) return;
@@ -126,10 +126,9 @@ function buildSteps(L, ctx){
             add({k:"work", secs:mv.ps, name:mv.move, cue:mv.detail, target:mv.target, side:"Side 2 of 2", sec:secLbl, st:st.k});
           }
           const lg = {key:`${st.k}|s${s}`, st:st.k, move:mv.move, n:s, hold:mv.hold?1:0, side:mv.side?1:0, load:mv.load?1:0, def:firstNum(mv.target)};
-          logs.push(lg);
-          add({k:"set", timed:(mv.uni&&mv.ps&&mv.hold)?1:0, name:mv.move, cue:mv.detail, target:mv.target, sec:`Pair ${pi+1} · set ${s} of ${N}`, st:st.k, lkey:lg.key, hold:mv.hold?1:0});
+          add({k:"set", timed:(mv.uni&&mv.ps&&mv.hold)?1:0, name:mv.move, cue:mv.detail, target:mv.target, sec:`Pair ${pi+1} · set ${s} of ${N}`, st:st.k, hold:mv.hold?1:0, log:lg});
         });
-        add({k:"rest", secs:60, name: s<N ? "Rest" : (pi===0 ? "Pair 2 next" : "Finisher next"), sec:`Pair ${pi+1} · set ${s} of ${N} done`, logs});
+        add({k:"rest", secs:60, name: s<N ? "Rest" : (pi===0 ? "Pair 2 next" : "Finisher next"), sec:`Pair ${pi+1} · set ${s} of ${N} done`});
       }
     });
   }
@@ -185,8 +184,7 @@ function enterStep(i, autoplay){
     const prev = lastFor(lg.st, lg.move);
     const pe = prev && prev.entries.find(e=>e.n===lg.n) || (prev && prev.entries[prev.entries.length-1]);
     const prevSet = lg.n>1 && run.log[`${lg.st}|${lg.key.includes("|s")?"s":"r"}${lg.n-1}`];
-    const held = lg.hold && run.setTime && run.setTime[lg.key];
-    run.log[lg.key] = {reps: held || (prevSet ? prevSet.reps : (pe ? pe.reps : lg.def)), load: prevSet ? prevSet.load : (pe && pe.load ? pe.load : 0)};
+    run.log[lg.key] = {reps: (prevSet ? prevSet.reps : (pe ? pe.reps : lg.def)), load: prevSet ? prevSet.load : (pe && pe.load ? pe.load : 0)};
   });
   saveRun(); drawRunner(); startTick();
 }
@@ -238,6 +236,8 @@ function nextLabel(i){
   return n ? (n.side ? `${n.name}, ${n.side.toLowerCase()}` : (n.timed ? `Log ${n.name}` : n.name)) : "Finish and log";
 }
 const stepLogs = s => s ? (s.logs || (s.log ? [s.log] : [])) : [];
+function logBoxes(st, named){ return stepLogs(st).map((lg, li) => { const v = run.log[lg.key];
+  return `<div class="logbox">${named?`<b>${esc(titleCase(lg.move))}</b>`:""}<div class="lcols"><div class="lcol"><span class="label">${lg.hold?"Seconds Held":"Reps"}${lg.side&&!lg.hold?" Per Side":""}</span>${stepperHtml("reps", v.reps, lg.hold?"s":"", lg.hold?5:1, li)}</div>${lg.load?`<div class="lcol"><span class="label">${run.ctx.gym?"Weight":"Backpack Or Dumbbells"}</span>${stepperHtml("load", v.load, "kg", 2.5, li)}</div>`:""}</div></div>`; }).join(""); }
 function stepperHtml(id, val, unit, step, li){ li = li||0; return `<div class="stepper"><button type="button" data-step="${id}" data-i="${li}" data-d="-${step}" aria-label="Decrease">−</button><output id="out-${id}-${li}" class="num">${esc(val)}${unit?`<small>${esc(unit)}</small>`:""}</output><button type="button" data-step="${id}" data-i="${li}" data-d="${step}" aria-label="Increase">+</button></div>`; }
 function drawRunner(){
   const st = run.steps[run.idx];
@@ -251,19 +251,18 @@ function drawRunner(){
     body += `<div class="rname">${esc(titleCase(st.name||""))}</div>`;
     if (st.target) body += `<div class="rtarget">${esc(st.target)}</div>`;
     if (st.cue) body += `<div class="rcue">${esc(st.cue)}</div>`;
-    stepLogs(st).forEach((lg, li) => {
-      const v = run.log[lg.key];
-      body += `<div class="logbox"><b>${esc(titleCase(lg.move))}</b><div class="lcols"><div class="lcol"><span class="label">${lg.hold?"Seconds Held":"Reps"}${lg.side&&!lg.hold?" Per Side":""}</span>${stepperHtml("reps", v.reps, lg.hold?"s":"", lg.hold?5:1, li)}</div>${lg.load?`<div class="lcol"><span class="label">${run.ctx.gym?"Weight":"Backpack Or Dumbbells"}</span>${stepperHtml("load", v.load, "kg", 2.5, li)}</div>`:""}</div></div>`;
-    });
+    body += logBoxes(st, true);
   } else if (st.k==="set"){
     const last = lastFor(st.st, st.name);
     if (st.timed) body += `<span class="label">Both Sides Done</span>`;
     else if (st.hold) body += `<div class="countup"><span class="label">Hold Time</span><div id="rcount" class="num" role="timer">0:00</div></div>`;
     body += `<div class="rname">${esc(titleCase(st.name||""))}</div><div class="rtarget">${esc(st.target)}</div>${st.timed?"":`<div class="rcue">${esc(st.cue)}</div>`}`;
+    body += logBoxes(st, false);
     if (last) body += `<span class="small muted">Last Time: ${esc(summarize(last.entries))}</span>`;
   } else if (st.k==="reps" && st.st){
     const last = lastFor(st.st, st.name);
     body += `<div class="rname">${esc(titleCase(st.name||""))}</div><div class="rtarget">${esc(st.target||"")}</div><div class="rcue">${esc(st.cue||"")}</div>`;
+    body += logBoxes(st, false);
     if (last) body += `<span class="small muted">Last Time: ${esc(summarize(last.entries))}</span>`;
   } else {
     body += `<div class="countup"><span class="label">Time</span><div id="rcount" class="num" role="timer">0:00</div></div>`;
@@ -271,7 +270,7 @@ function drawRunner(){
     body += `<div class="rname">${esc(titleCase(st.name||""))}</div><div class="rcue">${esc(st.cue||"")}</div><div class="rtarget">${esc(st.target||"")}</div>`;
   }
   body += `<div class="rnext">Next: <b>${esc(titleCase(nextLabel(run.idx)||""))}</b></div>`;
-  const mainBtn = (st.k==="set"||st.k==="reps") ? `<button class="btn primary" data-act="rdone">Done</button>`
+  const mainBtn = (st.k==="set"||st.k==="reps") ? `<button class="btn primary" data-act="rdone">${st.log?"Done, Log It":"Done"}</button>`
     : `<button class="btn ${run.paused?"primary":""}" data-act="rplay">${run.paused?(run.idx===0?"Start":"Resume"):"Pause"}</button>`;
   overlay.innerHTML = `<div class="runner ${cls}" role="dialog" aria-modal="true" aria-label="Workout in progress"><div class="in">
     <div class="rtop"><div class="sec"><span class="label">${run.L==="I"?"Bike intervals":run.L==="R"?"Pre-race routine":run.L==="MOB"?"Mobility":run.L==="S"?"Skills session":`Workout ${run.L==="AC"?"A+C":esc(run.L)}`}</span><div>${esc(titleCase(st.sec||""))}</div></div>
@@ -356,6 +355,7 @@ document.addEventListener("click", async e => {
     const li = Number(t.dataset.i)||0;
     const lg = stepLogs(run.steps[run.idx])[li]; if (!lg) return; const v = run.log[lg.key];
     const f = id==="load" ? "load" : "reps";
+    if (f==="reps"){ run.touched = run.touched || {}; run.touched[lg.key] = 1; }
     v[f] = Math.max(0, Math.round((Number(v[f]||0)+d)*10)/10);
     const out = $(`#out-${id}-${li}`); if (out) out.firstChild.nodeValue = v[f];
     saveRun(); return;
@@ -378,7 +378,7 @@ document.addEventListener("click", async e => {
     case "askdel": { const box = t.closest(".confirm"); const coll = box.dataset.coll || "sessions"; try { await Store.del(coll, box.dataset.id); if (coll!=="sessions") closeOverlay(); } catch(err){ toast("Couldn't delete. Try again."); } break; }
     // runner
     case "rplay": ensureAudio(); if (run.paused){ run.paused=false; run.endAt = Date.now() + (run.remain ?? run.steps[run.idx].secs)*1000; } else { run.paused=true; run.remain = (run.endAt-Date.now())/1000; run.endAt=null; } saveRun(); drawRunner(); break;
-    case "rdone": ensureAudio(); beep(880,.1); { const st = run.steps[run.idx]; if (st.lkey && st.hold && !st.timed){ run.setTime = run.setTime || {}; run.setTime[st.lkey] = Math.floor((Date.now()-run.stepStart)/1000); } enterStep(run.idx+1, true); } break;
+    case "rdone": ensureAudio(); beep(880,.1); { const st = run.steps[run.idx]; if (st.log && st.hold && !st.timed && !(run.touched||{})[st.log.key]) run.log[st.log.key].reps = Math.floor((Date.now()-run.stepStart)/1000); enterStep(run.idx+1, true); } break;
     case "rnext": enterStep(run.idx+1, true); break;
     case "rprev": if (run.idx>0) enterStep(run.idx-1, false); break;
     case "radd": { const st = run.steps[run.idx]; if (run.paused){ run.remain = (run.remain ?? st.secs) + 15; } else { run.endAt += 15000; } st.secs += 15; saveRun(); updateClock(); break; }

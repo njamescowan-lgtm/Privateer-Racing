@@ -406,7 +406,7 @@ function openPreview(L){
   ${pairs ? `<div class="small muted">Pair 1 is moves 1 and 2, pair 2 is moves 3 and 4. A set of each, then rest. Aim for 5 to 8 hard reps, or 3 to 5 crisp jumps.</div>` : `<div class="small muted">All four moves back to back, ${P1.rounds[c.week-1]} times. Count your reps; the app asks during each rest.</div>`}
   ${c.deload ? `<div class="banner warn"><div><strong>Deload week:</strong> lighter, no jumps.${pairs?(ctx.gym?" Lighter weights.":" Lighter backpack."):""}</div></div>` : ""}
   </div>
-  <div class="card"><span class="label">Warm-up · 5 min${neckWarm?" + neck":""}</span><div class="small muted" style="margin-top:4px">${warmupList(hasBar(ctx)).map(w=>esc(w[0])).join(", ")}, then 2 min of tennis-ball reaction catches${neckWarm?". Then neck isometrics.":"."}</div></div>
+  <div class="card"><span class="label">Warm-up · 5 min${neckWarm?" + neck":""}</span><div class="small muted" style="margin-top:4px">${warmupList(hasBar(ctx), ctx.gym).map(w=>esc(w[0])).join(", ")}, then 2 min of tennis-ball reaction catches${neckWarm?". Then neck isometrics.":"."}</div></div>
   <div class="card"><div class="stack" style="gap:0">`;
   def.st.forEach((st,i) => {
     const mv = moveFor(st, ctx); const last = lastFor(st.k, mv.move);

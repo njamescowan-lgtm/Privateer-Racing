@@ -108,8 +108,12 @@ let failures = [];
           def.st.forEach(st => { const mv = moveFor(st, ctx); if (!mv || !mv.move) throw new Error(`no gym move for ${st.k} phase ${phase}`); });
           if (!finFor(L, ctx)) throw new Error(`no finisher for ${L}`);
         }
-        if (moveFor(W.B.st[1], {phase: 2, week: 2, gym: true}).move !== "Pull-up or lat pulldown") throw new Error("gym B2 not used");
-        if (moveFor(W.B.st[1], {phase: 2, week: 2}).move === "Pull-up or lat pulldown") throw new Error("gym move shown at home");
+        if (moveFor(W.B.st[1], {phase: 2, week: 2, gym: true}).move !== "Lat pulldown") throw new Error("gym B2 not used");
+        if (moveFor(W.B.st[1], {phase: 2, week: 2}).move === "Lat pulldown") throw new Error("gym move shown at home");
+        for (const phase of [1, 2, 3, "M"]) for (const L of (phase === "M" ? ["AC", "B"] : ["A", "B", "C"])) {
+          const names = buildSteps(L, {phase, week: 2, wk: 20, sets: 2, msets: 2, gym: true}).map(x => x.name || "").join("|");
+          if (/pull-up|hang|from the bar/i.test(names)) throw new Error(`gym ${L} phase ${phase} needs a bar: ${names.match(/[^|]*(pull-up|hang|from the bar)[^|]*/i)[0]}`);
+        }
         openPreview("B"); if (!overlay.querySelector('[data-act="where"][data-v="gym"][aria-pressed="true"]')) throw new Error("Home / Gym switch missing");
         closeOverlay();
       } finally { await Store.setSettings({gym: false}); }
@@ -148,19 +152,20 @@ let failures = [];
         if (!doneElsewhere(it, ymd(addDays(START, 1))) || doneElsewhere(it, ymd(START))) throw new Error("done workout should show on the day it was logged");
       } finally { Store.sessions = keep; await Store.saveLocal(); }
     }));
-    await step("Workout player: rep moves wait for Done, rest logs reps and weight", async () => {
+    await step("Workout player: rep moves wait for Done, Done logs reps and weight and moves on", async () => {
       await app(async () => { await Store.setSettings({gym:true}); });
       const r = await app(() => { const c = Object.assign({}, ctxOf("B"), {phase:1, week:1}); const st = buildSteps("B", c);
         const i = st.findIndex(s => s.k === "reps" && s.st); const rest = st[i+1];
         const c2 = Object.assign({}, c, {phase:2, sets:3}); const st2 = buildSteps("B", c2);
-        return {i, restLog: rest && rest.k === "rest" && rest.log && rest.log.load, pair: st2.filter(s => s.logs && s.logs.length === 2).length, setLogs: st2.filter(s => s.k === "set" && s.log).length}; });
+        return {i, exLog: st[i].log && st[i].log.load, restLog: !!(rest && rest.log), setLogs: st2.filter(s => s.k === "set" && s.log).length, restLogs: st2.filter(s => s.k === "rest" && (s.log || s.logs)).length}; });
       if (r.i < 0) throw new Error("no rep step in phase 1");
-      if (!r.restLog) throw new Error("rest after a rep move should log reps and weight");
-      if (!r.pair || r.setLogs) throw new Error("phase 2 should log both moves on the rest after each pair");
+      if (!r.exLog || r.restLog) throw new Error("reps and weight belong on the exercise screen, not the rest");
+      if (!r.setLogs || r.restLogs) throw new Error("phase 2 sets should log on the set screen");
       await app(() => { startRun("B"); while (!(run.steps[run.idx].k === "reps" && run.steps[run.idx].st)) enterStep(run.idx+1, false); });
-      await page.click('[data-act="rdone"]'); await page.waitForTimeout(100);
+      const key = await app(() => run.steps[run.idx].log.key);
       await page.click('[data-step="load"][data-i="0"][data-d="2.5"]');
-      const v = await app(() => { const lg = run.steps[run.idx].log; return run.log[lg.key].load; });
+      await page.click('[data-act="rdone"]'); await page.waitForTimeout(100);
+      const v = await app(k => run.steps[run.idx].k === "rest" && run.log[k].load, key);
       await app(() => exitRun()); await app(async () => { await Store.setSettings({gym:false}); });
       if (v !== 2.5) throw new Error("weight stepper didn't save");
     });
