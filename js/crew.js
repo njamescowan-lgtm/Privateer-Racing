@@ -248,7 +248,7 @@ function stripeGauge(frac){ const f = Math.max(0, Math.min(1, frac||0)), n = Mat
 function habitsRow(c){
   const ds = ymd(c.today), d = dailyFor(ds)||{}, ml = d.water || 0, goal = waterGoal(ds), L = v => (Math.round(v/100)/10).toString(), vit = !!d.vit;
   return `<div class="todayrow habrow" style="cursor:default"><span class="grow mw0"><b>Water</b> <span class="muted">· ${L(ml)} of ${L(goal)} L</span>${stripeGauge(ml/goal)}</span>
-    <button class="btn sm ${vit?"ghost":""}" data-act="vittap" aria-pressed="${vit}">${vit?"✓ Vitamins":"Vitamins"}</button><button class="btn sm primary" data-act="water" data-d="500">+500 ml</button></div>`;
+    <button class="btn sm ${vit?"ghost":""}" data-act="vittap" aria-pressed="${vit}">${vit?"✓ Vitamins":"Vitamins"}</button><button class="btn sm primary" data-act="water" data-d="250">+250 ml</button></div>`;
 }
 function checkinRow(c){
   const d = dailyFor(ymd(c.today));

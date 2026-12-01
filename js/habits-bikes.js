@@ -405,7 +405,7 @@ TEAM.clicks.push(async (a, t) => {
   return false; });
 TEAM.clicks.push(async (a, t) => { if (a!=="water") return false; const ds = todayKey(), ex = dailyFor(ds), before = (ex||{}).water || 0;
   const ml = Math.max(0, before + Number(t.dataset.d||0)), save = v => { const cur = dailyFor(ds); return Store.put("daily", Object.assign({}, cur||{}, {id: cur ? cur.id : "d"+ds.replace(/-/g,""), date:ds, water:v, savedAt: cur ? cur.savedAt : Date.now()})); };
-  await save(ml); toast(`${(Math.round(ml/100)/10)} L`, {undo: () => save(before)}); return true; });
+  await save(ml); toast(`${+(ml/1000).toFixed(2)} L`, {undo: () => save(before)}); return true; });
 /* ----- Daily Check-In: evening section (mood tonight, grateful for), editable any time that day ----- */
 { const _ode = openDaily; openDaily = (ds, preset) => { _ode(ds, preset); ds = ds || todayKey(); const st = overlay._daily || {}; const ex = dailyFor(ds) || {};
     const btn = overlay.querySelector('[data-act="savedaily"]'); if (!btn) return;
