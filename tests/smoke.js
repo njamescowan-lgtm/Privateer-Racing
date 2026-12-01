@@ -128,16 +128,16 @@ let failures = [];
     await step("season phases 4 to 9 from the races", () => app(async () => {
       const keep = Store.races, kh = Store.settings.headline, koff = Store.settings.offset;
       const day = w => ymd(addDays(START, w*7 + 5));
-      Store.races = [{id:"t-b1", name:"Test B One", venue:"Bee One", date:day(28), pri:"B"}, {id:"t-b2", name:"Test B Two", venue:"Bee Two", date:day(33), pri:"B"}, {id:"t-a", name:"Test A", venue:"Ay", date:day(40), pri:"A"}];
+      Store.races = [{id:"t-b1", name:"Test B One", venue:"Bee One", date:day(28), pri:"B"}, {id:"t-b2", name:"Test B Two", venue:"Bee Two", date:day(32), pri:"B"}, {id:"t-a", name:"Test A", venue:"Ay", date:day(40), pri:"A"}];
       Store.settings.headline = "t-a"; Store.settings.offset = 0;
       try {
         const ps = seasonPhases(), ks = ps.map(p => p.k).join(",");
         if (ks !== "spring,race,summer,race,block,taper,rec") throw new Error(`phases ${ks}`);
         if (ps[0].n !== 4 || ps[0].from !== 18 || ps[0].to !== 27) throw new Error("Spring Build span");
-        if (ps.find(p => p.k==="block").name !== "Ay Block" || ps.find(p => p.k==="taper").len !== 2) throw new Error("A block or taper");
+        if (ps.find(p => p.k==="block").name !== "Ay Block" || ps.find(p => p.k==="block").len !== 6 || ps.find(p => p.k==="taper").len !== 2) throw new Error("A block or taper");
         if (seasonWeek(21).sets !== 2 || seasonWeek(20).sets !== 3) throw new Error("lighter 4th week in Spring Build");
         if (gravPark(27) || gravPark(28) || !gravPark(29)) throw new Error("Gravity Ride DH mode should start the week after the first race");
-        if (!/^Phase 8 · Ay Block · Week 2 of 5$/.test(planLabel(planAt(35)))) throw new Error(`label ${planLabel(planAt(35))}`);
+        if (!/^Phase 8 · Ay Block · Week 3 of 6$/.test(planLabel(planAt(35)))) throw new Error(`label ${planLabel(planAt(35))}`);
       } finally { Store.races = keep; Store.settings.headline = kh; Store.settings.offset = koff; }
     }));
     await step("logs before the start count for no week; done sessions show on their own day", () => app(async () => {

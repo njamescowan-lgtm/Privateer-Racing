@@ -20,7 +20,7 @@ function seasonPhases(){
     if (A && w === aw + 1) return {k:"rec", name:"Recovery"};
     if (A && w > aw + 1) return {k:"off", name:"Off-Season"};
     if (A && aw - w <= 1 && w <= aw) return {k:"taper", name:`${sh(A)} Taper + Race`};
-    if (A && aw - w >= 2 && aw - w <= 6) return {k:"block", name:`${sh(A)} Block`};
+    if (A && aw - w >= 2 && aw - w <= 7) return {k:"block", name:`${sh(A)} Block`};
     const r = rs.find(x => x !== A && rw(x) === w); if (r) return {k:"race", name:`${sh(r)} (${r.pri==="B"?"B":"A"})`, id:r.id};
     return w < rw(rs[0]) ? {k:"spring", name:"Spring Build"} : {k:"summer", name:"Race Season"};
   };
