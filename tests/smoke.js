@@ -108,8 +108,12 @@ let failures = [];
           def.st.forEach(st => { const mv = moveFor(st, ctx); if (!mv || !mv.move) throw new Error(`no gym move for ${st.k} phase ${phase}`); });
           if (!finFor(L, ctx)) throw new Error(`no finisher for ${L}`);
         }
-        if (moveFor(W.B.st[1], {phase: 2, week: 2, gym: true}).move !== "Pull-up or lat pulldown") throw new Error("gym B2 not used");
-        if (moveFor(W.B.st[1], {phase: 2, week: 2}).move === "Pull-up or lat pulldown") throw new Error("gym move shown at home");
+        if (moveFor(W.B.st[1], {phase: 2, week: 2, gym: true}).move !== "Lat pulldown") throw new Error("gym B2 not used");
+        if (moveFor(W.B.st[1], {phase: 2, week: 2}).move === "Lat pulldown") throw new Error("gym move shown at home");
+        for (const phase of [1, 2, 3, "M"]) for (const L of (phase === "M" ? ["AC", "B"] : ["A", "B", "C"])) {
+          const names = buildSteps(L, {phase, week: 2, wk: 20, sets: 2, msets: 2, gym: true}).map(x => x.name || "").join("|");
+          if (/pull-up|hang|from the bar/i.test(names)) throw new Error(`gym ${L} phase ${phase} needs a bar: ${names.match(/[^|]*(pull-up|hang|from the bar)[^|]*/i)[0]}`);
+        }
         openPreview("B"); if (!overlay.querySelector('[data-act="where"][data-v="gym"][aria-pressed="true"]')) throw new Error("Home / Gym switch missing");
         closeOverlay();
       } finally { await Store.setSettings({gym: false}); }
@@ -124,16 +128,16 @@ let failures = [];
     await step("season phases 4 to 9 from the races", () => app(async () => {
       const keep = Store.races, kh = Store.settings.headline, koff = Store.settings.offset;
       const day = w => ymd(addDays(START, w*7 + 5));
-      Store.races = [{id:"t-b1", name:"Test B One", venue:"Bee One", date:day(28), pri:"B"}, {id:"t-b2", name:"Test B Two", venue:"Bee Two", date:day(33), pri:"B"}, {id:"t-a", name:"Test A", venue:"Ay", date:day(40), pri:"A"}];
+      Store.races = [{id:"t-b1", name:"Test B One", venue:"Bee One", date:day(28), pri:"B"}, {id:"t-b2", name:"Test B Two", venue:"Bee Two", date:day(32), pri:"B"}, {id:"t-a", name:"Test A", venue:"Ay", date:day(40), pri:"A"}];
       Store.settings.headline = "t-a"; Store.settings.offset = 0;
       try {
         const ps = seasonPhases(), ks = ps.map(p => p.k).join(",");
         if (ks !== "spring,race,summer,race,block,taper,rec") throw new Error(`phases ${ks}`);
         if (ps[0].n !== 4 || ps[0].from !== 18 || ps[0].to !== 27) throw new Error("Spring Build span");
-        if (ps.find(p => p.k==="block").name !== "Ay Block" || ps.find(p => p.k==="taper").len !== 2) throw new Error("A block or taper");
+        if (ps.find(p => p.k==="block").name !== "Ay Block" || ps.find(p => p.k==="block").len !== 6 || ps.find(p => p.k==="taper").len !== 2) throw new Error("A block or taper");
         if (seasonWeek(21).sets !== 2 || seasonWeek(20).sets !== 3) throw new Error("lighter 4th week in Spring Build");
         if (gravPark(27) || gravPark(28) || !gravPark(29)) throw new Error("Gravity Ride DH mode should start the week after the first race");
-        if (!/^Phase 8 · Ay Block · Week 2 of 5$/.test(planLabel(planAt(35)))) throw new Error(`label ${planLabel(planAt(35))}`);
+        if (!/^Phase 8 · Ay Block · Week 3 of 6$/.test(planLabel(planAt(35)))) throw new Error(`label ${planLabel(planAt(35))}`);
       } finally { Store.races = keep; Store.settings.headline = kh; Store.settings.offset = koff; }
     }));
     await step("logs before the start count for no week; done sessions show on their own day", () => app(async () => {
@@ -148,6 +152,40 @@ let failures = [];
         if (!doneElsewhere(it, ymd(addDays(START, 1))) || doneElsewhere(it, ymd(START))) throw new Error("done workout should show on the day it was logged");
       } finally { Store.sessions = keep; await Store.saveLocal(); }
     }));
+    await step("Workout player: rep moves wait for Done, Done logs reps and weight and moves on", async () => {
+      await app(async () => { await Store.setSettings({gym:true}); });
+      const r = await app(() => { const c = Object.assign({}, ctxOf("B"), {phase:1, week:1}); const st = buildSteps("B", c);
+        const i = st.findIndex(s => s.k === "reps" && s.st); const rest = st[i+1];
+        const c2 = Object.assign({}, c, {phase:2, sets:3}); const st2 = buildSteps("B", c2);
+        return {i, exLog: st[i].log && st[i].log.load, restLog: !!(rest && rest.log), setLogs: st2.filter(s => s.k === "set" && s.log).length, restLogs: st2.filter(s => s.k === "rest" && (s.log || s.logs)).length}; });
+      if (r.i < 0) throw new Error("no rep step in phase 1");
+      if (!r.exLog || r.restLog) throw new Error("reps and weight belong on the exercise screen, not the rest");
+      if (!r.setLogs || r.restLogs) throw new Error("phase 2 sets should log on the set screen");
+      await app(() => { startRun("B"); while (!(run.steps[run.idx].k === "reps" && run.steps[run.idx].st)) enterStep(run.idx+1, false); });
+      const key = await app(() => run.steps[run.idx].log.key);
+      await page.click('[data-step="load"][data-i="0"][data-d="2.5"]');
+      await page.click('[data-act="rdone"]'); await page.waitForTimeout(100);
+      const v = await app(k => run.steps[run.idx].k === "rest" && run.log[k].load, key);
+      await app(() => exitRun()); await app(async () => { await Store.setSettings({gym:false}); });
+      if (v !== 2.5) throw new Error("weight stepper didn't save");
+    });
+    await step("Plan: week and month views, add, move and remove a planned activity", async () => {
+      await app(() => { planView = "week"; planWkOff = 0; tab = "cal"; render(); });
+      const k = await app(() => ymd(addDays(new Date(), 1))), k2 = await app(() => ymd(addDays(new Date(), 2)));
+      if ((await page.$$(".dayc")).length !== 7 && !(await page.$(`[data-act="planadd"][data-date="${k}"]`))) throw new Error("week view should show the days");
+      if (!(await page.$(`[data-act="planadd"][data-date="${k}"]`))) await app(() => { planWkOff = 1; render(); });
+      await page.click(`[data-act="planadd"][data-date="${k}"]`); await page.click(`[data-act="planpick"][data-date="${k}"][data-v="park"]`);
+      if (!(await app(k => extraPlans(k).some(x => x.act === "park"), k))) throw new Error("planned park day not saved");
+      const id = await app(k => extraPlans(k)[0].id, k);
+      await app(([id, k2]) => setPlans(ps => ps.map(x => x.id === id ? Object.assign({}, x, {date: k2}) : x)), [id, k2]);
+      if (!(await app(k2 => extraPlans(k2).length === 1, k2))) throw new Error("move failed");
+      await app(() => { planWkOff = 0; render(); });
+      if (!(await page.$(`[data-act="premove"][data-id="${id}"]`))) await app(() => { planWkOff = 1; render(); });
+      await page.click(`[data-act="premove"][data-id="${id}"]`); await page.waitForTimeout(100);
+      if (await app(() => (Store.settings.plans||[]).length)) throw new Error("remove failed");
+      await app(() => { planView = "month"; planWkOff = 0; render(); }); if (!(await page.$(".calgrid"))) throw new Error("month view missing");
+      await app(() => { planView = "week"; render(); });
+    });
     await step("B race week: two sessions, none in the 3 days before", () => app(() => {
       const keep = Store.races, sun = ymd(addDays(START, 30*7+6)); Store.races = [{id:"b1", name:"B1", date:sun, days:1, pri:"B"}];
       const days = Array.from({length:7}, (_,i) => addDays(START, 30*7+i)); const items = days.map(d => basePlanned(d).filter(x => x.L!=="S" && x.L!=="I").map(x => x.L));

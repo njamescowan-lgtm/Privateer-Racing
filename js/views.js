@@ -406,7 +406,7 @@ function openPreview(L){
   ${pairs ? `<div class="small muted">Pair 1 is moves 1 and 2, pair 2 is moves 3 and 4. A set of each, then rest. Aim for 5 to 8 hard reps, or 3 to 5 crisp jumps.</div>` : `<div class="small muted">All four moves back to back, ${P1.rounds[c.week-1]} times. Count your reps; the app asks during each rest.</div>`}
   ${c.deload ? `<div class="banner warn"><div><strong>Deload week:</strong> lighter, no jumps.${pairs?(ctx.gym?" Lighter weights.":" Lighter backpack."):""}</div></div>` : ""}
   </div>
-  <div class="card"><span class="label">Warm-up · 5 min${neckWarm?" + neck":""}</span><div class="small muted" style="margin-top:4px">${warmupList(hasBar(ctx)).map(w=>esc(w[0])).join(", ")}, then 2 min of tennis-ball reaction catches${neckWarm?". Then neck isometrics.":"."}</div></div>
+  <div class="card"><span class="label">Warm-up · 5 min${neckWarm?" + neck":""}</span><div class="small muted" style="margin-top:4px">${warmupList(hasBar(ctx), ctx.gym).map(w=>esc(w[0])).join(", ")}, then 2 min of tennis-ball reaction catches${neckWarm?". Then neck isometrics.":"."}</div></div>
   <div class="card"><div class="stack" style="gap:0">`;
   def.st.forEach((st,i) => {
     const mv = moveFor(st, ctx); const last = lastFor(st.k, mv.move);
@@ -583,13 +583,16 @@ function isDone(it){ return !!doneSess(it); }
 const doneElsewhere = (it, k) => { const s = doneSess(it); return !!s && s.date !== k; };
 const planIco = L => L==="S" ? "trail" : letterIco(L);
 let calMonth = null, calSel = null;
+let planView = lsGet("dh-planview", "week"), planWkOff = 0;
+const planSeg = () => `<div class="row between"><h2 class="t28">Plan</h2><div class="seg" role="tablist" style="display:flex">${[["week","Week"],["month","Month"]].map(([v,t])=>`<button data-act="planview" data-v="${v}" aria-pressed="${planView===v}">${t}</button>`).join("")}</div></div>`;
 function renderCal(c){
+  if (planView !== "month") return renderWeekPlan(c);
   const today = new Date();
   if (!calMonth){ const base = dayIdx(today) < 0 ? START : today; calMonth = new Date(base.getFullYear(), base.getMonth(), 1); }
   if (!calSel) calSel = ymd(dayIdx(today) < 0 ? START : today);
   const first = calMonth; const startGrid = addDays(first, -((first.getDay()+6)%7));
   const tk = ymd(today);
-  let h = `<div class="calhead"><button class="iconbtn" data-act="calmonth" data-d="-1" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+  let h = planSeg() + `<div class="calhead"><button class="iconbtn" data-act="calmonth" data-d="-1" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
     <h2>${MON[first.getMonth()]} ${first.getFullYear()}</h2>
     <button class="iconbtn" data-act="calmonth" data-d="1" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></div>
   <div class="calgrid">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x=>`<span class="dh">${x}</span>`).join("")}`;
@@ -602,26 +605,13 @@ function renderCal(c){
     const chips = pl.map(it => `<span class="pill ${isDone(it)?"done":(k<tk?"miss":"")}">${ico(planIco(it.L), 12)}</span>`).join("")
       + progDone.filter(s=>!pl.some(it=>it.L===s.w)).map(s=>`<span class="pill done">${ico(sessIco(s), 12)}</span>`).join("")
       + acts.map(s=>`<span class="pill act">${ico(sessIco(s), 12)}</span>`).join("")
+      + extraPlans(k).filter(x=>!extraDone(x)).map(x=>`<span class="pill ${k<tk?"miss":""}">${ico(planActIco(x.act), 12)}</span>`).join("")
       + racesSorted().filter(r => k>=r.date && k<=raceDay(r)).map(r=>`<span class="pill race">${ico("race", 12)}</span>`).join("");
     h += `<button class="cday ${d.getMonth()!==first.getMonth()?"out":""} ${k===tk?"today":""} ${k===calSel?"sel":""}" data-act="calday" data-date="${k}" aria-label="${esc(fmtDow(d))}"><span class="dn">${d.getDate()}</span><span class="ch">${chips}</span></button>`;
   }
   h += `</div>`;
   // selected day
-  const sd = parseYmd(calSel); const pl = plannedFor(sd).filter(it => !doneElsewhere(it, calSel));
-  const daySessions = Store.sessions.filter(s=>s.date===calSel);
-  h += `<section class="card stack"><div class="row between"><h3 class="t22">${esc(fmtDow(sd))}</h3><button class="btn sm ghost" data-act="quicklog" data-date="${calSel}">+ Log</button></div><div>`;
-  racesSorted().filter(r => calSel>=r.date && calSel<=raceDay(r)).forEach(r => { h += `<div class="dayitem"><span class="tag" style="background:var(--accent);color:var(--accent-ink);border-color:var(--accent)">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(r.venue||"")}${r.confirmed?"":" · date not confirmed"}</div></div><button class="btn sm ghost" data-act="raceedit" data-id="${esc(r.id)}">Edit</button></div>`; });
-  if (!pl.length && !daySessions.length && !racesSorted().some(r => calSel>=r.date && calSel<=raceDay(r))) h += `<div class="small muted">Nothing planned.</div>`;
-  pl.forEach(it => {
-    const done = isDone(it);
-    const nm = it.L==="S" ? "Gravity Ride" : it.L==="I" ? INTERVALS.name+" (optional)" : `Workout ${it.L==="AC"?"A+C":it.L}: ${workoutDef(it.L,{phase:planAt(it.wk).phase}).name}`;
-    h += `<div class="dayitem"><span class="tag ${done?"done":""}">${ico(planIco(it.L))}</span><div class="grow"><b>${esc(nm)}</b><div class="small muted">${done?"Done":"Planned"}${it.from?` · moved from ${esc(fmtD(parseYmd(it.from)))}`:""}</div></div>
-      ${done?"":`<div class="row g6">${calSel===tk||calSel<tk?(it.L==="S"?`<button class="btn sm primary" data-act="logride">Log Ride</button>`:`<button class="btn sm primary" data-act="calstart" data-w="${it.L}" data-wk="${it.wk}">Start</button>`):""}<button class="btn sm ghost" data-act="calmove" data-w="${it.L}" data-from="${esc(it.from||calSel)}">Move</button></div>`}</div>`;
-  });
-  daySessions.filter(s=>!pl.some(it=>it.L===s.w)).forEach(s => {
-    h += `<div class="dayitem"><span class="tag ${s.w==="X"?"act":"done"}">${ico(sessIco(s))}</span><div class="grow"><b>${esc(sessionTitle(s))}</b><div class="small muted">${s.dur?`${Math.round(s.dur/60)} min`:"Logged"}${s.rpe?` · effort ${esc(s.rpe)}/10`:""}</div></div></div>`;
-  });
-  h += `</div><div id="movebox"></div></section>`;
+  h += dayCardHtml(calSel);
   // training days
   const td = trainDays();
   const dayBtns = (field, multi) => [1,2,3,4,5,6,0].map(n => `<button type="button" data-act="setday" data-field="${field}" data-n="${n}" aria-pressed="${multi ? (td[field]||[]).includes(n) : td[field]===n}">${DOW[n]}</button>`).join("");
@@ -634,8 +624,55 @@ function renderCal(c){
     </div></details>`;
   view.innerHTML = h;
 }
-function openMove(L, from){
-  const box = $("#movebox"); if (!box) return;
+/* Extra planned rides and activities, added by the rider to one day (settings.plans) */
+const PLAN_ACTS = [["trail","Gravity Ride"],["park","Bike Park Day"],["shuttle","Shuttle Day"],["S","Skills Session"],["run","Run"],["hike","Hike"],["gym","Gym Session"],["mobility","Mobility"],["other","Other Training"]];
+const planActName = a => (PLAN_ACTS.find(x=>x[0]===a)||[0,"Activity"])[1];
+const planActIco = a => a==="S" ? "trail" : (ACT_ICO[a] || "other");
+const extraPlans = k => (Store.settings.plans||[]).filter(x => x.date===k);
+const extraDone = x => Store.sessions.some(s => s.date===x.date && (x.act==="S" ? s.w==="S" : s.w==="X" && s.act===x.act));
+function dayCardHtml(k, compact){
+  const d = parseYmd(k), tk = todayKey();
+  const pl = plannedFor(d).filter(it => !doneElsewhere(it, k)), ex = extraPlans(k);
+  const daySessions = Store.sessions.filter(s=>s.date===k), races = racesSorted().filter(r => k>=r.date && k<=raceDay(r));
+  let h = `<section class="card stack${compact?" dayc":""}${k===tk?" today":""}"><div class="row between"><h3 class="${compact?"t18":"t22"}">${esc(fmtDow(d))}</h3><div class="row g6">${k>=tk?`<button class="btn sm ghost" data-act="planadd" data-date="${k}">+ Plan</button>`:""}${k<=tk?`<button class="btn sm ghost" data-act="quicklog" data-date="${k}">+ Log</button>`:""}</div></div><div>`;
+  races.forEach(r => { h += `<div class="dayitem"><span class="tag" style="background:var(--accent);color:var(--accent-ink);border-color:var(--accent)">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b> ${regChip(r)}<div class="small muted">${esc(r.venue||"")}</div></div><button class="btn sm ghost" data-act="raceedit" data-id="${esc(r.id)}">Edit</button></div>`; });
+  if (!pl.length && !ex.length && !daySessions.length && !races.length) h += `<div class="small muted">${compact?"Rest":"Nothing planned."}</div>`;
+  pl.forEach(it => {
+    const done = isDone(it);
+    const nm = it.L==="S" ? "Gravity Ride" : it.L==="I" ? INTERVALS.name+" (optional)" : `Workout ${it.L==="AC"?"A+C":it.L}: ${workoutDef(it.L,{phase:planAt(it.wk).phase}).name}`;
+    h += `<div class="dayitem"><span class="tag ${done?"done":""}">${ico(planIco(it.L))}</span><div class="grow"><b>${esc(nm)}</b><div class="small muted">${done?"Done":"Planned"}${it.from?` · moved from ${esc(fmtD(parseYmd(it.from)))}`:""}</div></div>
+      ${done?"":`<div class="row g6">${k<=tk?(it.L==="S"?`<button class="btn sm primary" data-act="logride">Log Ride</button>`:`<button class="btn sm primary" data-act="calstart" data-w="${it.L}" data-wk="${it.wk}">Start</button>`):""}<button class="btn sm ghost" data-act="calmove" data-w="${it.L}" data-from="${esc(it.from||k)}" data-day="${k}">Move</button></div>`}</div>`;
+  });
+  ex.forEach(x => { const done = extraDone(x);
+    h += `<div class="dayitem"><span class="tag ${done?"done":""}">${ico(planActIco(x.act))}</span><div class="grow"><b>${esc(planActName(x.act))}</b><div class="small muted">${done?"Done":"Planned"}</div></div>
+      ${done?"":`<div class="row g6">${k<=tk?`<button class="btn sm primary" data-act="quicklog" data-w="${esc(x.act)}" data-date="${k}">Log</button>`:""}<button class="btn sm ghost" data-act="pmove" data-id="${esc(x.id)}" data-day="${k}">Move</button><button class="btn sm ghost" data-act="premove" data-id="${esc(x.id)}" aria-label="Remove">✕</button></div>`}</div>`; });
+  daySessions.filter(s=>!pl.some(it=>it.L===s.w)).forEach(s => {
+    h += `<div class="dayitem"><span class="tag ${s.w==="X"?"act":"done"}">${ico(sessIco(s))}</span><div class="grow"><b>${esc(sessionTitle(s))}</b><div class="small muted">${s.dur?`${Math.round(s.dur/60)} min`:"Logged"}${s.rpe?` · effort ${esc(s.rpe)}/10`:""}</div></div></div>`;
+  });
+  return h + `</div><div class="movebox" id="movebox-${k}"></div></section>`;
+}
+function renderWeekPlan(c){
+  const today = new Date(), mon = addDays(today, -((today.getDay()+6)%7) + planWkOff*7);
+  const wk = planWkFor(mon), p = dayIdx(mon) >= 0 ? planAt(wk) : null;
+  let h = planSeg() + `<div class="calhead"><button class="iconbtn" data-act="planwk" data-d="-1" aria-label="Previous week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <div class="tc"><h2 style="font-size:22px">${esc(fmtD(mon))} – ${esc(fmtD(addDays(mon, 6)))}</h2>${p?`<div class="small muted">${esc(planLabel(p))}</div>`:""}</div>
+    <button class="iconbtn" data-act="planwk" data-d="1" aria-label="Next week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></div>`;
+  for (let i=0; i<7; i++) h += dayCardHtml(ymd(addDays(mon, i)), true);
+  if (planWkOff) h += `<button class="linkbtn" data-act="planwk" data-d="0">This Week</button>`;
+  view.innerHTML = h;
+}
+function openPlanAdd(k){
+  const box = $(`#movebox-${k}`); if (!box) return;
+  box.innerHTML = `<div class="stack mt10"><span class="label">Add To ${esc(fmtD(parseYmd(k)))}</span><div class="daychips">${PLAN_ACTS.map(([a,n])=>`<button type="button" data-act="planpick" data-date="${k}" data-v="${a}">${esc(n)}</button>`).join("")}</div></div>`;
+}
+function openPlanMove(id, day){
+  const box = $(`#movebox-${day}`); if (!box) return; const x = (Store.settings.plans||[]).find(y=>y.id===id); if (!x) return;
+  const f = parseYmd(x.date), opts = []; for (let i=-3;i<=6;i++){ if (!i) continue; const d = addDays(f, i); if (ymd(d) < todayKey()) continue; opts.push(d); }
+  box.innerHTML = `<div class="stack mt10"><span class="label">Move To</span><div class="daychips">${opts.map(d=>`<button type="button" data-act="pmoveto" data-id="${esc(id)}" data-to="${ymd(d)}">${esc(fmtDow(d))}</button>`).join("")}</div></div>`;
+}
+async function setPlans(fn){ await Store.setSettings({plans: fn((Store.settings.plans||[]).slice())}); }
+function openMove(L, from, day){
+  const box = $(`#movebox-${day||from}`) || $(".movebox"); if (!box) return;
   const f = parseYmd(from); const opts = [];
   for (let i=-3;i<=6;i++){ if (!i) continue; const d = addDays(f, i); if (dayIdx(d) < 0) continue; opts.push(d); }
   box.innerHTML = `<div class="stack mt10"><span class="label">Move to</span><div class="daychips">${opts.map(d=>`<button type="button" data-act="domove" data-w="${L}" data-from="${esc(from)}" data-to="${ymd(d)}">${esc(fmtDow(d))}</button>`).join("")}</div>${(Store.settings.moved||{})[`${from}|${L}`]?`<button class="linkbtn" data-act="domove" data-w="${L}" data-from="${esc(from)}" data-to="">Put it back on ${esc(fmtD(f))}</button>`:""}</div>`;

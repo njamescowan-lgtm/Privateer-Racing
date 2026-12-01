@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "dh-v61"; // keep in step with VERSION in sw.js
+const APP_VERSION = "dh-v62"; // keep in step with VERSION in sw.js
 /* ============ Helpers ============ */
 const $ = (s, r=document) => r.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -65,6 +65,7 @@ function workoutDef(L, ctx){
 }
 function finFor(L, ctx){
   if (ctx.gym && L==="B") return GYM_FIN_B;
+  if (ctx.gym && ctx.phase==="M" && L==="AC") return GYM_FIN_AC();
   if (ctx.phase==="M") return MAINT[L].fin;
   const pi = ctx.phase-1;
   if (L==="B" && pi===0 && !hasBar(ctx)) return {title:"Doorframe hold + fingertip plank, 3 rounds", steps:[["rounds",3,[["w",20,DOOR_HOLD[0],DOOR_HOLD[1]],["w",20,"Fingertip plank","On spread fingertips, knees down if needed"],["r",20]]]]};

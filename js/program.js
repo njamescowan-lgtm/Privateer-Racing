@@ -17,9 +17,10 @@ const WARMUP = [
   ["Ankle hops","Quick and light, stiff ankles"],
   ["Dead hang","From the pull-up bar, relaxed grip"]];
 const DOOR_HOLD = ["Doorframe lean-back hold","Grip the doorframe at chest height, lean back on straight arms, squeeze hard"];
-function warmupList(bar){ return bar ? WARMUP : WARMUP.slice(0,7).concat([DOOR_HOLD]); }
-// Phase 1 swaps bar holds for doorframe holds until the rider has a pull-up bar.
-function hasBar(ctx){ return Store.settings.hasBar===true || (ctx && (ctx.phase!==1 || ctx.gym)); }
+const KB_HOLD = ["Heavy kettlebell hold","A heavy kettlebell in each hand, stand tall, shoulders down, crush the handles"];
+function warmupList(bar, gym){ return gym ? WARMUP.slice(0,7).concat([["Kettlebell hold","A kettlebell in each hand, shoulders down, relaxed grip"]]) : bar ? WARMUP : WARMUP.slice(0,7).concat([DOOR_HOLD]); }
+// Home: doorframe holds in Phase 1 until the rider has a pull-up bar. The gym has no pull-up bar.
+function hasBar(ctx){ if (ctx && ctx.gym) return false; return Store.settings.hasBar===true || (ctx && ctx.phase!==1); }
 const NECK = [["Neck: front","Palm on forehead, press and resist, half effort"],["Neck: back","Hands behind head, press back and resist"],["Neck: left","Palm on left side of head, press and resist"],["Neck: right","Palm on right side of head, press and resist"]];
 
 // m(move, detail, target, flags)
@@ -107,13 +108,13 @@ const GYM = {
       null],
   A4:[m("Dead bug with dumbbell","Light dumbbell held above the chest, low back pressed down","6 per side",{side:1}),
       m("Dead bug, 3s hold","Dumbbell held above the chest, hold 3s at full extension","6 per side",{side:1}),
-      null],
+      m("Bench reverse crunch","Lie on a bench, hold the end behind your head, curl knees to chest, slow, no swing","8–10")],
   B1:[m("Dumbbell bench press","3s down","8–12",{load:1}),
       m("Dumbbell bench press","3s down, drive up","8",{load:1}),
       m("Dumbbell bench press, fast up","Heavy, 2s down, push up fast","5–6",{load:1})],
   B2:[m("Seated row","Machine, squeeze the shoulder blades, 2s hold","10–12",{load:1}),
-      m("Pull-up or lat pulldown","Pull-ups if you get 5 clean, else pulldown. 3s lowering","5–8",{load:1}),
-      m("Weighted pull-up","Dumbbell between the feet, 3s lowering","4–6",{load:1})],
+      m("Lat pulldown","Chest up, pull to the collarbone, 3s lowering","6–8",{load:1}),
+      m("Lat pulldown, heavy","Heavy, 1s pause at the chest, 3s lowering","5–6",{load:1})],
   B3:[m("Half-kneeling one-arm dumbbell press","Light dumbbell, ribs down, press straight up","10 per side",{side:1,load:1,uni:1}),
       m("Half-kneeling one-arm dumbbell press","Ribs down, press straight up","8 per side",{side:1,load:1,uni:1}),
       m("Half-kneeling one-arm dumbbell press","Heavier, ribs down","6 per side",{side:1,load:1,uni:1})],
@@ -133,7 +134,8 @@ const GYM = {
       m("Kettlebell suitcase carry","Heavy kettlebell, walk tall, no lean","30 m per side",{side:1,load:1}),
       m("Copenhagen plank","Top leg on a bench, lift your hips","15–20s per side",{side:1,hold:1,uni:1})]
 };
-const GYM_FIN_B = {title:"Farmer Carry + Dead Hang, 3 Rounds", steps:[["rounds",3,[["w",30,"Kettlebell farmer carry","Heavy kettlebells, walk tall, about 30 m"],["w",30,"Dead hang","Pull-up bar, full grip"],["r",30]]]]};
+const GYM_FIN_B = {title:"Farmer Carry + Heavy Kettlebell Hold, 3 Rounds", steps:[["rounds",3,[["w",30,"Kettlebell farmer carry","Heavy kettlebells, walk tall, about 30 m"],["w",30,KB_HOLD[0],KB_HOLD[1]],["r",30]]]]};
+const GYM_FIN_AC = () => ({title:W.A.fin[1].title+", then bench reverse crunches", steps:W.A.fin[1].steps.concat([["n2","Bench reverse crunches","Lie on a bench, hold the end behind your head, curl knees to chest, 2s pause, lower slowly. No swing","8–10 reps"]])});
 const atGym = () => Store.settings.gym === true;
 const MAINT = {
   AC:{name:"Legs and Posterior Chain", blurb:"In-season: A and C stations mixed, Phase 2 moves, 2 sets.",
