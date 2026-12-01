@@ -76,7 +76,7 @@ function habitGrid(days){
   const onTrack = rows.filter(r => r.done.filter(Boolean).length >= r.tg).length;
   const logged = days.filter(ds => dailyFor(ds)).length;
   return `<div class="stack g6"><div class="row between small"><b>Habits</b><span class="muted">${onTrack} of ${rows.length} on track · ${logged} day${logged===1?"":"s"} logged</span></div>
-    <div style="display:grid;grid-template-columns:minmax(0,1fr) repeat(7,22px) 52px;gap:4px;align-items:center;font-size:13px">
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) repeat(7,22px) 56px;gap:4px;align-items:center;font-size:13px">
       <span></span>${days.map(ds=>`<span class="muted tc">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}<span></span>
       ${rows.map(r => { const n = r.done.filter(Boolean).length; return `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.t)}</span>${r.done.map(x=>`<i style="display:block;width:22px;height:22px;border-radius:5px;background:${x?goalCell(n>=r.tg):"var(--surface2)"}"></i>`).join("")}${goalTag(n, r.tg)}`; }).join("")}
     </div>
@@ -257,8 +257,9 @@ function checkinStrips(days){
     return `<span style="white-space:nowrap;display:flex;align-items:center;gap:5px"><i title="Average" style="display:block;flex:none;width:8px;height:8px;border-radius:50%;background:${scaleCol(k, avg)}"></i>${esc(t)}</span>${vals.map((v,i)=>`<i title="${esc(fmtDow(parseYmd(days[i])))}: ${v||"not logged"}" style="display:block;height:${cell}px;border-radius:${n<=7?5:3}px;background:${scaleCol(k, v)}"></i>`).join("")}`; }).join("");
   return `<div class="stack g6"><div class="row between small"><b>Check-in</b></div><div style="${grid}"><span></span>${dayHeader(days)}${rows}</div></div>`;
 }
-// Goal reached: the row's squares and count turn green
-const goalTag = (n, tg) => `<span class="num" style="text-align:right${n>=tg?";color:var(--g2);font-weight:700":""}">${n}/${tg}${n>=tg?" ✓":""}</span>`;
+// Goal reached: the row's squares turn green and the black flag goes up on the count
+const FLAG_SVG = `<svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M1.5 1v12" stroke="currentColor" stroke-width="1.6"/><path d="M2.5 1.5h8l-2 3 2 3h-8z" fill="currentColor"/></svg>`;
+const goalTag = (n, tg) => n >= tg ? `<span class="goalflag" title="Goal reached">${FLAG_SVG}${n}/${tg}</span>` : `<span class="num" style="text-align:right">${n}/${tg}</span>`;
 const goalCell = met => met ? "var(--g2)" : "var(--accent)";
 function habitGridN(days){
   const n = days.length, f = n/7, cell = n<=7 ? 22 : 12;
@@ -269,7 +270,7 @@ function habitGridN(days){
   const T = r => Math.round(r.tg*f);
   const onTrack = rows.filter(r => r.done.filter(Boolean).length >= T(r)).length;
   return `<div class="stack g6"><div class="row between small"><b>Habits</b><span class="muted">${onTrack} of ${rows.length} on target</span></div>
-    <div style="display:grid;grid-template-columns:72px repeat(${n},minmax(0,1fr)) 52px;gap:${n<=7?4:2}px;align-items:center;font-size:13px"><span></span>${dayHeader(days)}<span></span>
+    <div style="display:grid;grid-template-columns:72px repeat(${n},minmax(0,1fr)) 56px;gap:${n<=7?4:2}px;align-items:center;font-size:13px"><span></span>${dayHeader(days)}<span></span>
     ${rows.map(r => { const c = r.done.filter(Boolean).length, tg = T(r); return `<span>${esc(r.t)}</span>${r.done.map(x=>`<i style="display:block;height:${cell}px;border-radius:${n<=7?5:3}px;background:${x?goalCell(c>=tg):"var(--surface2)"}"></i>`).join("")}${goalTag(c, tg)}`; }).join("")}</div></div>`;
 }
 function sleepChartN(days){
