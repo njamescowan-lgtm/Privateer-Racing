@@ -152,6 +152,15 @@ let failures = [];
         if (!doneElsewhere(it, ymd(addDays(START, 1))) || doneElsewhere(it, ymd(START))) throw new Error("done workout should show on the day it was logged");
       } finally { Store.sessions = keep; await Store.saveLocal(); }
     }));
+    await step("habit targets live in Settings, not on the Progress card", async () => {
+      await app(() => { tab = "log"; logSub = "progress"; render(); });
+      if (await page.$('[data-act="habtg"]')) throw new Error("target steppers still on Progress");
+      await app(() => openSettings());
+      await page.fill("#hab-vit", "6"); await page.fill("#water-goal", "3.5"); await page.click('#tgform button[type="submit"]'); await page.waitForTimeout(150);
+      const r = await app(() => [habTarget("vit"), Store.settings.waterGoal]);
+      await app(async () => { const ht = Object.assign({}, Store.settings.habitTargets); delete ht.vit; await Store.setSettings({habitTargets: ht, waterGoal: 3000}); closeOverlay(); });
+      if (r[0] !== 6 || r[1] !== 3500) throw new Error(`targets not saved ${r}`);
+    });
     await step("Workout player: rep moves wait for Done, Done logs reps and weight and moves on", async () => {
       await app(async () => { await Store.setSettings({gym:true}); });
       const r = await app(() => { const c = Object.assign({}, ctxOf("B"), {phase:1, week:1}); const st = buildSteps("B", c);

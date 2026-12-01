@@ -338,6 +338,10 @@ document.addEventListener("submit", async e => {
   const g = Number($("#wt-goal").value), p = Number($("#pk-goal").value), patch = {};
   if ($("#wt-goal").value){ if (!(g >= 40 && g <= 150)){ toast("Enter a race weight in kg."); return; } patch.wtGoal = Math.round(g*10)/10; }
   if ($("#pk-goal").value){ if (!(p >= 1 && p <= 200)){ toast("Enter a number of park days."); return; } patch.parkTarget = Math.round(p); }
+  const ht = Object.assign({}, Store.settings.habitTargets||{}); let bad = false;
+  document.querySelectorAll("#tgform [data-hab]").forEach(i => { const v = Number(i.value); if (!i.value) return; if (!(v >= 1 && v <= 7)) bad = true; else ht[i.dataset.hab] = Math.round(v); });
+  if (bad){ toast("Enter 1 to 7 days a week."); return; } patch.habitTargets = ht;
+  const wl = Number($("#water-goal").value); if ($("#water-goal").value){ if (!(wl >= 1 && wl <= 8)){ toast("Enter daily water in litres."); return; } patch.waterGoal = Math.round(wl*4)*250; }
   await Store.setSettings(patch); toast("Targets saved");
 });
 TEAM.brief.push(c => { if (c.before || c.today.getDay()!==0) return []; const has = Store.checkins.some(x=>x.wk===c.wk); return has ? [] : [{p:4.8, role:"coach", t:"Last day of the training week. Your week in one screen.", act:"checkin", wk:c.wk, btn:"See recap"}]; });

@@ -346,7 +346,9 @@ function settingsHtml(){
     <div class="row wrap"><button class="btn sm primary" data-act="backup">Save backup file</button><label class="btn sm ghost" for="restore-file">Restore from file</label><input id="restore-file" type="file" accept=".txt,.json,text/plain,application/json" hidden></div><div id="restorebox"></div></section>
     <section class="card stack"><h3 class="t22">Targets</h3><form id="tgform" class="stack" style="gap:10px"><div class="grid2">
       <div class="field compact"><label for="wt-goal">Race Weight (kg)</label><input id="wt-goal" type="number" inputmode="decimal" step="0.1" min="40" max="150" value="${esc(Store.settings.wtGoal??"")}"></div>
-      <div class="field compact"><label for="pk-goal">Park Days</label><input id="pk-goal" type="number" inputmode="numeric" min="1" max="200" value="${esc(Store.settings.parkTarget??15)}"></div></div>
+      <div class="field compact"><label for="pk-goal">Park Days</label><input id="pk-goal" type="number" inputmode="numeric" min="1" max="200" value="${esc(Store.settings.parkTarget??15)}"></div>
+      ${HABITS.map(hb=>`<div class="field compact"><label for="hab-${hb.k}">${esc(hb.t)} (Days a Week)</label><input id="hab-${hb.k}" data-hab="${hb.k}" type="number" inputmode="numeric" min="1" max="7" value="${esc(habTarget(hb.k))}"></div>`).join("")}
+      <div class="field compact"><label for="water-goal">Daily Water (L)</label><input id="water-goal" type="number" inputmode="decimal" step="0.25" min="1" max="8" value="${esc((Number(Store.settings.waterGoal)||3000)/1000)}"></div></div>
       <button class="btn sm self-start" type="submit">Save</button></form></section>
     <section class="card stack"><h3 class="t22">Safety Copies</h3><div id="snaplist" class="stack g6"></div></section>`;
   h += exportCard();
