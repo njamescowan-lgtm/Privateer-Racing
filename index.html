@@ -3631,10 +3631,14 @@ function downloadFile(blob, name){
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
 }
-async function doBackup(){
+async function backupData(){
   const data = {app:"dh-offseason-tracker", version:3, exportedAt:new Date().toISOString(), settings:Store.settings};
   COLLS.forEach(cn => data[cn] = Store[cn]);
   try { data.photos = await photosForBackup(); } catch(e){ data.photos = {}; }
+  return data;
+}
+async function doBackup(){
+  const data = await backupData();
   const text = JSON.stringify(data, null, 1);
   const name = `dh-tracker-backup-${ymd(new Date())}.txt`;
   let how = null;
@@ -4796,6 +4800,7 @@ if (saved && saved.steps && (Date.now()-saved.startedAt) < 6*3600*1000){
   if (run.summary) drawSummary();
   else { const st = run.steps[run.idx]; if (st && st.secs!=null){ if (!run.paused && run.endAt){ run.remain = Math.max(1,(run.endAt-Date.now())/1000); } run.paused = true; run.endAt = null; } drawRunner(); startTick(); }
 } else if (saved) lsDel("dh-run");
+if (window.PR_TEST) window.PR_EVAL = src => eval(src); // tests only: reach the app's own scope
 })();
 </script>
 

@@ -1,0 +1,71 @@
+// Smoke test: boots the app with generic sample data, opens every tab, crew page and sheet,
+// round-trips a backup, and fails on any page error. Run: node tests/smoke.js
+const { chromium } = require("playwright");
+const http = require("http"), fs = require("fs"), path = require("path");
+const ROOT = path.join(__dirname, "..");
+const TYPES = {".html":"text/html",".js":"text/javascript",".css":"text/css",".png":"image/png",".webmanifest":"application/manifest+json",".json":"application/json"};
+const server = http.createServer((req, res) => {
+  const p = path.join(ROOT, decodeURIComponent(req.url.split("?")[0]).replace(/\/$/, "/index.html"));
+  if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()){ res.writeHead(404); return res.end(); }
+  res.writeHead(200, {"Content-Type": TYPES[path.extname(p)] || "application/octet-stream"}); fs.createReadStream(p).pipe(res);
+});
+const SAMPLE = fs.readFileSync(path.join(__dirname, "sample-data.json"), "utf8");
+const OPENERS = [
+  ["openSettings"], ["openDaily"], ["openActivity", {}], ["openActivity", {w:"X", act:"park"}], ["openCommute", {}],
+  ["openPreview", "A"], ["openPreview", "B"], ["openPreview", "C"], ["openBench"], ["openBike"], ["openBike", "t-b1"], ["openCrash"],
+  ["openRace", "t-r1"], ["openRace", "t-r0"], ["openRaceEdit"], ["openRaces"], ["openGoals"], ["openRGoal"], ["openNiggle"], ["openNiggle", "t-n1"],
+  ["openChecklist"], ["openAssess"], ["openReview"], ["openTools"], ["openSkillsPicker"], ["openEvidence"], ["openCafTrial"],
+  ["openReset"], ["openBreath", "box"], ["openSetupTest", "t-b1"], ["openLinePlan"], ["openRtr"], ["openMove", "A", "@D+1"]
+];
+let failures = [];
+(async () => {
+  await new Promise(r => server.listen(0, r));
+  const url = `http://localhost:${server.address().port}/index.html`;
+  const browser = await chromium.launch();
+  for (const scheme of ["light", "dark"]) {
+    const ctx = await browser.newContext({ viewport: {width: 412, height: 915}, colorScheme: scheme });
+    await ctx.addInitScript(() => { window.PR_TEST = 1; });
+    const page = await ctx.newPage();
+    const app = (fn, arg) => page.evaluate(([src, a]) => window.PR_EVAL(`(${src})`)(a), [fn.toString(), arg]);
+    const errs = []; page.on("pageerror", e => errs.push(e.message));
+    page.on("console", m => { if (m.type() === "error" && !/fonts\.g|Failed to load resource/.test(m.text())) errs.push(m.text()); });
+    const step = async (name, fn) => { const n = errs.length; try { await fn(); await page.waitForTimeout(120); } catch (e) { errs.push(e.message); } if (errs.length > n) failures.push(`[${scheme}] ${name}: ${errs.slice(n).join(" | ")}`); };
+    await page.goto(url); await page.waitForFunction(() => window.PR_EVAL && window.PR_EVAL("Store.ready"));
+    // seed sample data through the app's own restore path, with dates relative to today
+    await step("seed", () => app(async raw => {
+      const t = new Date(); const d = s => ymd(addDays(t, Number(s)));
+      const b = JSON.parse(raw.replace(/"@D([+-]\d+)"/g, (_, n) => JSON.stringify(d(n))));
+      COLLS.forEach(cn => (b[cn]||[]).forEach(x => { if (x.wk === "@WK") x.wk = wkOfDate(x.date); }));
+      pendingRestore = b; await doRestore("replace");
+    }, SAMPLE));
+    await page.reload(); await page.waitForFunction(() => window.PR_EVAL && window.PR_EVAL("Store.ready"));
+    await step("boot", async () => { const n = await app(() => Store.sessions.length); if (n < 3) throw new Error("sample data did not persist"); });
+    for (const t of ["today", "cal", "team", "race", "log"]) await step(`tab ${t}`, () => page.click(`#tab-${t}`));
+    await step("progress", () => app(() => { tab = "log"; logSub = "progress"; render(); }));
+    await step("log list", () => app(() => { tab = "log"; logSub = "log"; render(); }));
+    for (const r of ["coach", "trainer", "scout", "mech", "fuel", "psych"]) await step(`crew ${r}`, () => app(k => { tab = "team"; teamRole = k; render(); }, r));
+    await app(() => { tab = "today"; render(); });
+    for (const [fn, ...args] of OPENERS) await step(`sheet ${fn}(${args.map(a => JSON.stringify(a)).join(",")})`, () => app(([fn, args]) => {
+      const t = new Date(); args = args.map(a => typeof a === "string" && a.startsWith("@D") ? ymd(addDays(t, Number(a.slice(2)))) : a);
+      if (typeof eval(fn) !== "function") throw new Error(`${fn} missing`);
+      closeOverlay(); return eval(fn)(...args);
+    }, [fn, args]));
+    await app(() => closeOverlay());
+    // backup round-trip: what a backup file holds restores to the same log
+    await step("backup round-trip", () => app(async () => {
+      const before = JSON.stringify(COLLS.map(cn => (Store[cn]||[]).map(x => x.id).sort()));
+      const file = JSON.parse(JSON.stringify(await backupData()));
+      pendingRestore = JSON.parse(JSON.stringify(file)); await doRestore("replace");
+      const afterReplace = JSON.stringify(COLLS.map(cn => (Store[cn]||[]).map(x => x.id).sort()));
+      if (afterReplace !== before) throw new Error("replace changed the log");
+      pendingRestore = file; await doRestore("merge");
+      const afterMerge = JSON.stringify(COLLS.map(cn => (Store[cn]||[]).map(x => x.id).sort()));
+      if (afterMerge !== before) throw new Error("merge duplicated or lost items");
+    }));
+    if (process.env.SHOTS) for (const t of ["today", "cal", "team", "race", "log"]) { await page.click(`#tab-${t}`); await page.waitForTimeout(300); await page.screenshot({path: path.join(process.env.SHOTS, `${scheme}-${t}.png`), fullPage: true}); }
+    await ctx.close();
+  }
+  await browser.close(); server.close();
+  if (failures.length) { console.log(`FAIL (${failures.length})\n` + failures.join("\n")); process.exit(1); }
+  console.log("PASS: tabs, crew pages, " + OPENERS.length + " sheets and backup round-trip, light and dark");
+})().catch(e => { console.error(e); process.exit(1); });

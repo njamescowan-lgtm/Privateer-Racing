@@ -1,0 +1,23 @@
+{
+ "app": "dh-offseason-tracker", "version": 3, "exportedAt": "2026-01-01T08:00:00.000Z",
+ "settings": {"offset": 0, "weight": 80, "wtGoal": 76, "teamSnap": 1, "shuttleSplit": 1, "rebSplit": 1, "bikeCheck": 1, "bikeNames": 1, "wtSeed": 1, "commuteV1": 1},
+ "sessions": [
+  {"id": "t-s1", "w": "A", "date": "@D-1", "wk": "@WK", "phase": 1, "dur": 1500, "entries": [{"st": "a1", "move": "Snap-down", "reps": 8}], "savedAt": 1},
+  {"id": "t-s2", "w": "X", "act": "commute", "date": "@D-1", "wk": "@WK", "dur": 2400, "watts": 140, "assist": "Eco", "rpe": 4, "bike": "t-b2", "savedAt": 1},
+  {"id": "t-s3", "w": "X", "act": "park", "date": "@D-2", "wk": "@WK", "dur": 7200, "laps": 6, "bike": "t-b1", "savedAt": 1}
+ ],
+ "bikes": [
+  {"id": "t-b1", "make": "Sample", "model": "DH", "nickname": "Test Sled", "name": "Test Sled", "type": "DH", "savedAt": 1},
+  {"id": "t-b2", "make": "Sample", "model": "Cargo", "name": "Sample Cargo", "type": "E-cargo", "savedAt": 1}
+ ],
+ "races": [
+  {"id": "t-r1", "name": "Sample Spring DH", "venue": "Sample Hill", "date": "@D+60", "days": 1, "pri": "A", "runMin": 4, "savedAt": 1},
+  {"id": "t-r0", "name": "Sample Past DH", "venue": "Sample Hill", "date": "@D-200", "days": 1, "pri": "B", "confirmed": true, "result": {"time": 300.5, "winner": 250.1, "place": 10, "field": 20}, "savedAt": 1}
+ ],
+ "weights": [{"id": "wt-t1", "date": "@D-1", "time": "07:00", "kg": 80, "savedAt": 1}],
+ "daily": [{"id": "@D-1", "date": "@D-1", "energy": 4, "sore": 2, "stress": 2, "mood": 4, "savedAt": 1}],
+ "niggles": [{"id": "t-n1", "area": "Knee", "note": "Sample", "date": "@D-30", "pain": 2, "updates": [], "resolved": "@D-20", "savedAt": 1}],
+ "setups": [{"id": "t-su1", "bike": "t-b1", "venue": "Baseline", "vals": {"forkPsi": 80, "forkHSC": 5, "forkLSC": 10, "forkHSR": 6, "forkLSR": 6}, "date": "@D-5", "savedAt": 1}],
+ "mind": [{"id": "t-m1", "date": "@D-1", "type": "breath", "min": 5, "savedAt": 1}],
+ "photos": {}
+}
