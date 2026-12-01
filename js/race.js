@@ -29,7 +29,7 @@ function seasonWeek(wk){
   if (next) return {block:"summer", race:next, title:"Race Season", letters:["AC","B"], sets:2, note:`Between races: two short sessions to hold strength, plus park days. Next up: ${next.name}.`};
   return {block:"off", title:"Season Done", letters:["AC","B"], sets:2, note:"Two short sessions a week hold your strength until the next off-season."};
 }
-function ctxOf(p){ return {phase:p.phase, week:p.week, deload:p.deload, wk:p.wk, heavy:!!p.heavy, noJump:!!p.noJump, msets:p.sets||2, block:p.block}; }
+function ctxOf(p){ return {phase:p.phase, week:p.week, deload:p.deload, wk:p.wk, heavy:!!p.heavy, noJump:!!p.noJump, msets:p.sets||2, block:p.block, gym:atGym()}; }
 function lettersOf(p){ return p.phase==="M" ? (p.letters || ["AC","B"]) : ["A","B","C"]; }
 function planLabel(p){ return p.phase==="M" ? (p.title || "Race Season") : `Phase ${p.phase}, Week ${p.week}`; }
 function raceSoon(d){ const k = ymd(d||new Date()); return racesSorted().find(r => { const n = Math.round((parseYmd(r.date) - parseYmd(k))/86400000); return n>=0 && n<=2 || (k>=r.date && k<=raceDay(r)); }) || null; }

@@ -386,18 +386,18 @@ function openPreview(L){
   const neckAfter = (L==="C" && c.phase!==3) || c.phase==="M";
   const neckWarm = L==="A" && c.phase===3;
   let h = `<div class="sheethead"><div><span class="label">${esc(planLabel(c))}</span><h2 class="t30">Workout ${L==="AC"?"A+C":L}: ${esc(def.name)}</h2></div>${closeBtn}</div>
-  <div class="small muted">${esc(def.blurb)}</div>
+  <div class="row between wrap g8"><div class="small muted grow0">${esc(def.blurb)}</div><div class="seg" role="group" aria-label="Where"><button data-act="where" data-w="${L}" data-v="home" aria-pressed="${!ctx.gym}">Home</button><button data-act="where" data-w="${L}" data-v="gym" aria-pressed="${!!ctx.gym}">Gym</button></div></div>
   ${nigglePreview(def, ctx)}
   <div class="card stack"><div class="row between wrap"><div><span class="label">Main block</span><div class="fw7">${esc(formatLine(ctx))}</div></div>
   ${pairs && c.week===5 ? `<div class="seg" role="group" aria-label="Sets per pair">${[3,4].map(n=>`<button data-act="sets" data-n="${n}" aria-pressed="${previewSets.n===n}">${n}</button>`).join("")}</div>` : ""}</div>
   ${pairs ? `<div class="small muted">Pair 1 is moves 1 and 2, pair 2 is moves 3 and 4. A set of each, then rest. Aim for 5 to 8 hard reps, or 3 to 5 crisp jumps.</div>` : `<div class="small muted">All four moves back to back, ${P1.rounds[c.week-1]} times. Count your reps; the app asks during each rest.</div>`}
-  ${c.deload ? `<div class="banner warn"><div><strong>Deload week:</strong> lighter, no jumps.${pairs?" Lighter backpack.":""}</div></div>` : ""}
+  ${c.deload ? `<div class="banner warn"><div><strong>Deload week:</strong> lighter, no jumps.${pairs?(ctx.gym?" Lighter weights.":" Lighter backpack."):""}</div></div>` : ""}
   </div>
   <div class="card"><span class="label">Warm-up · 5 min${neckWarm?" + neck":""}</span><div class="small muted" style="margin-top:4px">${warmupList(hasBar(ctx)).map(w=>esc(w[0])).join(", ")}, then 2 min of tennis-ball reaction catches${neckWarm?". Then neck isometrics.":"."}</div></div>
   <div class="card"><div class="stack" style="gap:0">`;
   def.st.forEach((st,i) => {
     const mv = moveFor(st, ctx); const last = lastFor(st.k, mv.move);
-    h += `<div class="station"><span class="n">${i+1}</span><div><span class="label">${esc(st.label)}${mv.load && c.phase!==1?" · Backpack Or Dumbbells":""}</span><h4>${esc(mv.move)}</h4><p>${esc(mv.detail)}</p>${mv.demo?`<p><a href="${esc(mv.demo)}" target="_blank" rel="noopener">Watch a demo</a></p>`:""}<span class="tgt">${esc(mv.target)}${pairs?(mv.uni&&mv.ps?` per set · ${mv.ps}s each side`:" per set"):c.phase===1?(mv.uni?` · ${Math.min(P1.work[c.week-1],mv.cap||999)}s each side`:` in ${P1.work[c.week-1]}s`):""}</span>${mv.limit && mv.limit.weeks.includes(c.week)?`<div class="last">Weeks 1–2: 2 sets only</div>`:""}${last?`<div class="last">Last time (${esc(fmtD(parseYmd(last.date)))}): <b>${esc(summarize(last.entries))}</b></div>`:""}</div></div>`;
+    h += `<div class="station"><span class="n">${i+1}</span><div><span class="label">${esc(st.label)}${mv.load && c.phase!==1 && !ctx.gym?" · Backpack Or Dumbbells":""}</span><h4>${esc(mv.move)}</h4><p>${esc(mv.detail)}</p>${mv.demo?`<p><a href="${esc(mv.demo)}" target="_blank" rel="noopener">Watch a demo</a></p>`:""}<span class="tgt">${esc(mv.target)}${pairs?(mv.uni&&mv.ps?` per set · ${mv.ps}s each side`:" per set"):c.phase===1?(mv.uni?` · ${Math.min(P1.work[c.week-1],mv.cap||999)}s each side`:` in ${P1.work[c.week-1]}s`):""}</span>${mv.limit && mv.limit.weeks.includes(c.week)?`<div class="last">Weeks 1–2: 2 sets only</div>`:""}${last?`<div class="last">Last time (${esc(fmtD(parseYmd(last.date)))}): <b>${esc(summarize(last.entries))}</b></div>`:""}</div></div>`;
   });
   h += `</div></div>
   <div class="card"><span class="label">Finisher · 4 min</span><div style="font-weight:700;margin-top:2px">${esc(fin.title)}</div>${/ttack/.test(JSON.stringify(fin.steps))?`<div class="small" style="margin-top:4px"><a href="https://www.bikeradar.com/advice/skills/mtb-attack-position/" target="_blank" rel="noopener">How to hold the attack position</a>. Check it side-on in a mirror or a phone video.</div>`:""}${neckAfter?`<div class="small muted">Then neck isometrics, about 2 min: press and resist front, back, each side, 10s each, 2 rounds at half effort.</div>`:""}</div>

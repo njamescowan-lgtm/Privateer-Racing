@@ -100,6 +100,20 @@ let failures = [];
         if (rideDone(sw)) throw new Error("in-season ride on another bike counted");
       } finally { Store.sessions = keep; }
     }));
+    await step("gym version of every workout", () => app(async () => {
+      await Store.setSettings({gym: true});
+      try {
+        for (const phase of [1, 2, 3]) for (const L of ["A", "B", "C"]) {
+          const ctx = {phase, week: 2, wk: (phase-1)*6+1, gym: true}; const def = workoutDef(L, ctx);
+          def.st.forEach(st => { const mv = moveFor(st, ctx); if (!mv || !mv.move) throw new Error(`no gym move for ${st.k} phase ${phase}`); });
+          if (!finFor(L, ctx)) throw new Error(`no finisher for ${L}`);
+        }
+        if (moveFor(W.B.st[1], {phase: 2, week: 2, gym: true}).move !== "Pull-up or lat pulldown") throw new Error("gym B2 not used");
+        if (moveFor(W.B.st[1], {phase: 2, week: 2}).move === "Pull-up or lat pulldown") throw new Error("gym move shown at home");
+        openPreview("B"); if (!overlay.querySelector('[data-act="where"][data-v="gym"][aria-pressed="true"]')) throw new Error("Home / Gym switch missing");
+        closeOverlay();
+      } finally { await Store.setSettings({gym: false}); }
+    }));
     await step("B race week: two sessions, none in the 3 days before", () => app(() => {
       const keep = Store.races, sun = ymd(addDays(START, 30*7+6)); Store.races = [{id:"b1", name:"B1", date:sun, days:1, pri:"B"}];
       const days = Array.from({length:7}, (_,i) => addDays(START, 30*7+i)); const items = days.map(d => basePlanned(d).filter(x => x.L!=="S" && x.L!=="I").map(x => x.L));

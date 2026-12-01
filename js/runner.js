@@ -89,7 +89,7 @@ function buildSteps(L, ctx){
   }
   if (L==="I") return ivSteps(ctx.preset || "std");
   const def = workoutDef(L, ctx);
-  add({k:"rest", secs:10, name:"Get ready", cue:"Mat out"+(hasBar(ctx)?", pull-up bar up":"")+(ctx.phase!==1?", backpack or dumbbells ready":""), sec:"Warm-up"});
+  add({k:"rest", secs:10, name:"Get ready", cue: ctx.gym ? "Dumbbells, kettlebells and a bench ready" : "Mat out"+(hasBar(ctx)?", pull-up bar up":"")+(ctx.phase!==1?", backpack or dumbbells ready":""), sec:"Warm-up"});
   warmupList(hasBar(ctx)).forEach((w,i) => add({k:"work", secs:20, name:w[0], cue:w[1], sec:`Warm-up · ${i+1} of 9`}));
   add({k:"work", secs:120, name:BALL_CATCH[0], cue:BALL_CATCH[1], sec:"Warm-up · 9 of 9"});
   if (L==="A" && ctx.phase===3){ add({k:"rest", secs:5, name:"Neck isometrics next", sec:"Warm-up"}); neck("Warm-up · Neck"); }
@@ -106,7 +106,7 @@ function buildSteps(L, ctx){
         add({k:"rest", secs:5, name:"Switch sides", sw:1, sec:secLbl});
         add({k:"work", secs:per, name:mv.move, cue:mv.detail, target:mv.target, side:"Side 2 of 2", sec:secLbl, st:st.k});
       } else add({k:"work", secs:P1.work[i], name:mv.move, cue:mv.detail, target:mv.target, sec:secLbl, st:st.k});
-      add({k:"rest", secs:P1.rest[i], name:"Rest", sec:`Round ${r} of ${R}`, log:{key:`${st.k}|r${r}`, st:st.k, move:mv.move, n:r, hold:mv.hold?1:0, side:mv.side?1:0, def:firstNum(mv.target)}});
+      add({k:"rest", secs:P1.rest[i], name:"Rest", sec:`Round ${r} of ${R}`, log:{key:`${st.k}|r${r}`, st:st.k, move:mv.move, n:r, hold:mv.hold?1:0, side:mv.side?1:0, load:ctx.gym&&mv.load?1:0, def:firstNum(mv.target)}});
     });
   } else {
     const N = ctx.sets || setsFor(ctx);
@@ -256,7 +256,7 @@ function drawRunner(){
     else body += `<div class="countup"><span class="label">Set time</span><div id="rcount" class="num" role="timer">0:00</div></div>`;
     body += `<div class="rname">${esc(st.name)}</div><div class="rtarget">${esc(st.target)}</div>${st.timed?"":`<div class="rcue">${esc(st.cue)}</div>`}`;
     body += `<div class="logbox"><span class="label">${st.log.hold?"Seconds held":"Reps"}${st.log.side&&!st.log.hold?" per side":""}</span>${stepperHtml("reps", v.reps, st.log.hold?"s":"", st.log.hold?5:1)}
-      ${st.log.load?`<span class="label">Load: Backpack Or Dumbbells</span>${stepperHtml("load", v.load, "kg", 2.5)}`:""}
+      ${st.log.load?`<span class="label">${run.ctx.gym?"Load":"Load: Backpack Or Dumbbells"}</span>${stepperHtml("load", v.load, "kg", 2.5)}`:""}
       ${st.log.hold&&!st.timed?`<button type="button" class="btn sm ghost" data-act="usetime">Use set time as seconds held</button>`:""}
       ${last?`<span class="small muted">Last time: ${esc(summarize(last.entries))}</span>`:""}</div>`;
   } else {
@@ -333,7 +333,7 @@ async function saveSession(){
     entries.push(e);
   });
   const d = new Date(run.startedAt);
-  const doc = {w:run.L, date:ymd(d), wk:run.ctx.wk, phase:run.ctx.phase, week:run.ctx.week||null, sets:run.ctx.sets||null, dur:run.dur||0, entries, feel:run.feel||null, rpe:run.rpe||null, preset:run.ctx.preset||null, mini:run.ctx.mini||null, notes:(run.notes||"").trim(), bike:run.bike||null, savedAt:Date.now()};
+  const doc = {w:run.L, date:ymd(d), wk:run.ctx.wk, phase:run.ctx.phase, week:run.ctx.week||null, sets:run.ctx.sets||null, dur:run.dur||0, entries, feel:run.feel||null, rpe:run.rpe||null, preset:run.ctx.preset||null, gym:run.ctx.gym?1:null, mini:run.ctx.mini||null, notes:(run.notes||"").trim(), bike:run.bike||null, savedAt:Date.now()};
   const btn = overlay.querySelector('[data-act="savesession"]'); if (btn){ btn.disabled = true; btn.textContent = "Saving…"; }
   try { await Store.put("sessions", doc); run = null; lsDel("dh-run"); previewSets = null; closeOverlay(); tab="today"; render(); toast(doc.feel==="pain" ? "Saved. Use the easier version of anything that hurt next time." : "Saved to your log"); }
   catch(err){ if (btn){ btn.disabled=false; btn.textContent="Save to log"; } toast("Couldn't save. Check your connection and try again."); }
@@ -358,6 +358,7 @@ document.addEventListener("click", async e => {
     case "preview": openPreview(t.dataset.w); break;
     case "close": closeOverlay(); break;
     case "sets": previewSets.n = Number(t.dataset.n); openPreview(previewSets.L); break;
+    case "where": await Store.setSettings({gym: t.dataset.v==="gym"}); openPreview(t.dataset.w); break;
     case "start": startRun(t.dataset.w); break;
     case "quicklog": openQuickLog(t.dataset.w, t.dataset.date); break;
     case "editact": openActivity({editId:t.dataset.id}); break;

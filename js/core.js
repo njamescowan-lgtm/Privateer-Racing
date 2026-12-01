@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "dh-v59"; // keep in step with VERSION in sw.js
+const APP_VERSION = "dh-v60"; // keep in step with VERSION in sw.js
 /* ============ Helpers ============ */
 const $ = (s, r=document) => r.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -53,8 +53,9 @@ async function shiftPlan(offset){
 }
 function moveFor(st, ctx){
   const pi = ctx.phase==="M" ? (ctx.heavy ? 2 : 1) : ctx.phase-1;
-  let mv = st.p[pi];
-  if ((ctx.deload || ctx.noJump) && mv.jump) mv = Object.assign({}, st.p[0].jump ? st.p[0] : m("Snap-down","Deload week: no jumps. Stand tall on your toes, arms overhead. Snap arms down and drop fast, landing hip-width on the balls of your feet, heels following. Hips back, chest forward, knees over toes, arms forward as if on the bars. Freeze 2s. Quiet, no knees caving, no rocking","6–8",{demo:"https://theprehabguys.com/vimeo-video/snap-down/"}), {deloadSwap:1});
+  const g = ctx.gym && GYM[st.k], P = i => (g && g[i]) || st.p[i];
+  let mv = P(pi);
+  if ((ctx.deload || ctx.noJump) && mv.jump) mv = Object.assign({}, P(0).jump ? P(0) : m("Snap-down","Deload week: no jumps. Stand tall on your toes, arms overhead. Snap arms down and drop fast, landing hip-width on the balls of your feet, heels following. Hips back, chest forward, knees over toes, arms forward as if on the bars. Freeze 2s. Quiet, no knees caving, no rocking","6–8",{demo:"https://theprehabguys.com/vimeo-video/snap-down/"}), {deloadSwap:1});
   return mv;
 }
 function workoutDef(L, ctx){
@@ -63,6 +64,7 @@ function workoutDef(L, ctx){
   return Object.assign({}, d, {blurb: `${ctx.heavy ? "Phase 3 moves" : "Phase 2 moves"}, ${ctx.msets||2} sets${ctx.noJump ? ", no jumps" : ""}.`});
 }
 function finFor(L, ctx){
+  if (ctx.gym && L==="B") return GYM_FIN_B;
   if (ctx.phase==="M") return MAINT[L].fin;
   const pi = ctx.phase-1;
   if (L==="B" && pi===0 && !hasBar(ctx)) return {title:"Doorframe hold + fingertip plank, 3 rounds", steps:[["rounds",3,[["w",20,DOOR_HOLD[0],DOOR_HOLD[1]],["w",20,"Fingertip plank","On spread fingertips, knees down if needed"],["r",20]]]]};
