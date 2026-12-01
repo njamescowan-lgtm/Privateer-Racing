@@ -56,18 +56,7 @@ const raceShort = r => r.venue || r.name;
 function mainBike(){ const bs = Store.bikes.filter(b=>!b.retired); return bs.find(b=>b.type==="DH") || bs.find(b=>b.type==="Freeride") || bs[0] || null; }
 function serviceDue(){ const out = []; Store.bikes.filter(b=>!b.retired).forEach(b => (b.services||[]).forEach(sv => { const st = svcStatus(b, sv); if (st.cls) out.push({b, sv, st}); })); return out.sort((a,b)=>(b.st.cls==="over")-(a.st.cls==="over")); }
 
-/* ----- safety net: one full copy of the data, taken once before any team feature writes ----- */
-let snapBusy = false;
-async function ensureTeamSnap(){
-  if (snapBusy || !Store.ready || Store.settings.teamSnap) return; snapBusy = true;
-  try {
-    const snap = {app:"dh-offseason-tracker", version:3, exportedAt:new Date().toISOString(), settings:Object.assign({}, Store.settings), snapshot:"pre-team"};
-    COLLS.forEach(cn => snap[cn] = JSON.parse(JSON.stringify(Store[cn]||[])));
-    await IDB.set("kv", "snap-pre-team", snap);
-    await Store.setSettings({teamSnap: Date.now()});
-  } catch(e){ console.warn("snapshot failed", e); }
-  snapBusy = false;
-}
+/* ----- restore one of the safety copies kept on the phone ----- */
 async function offerSnapRestore(i){
   const snap = (await safetyCopies())[Number(i)||0];
   if (!snap){ toast("No saved copy on this phone."); return; }

@@ -65,29 +65,6 @@ function habTile(k, t, on, days){
       timePop(k==="bed" ? "Bedtime last night" : "Woke up at", st[k] || last[k] || (k==="bed" ? tg.bed : tg.up), v => { st[k] = v; syncSleep(); }); });
   }; }
 
-/* ----- evening one-liner ----- */
-function eveningRow(c){
-  const d = dailyFor(ymd(c.today)); const hr = new Date().getHours();
-  if (!(d && (d.grateful || d.moodPM)) && hr < 17) return "";
-  const chev = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
-  return d && d.grateful ? `<button class="todayrow" data-act="evening"><span class="grow"><b>Grateful for</b> <span class="muted">· ${esc(d.grateful)}</span></span>${chev}</button>`
-    : `<button class="todayrow" data-act="evening"><span class="grow"><b>Evening</b></span>${chev}</button>`;
-}
-function openEvening(ds){
-  ds = ds || todayKey(); const ex = dailyFor(ds) || {}; const st = {moodPM: ex.moodPM||null};
-  openSheet(`<div class="sheethead"><div><span class="label">${esc(fmtDow(parseYmd(ds)))}</span><h2 style="font-size:30px">Evening</h2></div>${closeBtn}</div>
-    <form id="eveform" class="stack">
-      <div class="field"><label for="ev-g">Grateful for</label><input id="ev-g" maxlength="120" value="${esc(ex.grateful||"")}" placeholder="One line. Big or small."></div>
-      <div class="field"><label>Mood tonight (optional)</label><div class="scale" id="ev-mood">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-pressed="${st.moodPM===n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>Low</span><span>Great</span></div></div>
-      <button class="btn primary block" type="submit">Save</button>
-    </form>`);
-  $("#ev-mood").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = Number(b.dataset.v); st.moodPM = st.moodPM===v ? null : v; $("#ev-mood").querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(Number(x.dataset.v)===st.moodPM))); });
-  $("#eveform").addEventListener("submit", async e => {
-    e.preventDefault(); const cur = dailyFor(ds);
-    const doc = Object.assign({}, cur||{}, {id: cur ? cur.id : "d"+ds.replace(/-/g,""), date:ds, grateful:$("#ev-g").value.trim(), moodPM:st.moodPM, savedAt: cur ? cur.savedAt : Date.now()});
-    try { await Store.put("daily", doc); closeOverlay(); toast(doc.grateful ? "Saved to your evidence bank" : "Saved"); } catch(err){ toast("Couldn't save. Try again."); }
-  });
-}
 { const _ev = evidence; evidence = () => _ev().concat((Store.daily||[]).filter(d => d.grateful && d.date >= ymd(addDays(new Date(), -30))).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(d => ({t:`Grateful (${fmtD(parseYmd(d.date))}): ${d.grateful}`}))); }
 
 /* ----- weekly picture: habit grid, sleep chart, mood strips (Log → Progress) ----- */
@@ -265,7 +242,6 @@ new MutationObserver(() => bandSheet()).observe(overlay, {childList:true, subtre
 { const i = TEAM.daily.findIndex(q => q.k==="conf"); if (i>=0) TEAM.daily.splice(i, 1); }
 { const _od2 = openDaily; openDaily = (ds, preset) => { _od2(ds, preset); overlay.querySelectorAll("[data-dq]").forEach(g => tintScale(g, g.dataset.dq)); bandSheet(); }; }
 { const _ock = openCheckin; openCheckin = wk => { _ock(wk); overlay.querySelectorAll("[data-q]").forEach(g => tintScale(g, g.dataset.q)); bandSheet(); }; }
-{ const _oe = openEvening; openEvening = ds => { _oe(ds); tintScale($("#ev-mood"), "mood"); bandSheet(); }; }
 { const _oa3 = openActivity; openActivity = o => {
     _oa3(o); const box = $("#ac-ride"); if (!box || $("#ac-conf")) return;
     const ex = o && o.editId ? Store.sessions.find(x=>x.id===o.editId) : null; let conf = ex ? ex.conf||null : null;
@@ -452,7 +428,7 @@ TEAM.clicks.push(async (a, t) => { if (a!=="water") return false; const ds = tod
     g.addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = Number(b.dataset.v); st.moodPM = st.moodPM===v ? null : v; g.querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(Number(x.dataset.v)===st.moodPM))); });
   }; }
 { const _sde = saveDaily; saveDaily = async ds => { const st = overlay._daily; const gi = $("#dq-g"); if (st && gi) st.grateful = gi.value.trim(); return _sde(ds); }; }
-openEvening = ds => { openDaily(ds); const e = $("#dq-eve"); if (e) e.scrollIntoView({block:"start"}); };
+function openEvening(ds){ openDaily(ds); const e = $("#dq-eve"); if (e) e.scrollIntoView({block:"start"}); }
 /* ----- Settings sheet (gear) and the season grid on the Plan tab ----- */
 TEAM.clicks.push(async (a) => { if (a==="settings"){ openSettings(); return true; } return false; });
 { const _rcal = renderCal; renderCal = c => { _rcal(c); view.insertAdjacentHTML("beforeend", seasonGridCard(c)); }; }

@@ -35,7 +35,6 @@ function render(){
   if (!Store.ready){ view.innerHTML = `<div class="empty">Loading your training log…</div>`; return; }
   if (tab==="progress"){ tab = "log"; logSub = "progress"; }
   if (tab==="garage"){ tab = "team"; teamRole = "mech"; }
-  ensureTeamSnap();
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab===tab)));
   if (tab==="today") renderToday(c); else if (tab==="cal") renderCal(c); else if (tab==="team") renderTeam(c); else if (tab==="race") renderRace();
   else { if (logSub==="progress") renderProgress(c); else renderLog(); view.insertAdjacentHTML("afterbegin", `<div class="seg" role="tablist" style="display:flex;margin-bottom:4px"><button data-act="logsub" data-v="log" aria-pressed="${logSub!=="progress"}" style="flex:1">Log</button><button data-act="logsub" data-v="progress" aria-pressed="${logSub==="progress"}" style="flex:1">Progress</button></div>`); }
@@ -64,11 +63,7 @@ function renderToday(c){
   const offset = Store.settings.offset||0;
   if (offset<0) h += `<div class="banner warn"><div>You're repeating weeks: <strong>${-offset} week${offset<-1?"s":""} behind</strong> the calendar. <button class="linkbtn" data-act="resetoffset">Back on schedule</button></div></div>`;
   if (hasAnyData()){ const ba = backupAge(); if (ba==null || ba>=7) h += `<div class="banner warn"><div>${ba==null ? "<strong>You haven't saved a backup yet.</strong> Your log lives only on this phone." : `<strong>Last backup was ${ba} days ago.</strong>`} <button class="linkbtn" data-act="backup">Back up now</button></div></div>`; }
-  const rsoon = raceSoon(c.today);
-  if (rsoon && false) h += `<div class="banner warn"><div><strong>${esc(rsoon.name)} ${daysTo(rsoon.date)<=0?"is on":`in ${daysTo(rsoon.date)} day${daysTo(rsoon.date)>1?"s":""}`}.</strong> No strength work now: easy spins, mobility, and the pre-race routine on race day. <button class="linkbtn" data-act="tools">Tools</button></div></div>`;
-  if (false){ const lastTest = Store.sessions.filter(s=>s.w==="X"&&s.act==="test").map(s=>s.date).sort().pop(); if (!lastTest || daysTo(lastTest) < -28) h += `<div class="banner info"><div><strong>Timed test run due.</strong> <button class="linkbtn" data-act="quicklog" data-w="test">Log a test run</button></div></div>`; }
   if (c.phase!=="M" && c.deload){
-    const tested = Store.benchmarks.some(b => b.wk===c.wk);
     h += `<div class="banner"><div><strong>Deload week.</strong> Lighter, no jumps.</div></div>`;
   }
   const di = dayIdx(c.today);
@@ -77,26 +72,6 @@ function renderToday(c){
   { const nr = nextRace(); if (nr && daysTo(nr.date) <= 14){ const kit = nr.kit||{}; const nk = (kit.items||DEFAULT_KIT).length, dk = (kit.done||[]).length; const d = daysTo(nr.date);
       h += `<section class="card next stack"><div class="row between"><span class="label">Race ${d<=0?"day":d===1?"tomorrow":`in ${d} days`}</span><span class="small muted">${nr.start?`Start ${esc(minToClock(nr.start,0))}`:"Start time not set"}</span></div><h3>${esc(nr.name)}</h3><div class="row wrap small"><span class="chip">Kit ${dk}/${nk}</span><span class="chip">${(nr.sections||[]).length} track section${(nr.sections||[]).length===1?"":"s"}</span><span class="chip">${(nr.runs||[]).length} practice run${(nr.runs||[]).length===1?"":"s"}</span></div><button class="btn primary block" data-act="race" data-id="${esc(nr.id)}">Open race</button></section>`; }
   }
-  // weekly check-in prompt (Sat to Mon)
-  const dowT = c.today.getDay();
-  if (!c.before && [0,1,6].includes(dowT)){
-    const ckWk = c.wk; // program weeks run Monday to Sunday
-    const has = Store.checkins.some(x=>x.wk===ckWk);
-    if (false) h += `<div class="banner info"><div><strong>Weekly check-in.</strong> <button class="linkbtn" data-act="checkin" data-wk="${ckWk}">Check in</button></div></div>`;
-  }
-  // next session (the brief's "Do this next" replaces the old Up next card)
-  if (false){
-    const def = workoutDef(nextL, ctx);
-    h += `<section class="card next stack">
-      <div class="row between"><span class="label">Up next</span><span class="small muted">20–30 min</span></div>
-      <div class="row" style="align-items:flex-end;gap:14px"><div class="wlabel" aria-hidden="true">${nextL==="AC"?"A+C":nextL}</div><div style="min-width:0"><h3>${esc(def.name)}</h3><div class="small muted">${esc(def.blurb)}</div></div></div>
-      <ol class="movelist">${def.st.map((st,i)=>`<li><span>${i+1}</span><span>${esc(moveFor(st,ctx).move)}</span></li>`).join("")}<li><span>F</span><span>${esc(finFor(nextL,ctx).title)}</span></li></ol>
-      <button class="btn primary block" data-act="preview" data-w="${nextL}">Start workout ${nextL==="AC"?"A+C":nextL}</button>
-    </section>`;
-  } else if (false) {
-    h += `<section class="card next stack"><span class="label">This week</span><h3>All ${letters.length} sessions done</h3><div class="muted small">Rest up and ride. ${c.phase==="M"?"":"Next week starts "+fmtDow(addDays(c.weekStart,7))+"."}</div></section>`;
-  }
-
   // week tiles
   h += `<section class="stack"><div class="row between"><span class="label">This week</span><span class="small muted num">${doneL.size} of ${letters.length}</span></div>
     <div class="week3" style="grid-template-columns:repeat(${letters.length},1fr) 40px">${letters.map(L => {
@@ -123,12 +98,6 @@ function renderToday(c){
     const bar = Store.settings.hasBar===true;
     h += `<section class="card row between" style="gap:14px"><div style="min-width:0;flex:1"><span class="label">Pull-up bar</span><div style="font-weight:700">${bar ? "Bar moves are on" : "No bar yet: doorframe holds instead"}</div><div class="small muted">${bar ? "Dead hangs in the warm-up and Workout B finisher." : ""}</div></div><button class="btn sm ${bar?"ghost":"primary"}" data-act="togglebar" aria-pressed="${bar}">${bar?"Turn off":"I have it"}</button></section>`;
   }
-  // rider skills nudge: once per phase
-  if (c.phase!=="M" && !c.before){
-    const phStart = (c.phase-1)*6;
-    if (false) h += `<div class="banner info"><div><strong>Rate your riding skills</strong> for Phase ${c.phase}. Two minutes, and the app suggests which drills to focus on. <button class="linkbtn" data-act="assess">Rate now</button></div></div>`;
-  }
-  if (false) h += `<section class="card row between" style="gap:14px"><div style="min-width:0;flex:1"><span class="label">Tools</span><div style="font-weight:700">Breathing and pre-race routine</div></div><button class="btn sm ghost" data-act="tools">Open</button></section>`;
   // plan adjust
   h += `<details class="ref card"><summary>Missed a week? Adjust the plan</summary>
     <div class="row wrap" style="margin-top:10px"><button class="btn sm ghost" data-act="shift" data-d="-1">Repeat a week (shift back 1)</button>${offset<0?`<button class="btn sm ghost" data-act="shift" data-d="1">Shift forward 1</button>`:""}</div></details>`;
