@@ -979,3 +979,4 @@ TEAM.clicks.push(async (a, t) => {
   }
   return false;
 });
+TEAM.clicks.push(async (a, t) => { if (a !== "pinfo") return false; const el = $("#pinfo"); if (el) el.textContent = t.dataset.t || ""; return true; });
