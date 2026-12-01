@@ -37,12 +37,12 @@ const ROLE_ICO = {
   psych:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'};
 const roleIco = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ROLE_ICO[k]}</svg>`;
 const ROLES = [
-  {k:"coach", name:"Head coach", sub:"Season, goals, races, recap"},
+  {k:"coach", name:"Head Coach", sub:"Season, goals, races, recap"},
   {k:"trainer", name:"Trainer", sub:"Workouts, load, skills, body and crashes"},
-  {k:"scout", name:"Line scout", sub:"Tracks, sections, practice runs"},
+  {k:"scout", name:"Line Scout", sub:"Tracks, sections, practice runs"},
   {k:"mech", name:"Mechanic", sub:"Bikes, service, setup"},
   {k:"fuel", name:"Nutritionist", sub:"Protein, race fuel, hydration"},
-  {k:"psych", name:"Sports psych", sub:"Mind sessions, cue words, breathing"}];
+  {k:"psych", name:"Sports Psych", sub:"Mind sessions, cue words, breathing"}];
 const roleName = k => (ROLES.find(r=>r.k===k)||{}).name || k;
 // Later phases plug into these: status lines, home sections, brief items, daily check-in fields, click handlers.
 const TEAM = {status:{}, home:{}, brief:[], daily:[], clicks:[]};
@@ -169,7 +169,7 @@ TEAM.brief.push(c => {
 TEAM.brief.push(c => {
   if (activeRtr() || raceSoon(c.today)) return [];
   const ts = todaysSession(c); const dd = dailyFor(ymd(c.today)); const low = lowDay(dd); const rd = readiness(dd); const rdTxt = rd && !low ? ` Readiness ${rd.label.toLowerCase()} (${dailyLine(dd)}).` : "";
-  if (ts.kind==="str") return [{p:2, role:"trainer", t:`Workout ${ts.L==="AC"?"A+C":ts.L}, ${ts.name.toLowerCase()}. 20 to 30 min, or the 10-minute version if you're flat.${rdTxt}`, next:{act:"preview", w:ts.L, label:low?`10-min version of Workout ${ts.L==="AC"?"A+C":ts.L}`:`Start Workout ${ts.L==="AC"?"A+C":ts.L}`, mini:low}}];
+  if (ts.kind==="str") return [{p:2, role:"trainer", t:`Workout ${ts.L==="AC"?"A+C":ts.L}, ${ts.name.toLowerCase()}. 20 to 30 min.${rdTxt}`, next:{act:"preview", w:ts.L, label:low?`10-min version of Workout ${ts.L==="AC"?"A+C":ts.L}`:`Start Workout ${ts.L==="AC"?"A+C":ts.L}`, mini:low}}];
   if (ts.kind==="ride") return [{p:2, role:"trainer", t:"Trail Ride. 1.5 to 2.5 h on the race bike.", next:{act:"logride", label:"Log Ride", alt:{act:"skpick", label:"Drills"}}}];
   if (ts.kind==="catchup") return [{p:2, role:"trainer", t:`Workout ${ts.L==="AC"?"A+C":ts.L} slid from ${ts.day}. Do it today and you're right on track. No catching up beyond that.${rdTxt}`, next:{act:"preview", w:ts.L, label:low?`10-min version of Workout ${ts.L==="AC"?"A+C":ts.L}`:`Start Workout ${ts.L==="AC"?"A+C":ts.L}`, mini:low}}];
   if (ts.kind==="done") return [{p:2, role:"trainer", t:`✓ ${sessionTitle(ts.s)} done today. Nice. Eat, hydrate, rest.`}];
@@ -241,20 +241,10 @@ function briefMore(c){
   const list = rest.filter(x => x.p>1 || x!==rest.find(y => y.p<=1));
   return list.length ? `<section class="card stack"><span class="label">From your crew</span><ul class="brieflist">${list.map(x => `<li><span class="who">${roleIco(x.role)}</span><span><b>${esc(roleName(x.role))}:</b> ${esc(x.t)} ${itemBtn(x)}</span></li>`).join("")}</ul></section>` : "";
 }
-function waterRow(c){
-  const ds = ymd(c.today), ml = (dailyFor(ds)||{}).water || 0, goal = waterGoal(ds), L = v => (Math.round(v/100)/10).toString();
-  const done = ml >= goal;
-  return `<div class="todayrow" style="cursor:default"><span class="grow" style="min-width:0"><b>${done?"✓ ":""}Water</b> <span class="muted">· ${L(ml)} of ${L(goal)} L</span><span style="display:block;height:6px;border-radius:3px;background:var(--surface2);margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100, ml/goal*100)}%;background:${done?"var(--good)":"var(--accent)"}"></i></span></span>
-    ${ml?`<button class="btn sm ghost" data-act="water" data-d="-500" aria-label="Remove 500 ml" style="padding:8px 12px">−</button>`:""}<button class="btn sm primary" data-act="water" data-d="500">+500 ml</button></div>`;
-}
-function vitRow(c){
-  const on = !!(dailyFor(ymd(c.today))||{}).vit, n = habCount("vit", monWeek(0)), tg = habTarget("vit");
-  return `<div class="todayrow" style="cursor:default"><span class="grow"><b>${on?"✓ ":""}Vitamins</b> <span class="muted">· ${n}/${tg} this week</span></span><button class="btn sm ${on?"ghost":"primary"}" data-act="vittap">${on?"Taken":"Take"}</button></div>`;
-}
-function noteRow(c){
-  const d = dailyFor(ymd(c.today))||{}, ng = nigActive();
-  const txt = [d.note||"", ng.length ? `Niggles: ${ng.map(n=>`${n.area} ${nigPain(n)}/10`).join(", ")}` : ""].filter(Boolean).join(" · ");
-  return `<button class="todayrow" data-act="todaynote"><span class="grow" style="min-width:0"><b>${txt?"Note":"+ Note"}</b>${txt?` <span class="muted">· ${esc(txt)}</span>`:""}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
+function habitsRow(c){
+  const ds = ymd(c.today), d = dailyFor(ds)||{}, ml = d.water || 0, goal = waterGoal(ds), L = v => (Math.round(v/100)/10).toString(), vit = !!d.vit;
+  return `<div class="todayrow habrow" style="cursor:default"><span class="grow" style="min-width:0"><b>Water</b> <span class="muted">· ${L(ml)} of ${L(goal)} L</span><span class="wbar"><i style="width:${Math.min(100, Math.round(ml/goal*100))}%"></i></span></span>
+    <button class="btn sm ${vit?"ghost":""}" data-act="vittap" aria-pressed="${vit}">${vit?"✓ Vitamins":"Vitamins"}</button><button class="btn sm primary" data-act="water" data-d="500">+500 ml</button></div>`;
 }
 function checkinRow(c){
   const d = dailyFor(ymd(c.today));
@@ -281,19 +271,9 @@ TEAM.status.psych.push(c => ({t:"Breathing tools and pre-race routine"}));
 
 function renderTeam(c){
   if (teamRole && ROLES.some(r=>r.k===teamRole)) return renderRole(teamRole, c);
-  const st = ROLES.map(r => ({r, s: roleStatus(r.k, c)}));
-  const waiting = st.filter(x => x.s.dot), quiet = st.filter(x => !x.s.dot);
   const chev = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
-  const row = (x, cls) => `<button class="rolecard rolerow ${cls||""}" data-act="role" data-k="${x.r.k}"><i class="dot ${x.s.dot?"":"ok"}" aria-label="${x.s.dot?"Needs attention":"All quiet"}"></i><span class="grow"><b>${esc(x.r.name)}</b> <span class="muted">· ${esc(x.s.t||x.r.sub)}</span></span>${chev}</button>`;
-  let h = `<div><h2 style="font-size:40px;font-weight:800;text-transform:uppercase;line-height:1">Crew</h2><div class="small muted" style="margin-top:4px">${waiting.length?`<b style="color:var(--warn)">${waiting.length} need${waiting.length===1?"s":""} you</b> · `:""}${quiet.length} all quiet</div></div>`;
-  if (waiting.length){
-    const f = waiting[0];
-    h += `<section class="card stack brief"><span class="stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="label">${esc(f.r.name)} · first up</span><h2 class="herot" style="font-size:clamp(30px,9vw,38px)">${esc(f.s.t||f.r.sub)}</h2><button class="btn primary block rolecard" data-act="role" data-k="${f.r.k}">Open ${esc(f.r.name.toLowerCase())}</button></section>`;
-    if (waiting.length>1) h += `<span class="label" style="margin-top:6px">Waiting on you</span><div class="crewlist">${waiting.slice(1).map(x => row(x)).join("")}</div>`;
-  }
-  if (quiet.length) h += `<span class="label" style="margin-top:6px">All quiet</span><div class="crewlist">${quiet.map(x => row(x, "quiet")).join("")}</div>`;
-  if (!dailyFor(ymd(c.today))) h += checkinRow(c);
-  view.innerHTML = h;
+  const row = r => { const s = roleStatus(r.k, c); return `<button class="rolecard rolerow" data-act="role" data-k="${r.k}"><span class="ico">${roleIco(r.k)}</span><span class="grow"><b>${esc(r.name)}</b> <span class="muted">· ${esc(s.t||r.sub)}</span></span>${chev}</button>`; };
+  view.innerHTML = `<h2 style="font-size:40px;font-weight:800;text-transform:uppercase;line-height:1">Crew</h2><div class="crewlist">${ROLES.map(row).join("")}</div>`;
 }
 function renderRole(k, c){
   const r = ROLES.find(x=>x.k===k);

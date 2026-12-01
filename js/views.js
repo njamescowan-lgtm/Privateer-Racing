@@ -14,8 +14,8 @@ function openDaily(ds, preset){
     
     <div class="field"><label>Sleep last night (hours)</label><div class="daychips" id="dq-sleep">${SLEEP_OPTS.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${st.sleepH===v}">${l}</button>`).join("")}</div>${!ex.date && last.sleepH?`<div class="small muted">Last time: ${esc(last.sleepH)} h</div>`:""}</div>
     ${qs.map(scale).join("")}
-    <div class="row between small"><span class="muted">${nigActive().length?`Niggles: ${esc(nigActive().map(n=>`${n.area} ${nigPain(n)}/10`).join(", "))}`:"Something sore?"}</span><button type="button" class="linkbtn" data-act="dniggle" data-d="${esc(ds)}">${nigActive().length?"Update":"Log a niggle"}</button></div>
-    <div class="field"><label for="dq-note">Anything else? (optional)</label><input id="dq-note" maxlength="120" value="${esc(st.note||"")}" placeholder="e.g. short night"></div>
+    <div class="row between small"><span class="muted">${nigActive().length?`Niggles: ${esc(nigActive().map(n=>`${n.area} ${nigPain(n)}/10`).join(", "))}`:""}</span><button type="button" class="linkbtn" data-act="dniggle" data-d="${esc(ds)}">${nigActive().length?"Update":"Log a niggle"}</button></div>
+    <div class="field"><label for="dq-note">Note</label><input id="dq-note" maxlength="120" value="${esc(st.note||"")}"></div>
     <button class="btn primary block" data-act="savedaily" data-d="${esc(ds)}">Save check-in</button>`);
   overlay._daily = st;
   $("#dq-sleep").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = Number(b.dataset.v); st.sleepH = st.sleepH===v ? null : v; $("#dq-sleep").querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(Number(x.dataset.v)===st.sleepH))); });
@@ -54,7 +54,7 @@ function renderToday(c){
   // phase header
   const seasonBars = Array.from({length:18}, (_,i) => `<i class="p${Math.floor(i/6)+1} ${i<c.wk?"past":""} ${i===c.wk?"now":""}"></i>`).join("");
   h += `<section class="phasehead" style="gap:8px">
-    <div class="phaseline"><span>${c.phase==="M" ? `<b>${esc(c.title||"Race season")}</b>` : `<b>${esc(PHASES[c.phase])}</b> · week ${c.wk+1} of 18`}</span><span class="num">${c.before ? `Starts ${fmtDow(START)}` : `${fmtD(c.weekStart)} – ${fmtD(weekEnd)}`}</span></div>
+    <div class="phaseline"><span>${c.phase==="M" ? `<b>${esc(c.title||"Race season")}</b>` : `<b>${esc(PHASES[c.phase])}</b> · Week ${c.wk+1} of 18`}</span><span class="num">${c.before ? `Starts ${fmtDow(START)}` : `${fmtD(c.weekStart)} – ${fmtD(weekEnd)}`}</span></div>
     ${c.phase!=="M" ? `<div class="season" aria-label="Season progress: week ${c.wk+1} of 18">${seasonBars}</div>` : ""}
   </section>`;
 
@@ -77,17 +77,17 @@ function renderToday(c){
     <div class="week3" style="grid-template-columns:repeat(${letters.length},1fr) 40px">${letters.map(L => {
       const s = wkSessions.filter(x=>x.w===L).sort(byDate)[0];
       return `<button class="wtile ${s?"done":""}" data-act="preview" data-w="${L}"><span class="L">${ico(letterIco(L), 30)}</span><span class="t">${esc((L==="AC"?"A+C":L)+" · "+workoutDef(L,ctx).name)}</span>${s ? `<span class="st">✓ ${esc(DOW[parseYmd(s.date).getDay()])}</span>` : ""}</button>`;}).join("")}${flagPole(letters.length ? doneL.size/letters.length : 0)}</div></section>`;
-  h += checkinRow(c) + waterRow(c) + vitRow(c) + noteRow(c);
+  h += checkinRow(c) + habitsRow(c);
   h += commuteCard(c);
 
-  h += `<details class="more"><summary>More this week</summary><div class="stack" style="margin-top:12px">${briefMore(c)}${commuteLoadCard(c)}`;
-  // skills
+  h += `<details class="more"><summary>More This Week</summary><div class="stack" style="margin-top:12px">${briefMore(c)}${commuteLoadCard(c)}`;
+  // Sunday Trail Ride: the core ride of the week; drills are the wet or dark fallback
   const sk = skillsFor(ctx);
   if (sk){
-    const skDone = wkSessions.filter(s=>s.w==="S").sort(byDate)[0];
-    h += `<section class="card stack ${skDone?"":""}" style="${skDone?"border-color:color-mix(in srgb,var(--good) 45%,var(--line))":""}"><div class="row between"><span class="label">Weekly skills · on the bike</span><span class="small ${skDone?"":"muted"}" style="${skDone?"color:var(--good);font-weight:600":""}">${skDone?"✓ "+esc(fmtDow(parseYmd(skDone.date))):"Sat or Sun"}</span></div>
-      <ol class="movelist"><li><span>V</span><span><b>${esc(sk.vision.name)}</b> · ${esc(sk.vision.target)}</span></li>${sk.drills.map((d,i)=>`<li><span>${i+1}</span><span><b>${esc(d.name)}</b> · ${esc(d.target)}</span></li>`).join("")}${sk.starts?`<li><span>S</span><span><b>${esc(RACE_STARTS.name)}</b> · ${esc(RACE_STARTS.target)}</span></li>`:""}</ol>
-      <button class="btn ${skDone?"ghost":"primary"} block" data-act="skpick">Pick drills for my spot</button><button class="btn ghost block" data-act="preview" data-w="S">${skDone?"Open skills session":"Start skills session"}</button></section>`;
+    const rd = rideDone(c.wk);
+    h += `<section class="card stack"><div class="row between"><span class="label">Trail Ride</span><span class="small ${rd?"":"muted"}">${rd?"✓ Done":"1.5 to 2.5 h · Race Bike"}</span></div>
+      <ol class="movelist"><li><span>V</span><span><b>${esc(sk.vision.name)}</b> · ${esc(sk.vision.target)}</span></li></ol>
+      <div class="row" style="gap:8px"><button class="btn ${rd?"ghost":"primary"}" style="flex:1" data-act="logride">Log Ride</button><button class="btn ghost" style="flex:1" data-act="skpick">Drills</button></div></section>`;
   }
   // intervals
   const ivCount = wkSessions.filter(s=>s.w==="I").length;
@@ -109,7 +109,7 @@ function renderToday(c){
 function renderLog(){
   const list = Store.sessions.slice().sort(byDate);
   let h = `<div class="row between"><h2 style="font-size:28px">Training log</h2><button class="btn sm primary" data-act="quicklog">+ Log activity</button></div>`;
-  if (!list.length){ h += `<div class="empty">Everything you do shows up here: program sessions with reps and backpack load, plus park days, rides, runs, hikes and gym sessions.<br>Start a session from Today, or tap Log activity.</div>`; view.innerHTML = h; return; }
+  if (!list.length){ h += `<div class="empty">Nothing logged yet.</div>`; view.innerHTML = h; return; }
   h += `<div class="hist">` + list.map(s => {
     const d = parseYmd(s.date); const p = planAt(s.wk||0);
     const title = sessionTitle(s);
@@ -244,7 +244,7 @@ function renderProgress(c){
   h += `<section class="card stack"><div class="row between"><h3 style="font-size:22px">Benchmarks</h3><button class="btn sm primary" data-act="bench">Record</button></div>
     <div class="small muted">Test weeks: ${[0,5,11,17].map(w=>fmtD(addDays(START,w*7))).join(", ")}</div>`;
   { const g = legGap(); if (g) h += `<div class="advice warn"><b>Single-leg squat gap: ${g.gap}%</b> (left ${g.L}, right ${g.R}). Start each set with your ${g.weak} leg and add one extra set on it until the gap is under 20%.</div>`; }
-  if (!bms.length) h += `<div class="empty">No benchmarks yet. Your first test is week 1. Each line here gets a trend once you have two tests.</div>`;
+  if (!bms.length) h += `<div class="empty">No benchmarks yet.</div>`;
   else {
     h += `<div class="bm">` + BENCH.map(b => {
       const vals = bms.map(x => x[b.k]==null || x[b.k]==="" ? null : Number(x[b.k]));

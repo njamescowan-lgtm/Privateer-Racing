@@ -31,7 +31,7 @@ function seasonWeek(wk){
 }
 function ctxOf(p){ return {phase:p.phase, week:p.week, deload:p.deload, wk:p.wk, heavy:!!p.heavy, noJump:!!p.noJump, msets:p.sets||2, block:p.block}; }
 function lettersOf(p){ return p.phase==="M" ? (p.letters || ["AC","B"]) : ["A","B","C"]; }
-function planLabel(p){ return p.phase==="M" ? (p.title || "Race season") : `Phase ${p.phase}, week ${p.week}`; }
+function planLabel(p){ return p.phase==="M" ? (p.title || "Race Season") : `Phase ${p.phase}, Week ${p.week}`; }
 function raceSoon(d){ const k = ymd(d||new Date()); return racesSorted().find(r => { const n = Math.round((parseYmd(r.date) - parseYmd(k))/86400000); return n>=0 && n<=2 || (k>=r.date && k<=raceDay(r)); }) || null; }
 
 /* season skills: weighted to steep terrain and starts, but mixed so it carries over to shorter, flatter BC Cup tracks */
@@ -239,7 +239,7 @@ function renderRace(){
   const rs = racesSorted(); const today = ymd(new Date());
   const up = rs.filter(r => raceDay(r) >= today), past = rs.filter(r => raceDay(r) < today);
   let h = `<div class="row between"><h2 style="font-size:40px;font-weight:800;text-transform:uppercase;line-height:1">Race</h2><button class="btn sm ghost" data-act="races">Races</button></div>`;
-  if (!rs.length){ view.innerHTML = h + `<div class="empty">Add your races and each one gets a page: race info and start time, a race-day timeline for your phone's calendar, a kit list, a track map with your lines drawn on photos, a practice-run log, and your result and debrief.<br><br><button class="btn primary" data-act="races">Add races</button></div>`; return; }
+  if (!rs.length){ view.innerHTML = h + `<div class="empty">No races yet.<br><br><button class="btn primary" data-act="races">Add races</button></div>`; return; }
   const nr = up[0];
   if (nr){ const d = daysTo(nr.date); const kit = nr.kit||{}; const nk = (kit.items||DEFAULT_KIT).length, dk = (kit.done||[]).length;
     h += `<section class="card next stack"><div class="row between"><span class="label">Next race${nr.pri==="B"?" · tune-up":""}</span><span class="small muted">${d<=0?"Today":d===1?"Tomorrow":`${d} days`}</span></div>

@@ -137,7 +137,7 @@ function openSetupTest(bid){
 }
 TEAM.clicks.push(async (a, t) => { if (a==="sutest"){ openSetupTest(t.dataset.id); return true; } return false; });
 { const _oa = openActivity; openActivity = o => { _oa(o); const ts = $("#ac-type"), box = $("#ac-ride"); if (!ts || !box) return;
-    box.insertAdjacentHTML("afterbegin", `<div><button class="linkbtn small" type="button" data-act="sutest" id="ac-sut">Setup testing</button></div>`);
+    box.insertAdjacentHTML("afterbegin", `<div><button class="linkbtn small" type="button" data-act="sutest" id="ac-sut">Setup Testing</button></div>`);
     const sync = () => { const x = $("#ac-sut"); if (x) x.parentElement.hidden = !["park","shuttle"].includes(ts.value); }; ts.addEventListener("change", sync); sync(); }; }
 /* ----- Coaches' framework: Looking, Braking, Body Position, Commit ----- */
 const PILLAR_OF = {vision:"look", lines:"look", braking:"brake", position:"body", cornering:"body", jumps:"body", drops:"body", fitness:"body", commit:"commit"};

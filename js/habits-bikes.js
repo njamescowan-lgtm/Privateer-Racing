@@ -58,7 +58,6 @@ function habTile(k, t, on, days){
     const tg = sleepTargets();
     const timesHtml = () => { const hrs = sleepHours(st); return `<div class="row" style="gap:8px"><button type="button" class="btn ghost" data-sbt="bed" style="flex:1">${st.bed?`Bed ${esc(clock12(st.bed))}`:"Bedtime"}</button><button type="button" class="btn ghost" data-sbt="wake" style="flex:1">${st.wake?`Up ${esc(clock12(st.wake))}`:"Wake-up"}</button></div><div class="small muted">${hrs!=null?`<b>${hrs} h</b> asleep. `:""}</div>`; };
     sl.closest(".field").insertAdjacentHTML("beforebegin", `<div class="field"><label>Sleep: bedtime and wake-up</label><div id="sb-times" class="stack" style="gap:6px">${timesHtml()}</div></div>`);
-    { const nt = $("#dq-note"); if (nt) nt.closest(".field").style.display = "none"; const ng = overlay.querySelector('[data-act="dniggle"]'); if (ng) ng.closest(".row").style.display = "none"; }
     sl.closest(".field").style.display = "none"; // hours come from the times, not a second input
     const syncSleep = () => { const hrs = sleepHours(st); st.sleepH = hrs; $("#sb-times").innerHTML = timesHtml(); };
     $("#sb-times").addEventListener("click", e => { const b = e.target.closest("[data-sbt]"); if (!b) return; const k = b.dataset.sbt;
@@ -400,9 +399,9 @@ TEAM.clicks.push(async (a, t) => {
   if (a==="todaynotesave"){ await put({note: $("#tn-note").value.trim()}); closeOverlay(); toast("Saved"); return true; }
   if (a==="todayniggle"){ nigReturn = null; openNiggle(nigActive()[0] ? nigActive()[0].id : null); return true; }
   return false; });
-TEAM.clicks.push(async (a, t) => { if (a!=="water") return false; const ds = todayKey(), ex = dailyFor(ds);
-  const ml = Math.max(0, ((ex||{}).water||0) + Number(t.dataset.d));
-  await Store.put("daily", Object.assign({}, ex||{}, {id: ex ? ex.id : "d"+ds.replace(/-/g,""), date:ds, water:ml, savedAt: ex ? ex.savedAt : Date.now()})); return true; });
+TEAM.clicks.push(async (a, t) => { if (a!=="water") return false; const ds = todayKey(), ex = dailyFor(ds), before = (ex||{}).water || 0;
+  const ml = Math.max(0, before + Number(t.dataset.d||0)), save = v => { const cur = dailyFor(ds); return Store.put("daily", Object.assign({}, cur||{}, {id: cur ? cur.id : "d"+ds.replace(/-/g,""), date:ds, water:v, savedAt: cur ? cur.savedAt : Date.now()})); };
+  await save(ml); toast(`${(Math.round(ml/100)/10)} L`, {undo: () => save(before)}); return true; });
 /* ----- Daily Check-In: evening section (mood tonight, grateful for), editable any time that day ----- */
 { const _ode = openDaily; openDaily = (ds, preset) => { _ode(ds, preset); ds = ds || todayKey(); const st = overlay._daily || {}; const ex = dailyFor(ds) || {};
     const btn = overlay.querySelector('[data-act="savedaily"]'); if (!btn) return;

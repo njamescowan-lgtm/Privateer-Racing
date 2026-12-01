@@ -105,7 +105,7 @@ try { navigator.storage && navigator.storage.persist && navigator.storage.persis
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
 
 /* ============ Commutes: aerobic base, interval commute, power test, one-tap logging, weekly load ============ */
-ACT_TYPES.splice(ACT_TYPES.findIndex(a=>a.k==="run"), 0, {k:"commute", name:"Commute (e-cargo)", tag:"Com"}, {k:"ptest", name:"Power test, 20 min", tag:"Watts"});
+ACT_TYPES.splice(ACT_TYPES.findIndex(a=>a.k==="run"), 0, {k:"commute", name:"Commute", tag:"Com"}, {k:"ptest", name:"Power Test", tag:"Watts"});
 const ASSIST = ["Off","Eco","Tour+","Auto","Cargo"]; // e-bike assist modes
 const ASSIST_OLD = {Low:"Eco", Med:"Tour+", High:"Cargo", Max:"Cargo"};
 const assistName = a => a ? (ASSIST_OLD[a] || a) : a;
@@ -132,15 +132,13 @@ function ptestDue(today){
 function commuteCard(c){
   const wl = weekLoad(c.wk); const lc = lastCommute(); const dow = c.today.getDay();
   const todayK = ymd(c.today); const doneToday = commutes().filter(s=>s.date===todayK).length;
-  const strToday = plannedFor(c.today).some(it => ["B","C"].includes(it.L)) || Store.sessions.some(s => s.date===todayK && ["B","C"].includes(s.w));
-  const cue = dow===2 ? "Tuesday: no commute. Workout A day." : strToday ? "Strength day: Tour+ or Cargo on the ride home." : "Easy and conversational. Set the assist so it stays easy.";
-  let h = `<div class="todayrow"><span class="grow"><b>Commute</b> <span class="muted">· ${wl.comMin} min this week</span><small>${doneToday?`✓ ${doneToday} logged today. `:""}${esc(cue)}</small></span>${lc?`<button class="btn sm ghost" data-act="comsame" aria-label="Log same as last: ${Math.round((lc.dur||0)/60)} min">Same</button>`:""}<button class="btn sm" data-act="comlog">+ Log</button></div>`;
+  let h = `<div class="todayrow"><span class="grow"><b>Commute</b> <span class="muted">· ${wl.comMin} min this week</span>${doneToday?`<small>✓ ${doneToday} logged today</small>`:""}</span>${lc?`<button class="btn sm ghost" data-act="comsame" aria-label="Log same as last: ${Math.round((lc.dur||0)/60)} min">Same</button>`:""}<button class="btn sm" data-act="comlog">+ Log</button></div>`;
   if (wl.heavy) h += `<div class="banner warn" style="margin:0"><div><strong>Heavy week, ${wl.pct}% above your average.</strong> ${HEAVY_TIP}</div></div>`;
   return h;
 }
 function commuteLoadCard(c){
   const wl = weekLoad(c.wk);
-  return `<section class="card stack" style="gap:6px"><span class="label">Training load · this week</span><div class="small"><b>${wl.comMin} min</b> commuting + <b>${wl.sessMin} min</b> training = load <b class="num">${wl.load}</b>${wl.avg?` <span class="muted">(4-week avg ${Math.round(wl.avg)})</span>`:""}</div><div class="small muted">${wl.rides} ride${wl.rides===1?"":"s"} logged.</div></section>`;
+  return `<section class="card stack" style="gap:6px"><span class="label">Training load · this week</span><div class="small"><b>${wl.comMin} min</b> commuting + <b>${wl.sessMin} min</b> training = load <b class="num">${wl.load}</b>${wl.avg?` <span class="muted">(4-week avg ${Math.round(wl.avg)})</span>`:""}</div></section>`;
 }
 function openCommute(o){
   const ex = o.editId ? Store.sessions.find(x=>x.id===o.editId) : null;

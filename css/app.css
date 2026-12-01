@@ -417,3 +417,8 @@ nav.tabs button[aria-selected="true"] svg{box-shadow:inset 0 -3px 0 var(--s3)}
 .acttiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .acttile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:72px;padding:10px 6px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;line-height:1.15;text-align:center;cursor:pointer}
 .acttile[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.habrow .btn{flex:none}
+.wbar{display:block;height:6px;border-radius:3px;background:var(--surface2);margin-top:6px;overflow:hidden}
+.wbar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.crewlist .rolerow .ico{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--surface2);flex:none}
+.crewlist .rolerow .ico svg{width:20px;height:20px}
