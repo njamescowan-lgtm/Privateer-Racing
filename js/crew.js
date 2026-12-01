@@ -61,7 +61,7 @@ async function offerSnapRestore(i){
   const snap = (await safetyCopies())[Number(i)||0];
   if (!snap){ toast("No saved copy on this phone."); return; }
   pendingRestore = snap;
-  const box = $("#restorebox") || (openSheet(`<div class="sheethead"><div><span class="label">Backup</span><h2 style="font-size:30px">Restore</h2></div>${closeBtn}</div><div id="restorebox"></div>`), $("#restorebox"));
+  const box = $("#restorebox") || (openSheet(`<div class="sheethead"><div><span class="label">Backup</span><h2 class="t30">Restore</h2></div>${closeBtn}</div><div id="restorebox"></div>`), $("#restorebox"));
   box.innerHTML = restoreChoice(`${esc(snap.reason||"Copy")}, ${esc(fmtDow(new Date(snap.exportedAt)))}: ${(snap.sessions||[]).length} sessions, ${(snap.races||[]).length} races, ${(snap.bikes||[]).length} bikes.`);
   box.scrollIntoView({block:"nearest"});
 }
@@ -99,14 +99,14 @@ function openGoals(){
   const gs = (Store.goals||[]).slice().sort((a,b)=>(a.done?1:0)-(b.done?1:0) || (a.savedAt||0)-(b.savedAt||0));
   const have = new Set(gs.map(g=>g.text));
   const sel = overlay._goalRoles || (overlay._goalRoles = new Set());
-  openSheet(`<div class="sheethead"><div><span class="label">Head coach</span><h2 style="font-size:30px">Season goals</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead"><div><span class="label">Head coach</span><h2 class="t30">Season goals</h2></div>${closeBtn}</div>
     
     ${gs.length ? `<div class="card" style="padding-block:4px">${gs.map(g=>`<div class="dayitem"><button type="button" class="check" data-act="goaldone" data-id="${esc(g.id)}" aria-pressed="${!!g.done}" style="border:0;padding:0;flex:1"><span class="box">✓</span><span><b>${esc(g.text)}</b><br><span class="small muted" style="text-decoration:none">${esc((g.roles||[]).map(roleName).join(", ")||"Head coach")}</span></span></button><button class="linkbtn small" data-act="goaldel" data-id="${esc(g.id)}">Remove</button></div>`).join("")}</div>` : ""}
     <section class="card stack"><span class="label">Add a goal</span>
-      <form id="goaladd" class="stack" style="gap:8px"><input id="goal-new" maxlength="100" placeholder="e.g. Ride the top section without dabbing" aria-label="New goal">
+      <form id="goaladd" class="stack g8"><input id="goal-new" maxlength="100" placeholder="e.g. Ride the top section without dabbing" aria-label="New goal">
       <div class="daychips" id="goal-roles">${ROLES.map(r=>`<button type="button" data-gr="${r.k}" aria-pressed="${sel.has(r.k)}">${esc(r.name)}</button>`).join("")}</div>
       <button class="btn sm primary" type="submit">Add goal</button></form>
-      ${GOAL_PRESETS.filter(p=>!have.has(p.text)).length ? `<span class="label" style="margin-top:6px">Or tap one to add it</span>${GOAL_PRESETS.filter(p=>!have.has(p.text)).map(p=>`<button class="btn sm ghost" data-act="goalpreset" data-t="${esc(p.text)}" style="justify-content:flex-start;text-align:left;text-transform:none;letter-spacing:0;font-family:var(--body);font-weight:600">+ ${esc(p.text)}</button>`).join("")}` : ""}
+      ${GOAL_PRESETS.filter(p=>!have.has(p.text)).length ? `<span class="label mt6">Or tap one to add it</span>${GOAL_PRESETS.filter(p=>!have.has(p.text)).map(p=>`<button class="btn sm ghost" data-act="goalpreset" data-t="${esc(p.text)}" style="justify-content:flex-start;text-align:left;text-transform:none;letter-spacing:0;font-family:var(--body);font-weight:600">+ ${esc(p.text)}</button>`).join("")}` : ""}
     </section>`);
   overlay._goalRoles = sel;
   $("#goal-roles").addEventListener("click", e => { const b = e.target.closest("[data-gr]"); if (!b) return; const k = b.dataset.gr; sel.has(k) ? sel.delete(k) : sel.add(k); b.setAttribute("aria-pressed", String(sel.has(k))); });
@@ -241,9 +241,12 @@ function briefMore(c){
   const list = rest.filter(x => x.p>1 || x!==rest.find(y => y.p<=1));
   return list.length ? `<section class="card stack"><span class="label">From your crew</span><ul class="brieflist">${list.map(x => `<li><span class="who">${roleIco(x.role)}</span><span><b>${esc(roleName(x.role))}:</b> ${esc(x.t)} ${itemBtn(x)}</span></li>`).join("")}</ul></section>` : "";
 }
+/* Stripe Gauge + Skull: four stripes fill red to gold, the skull lights when it's full */
+function stripeGauge(frac){ const f = Math.max(0, Math.min(1, frac||0)), n = Math.floor(f*4 + 1e-9);
+  return `<span class="sgauge${f>=1?" full":""}" aria-hidden="true">${[1,2,3,4].map(i => `<i class="${i<=n?`on s${i}`:""}"></i>`).join("")}<em><svg viewBox="0 0 24 24"><path d="${SKULL_P}"/></svg></em></span>`; }
 function habitsRow(c){
   const ds = ymd(c.today), d = dailyFor(ds)||{}, ml = d.water || 0, goal = waterGoal(ds), L = v => (Math.round(v/100)/10).toString(), vit = !!d.vit;
-  return `<div class="todayrow habrow" style="cursor:default"><span class="grow" style="min-width:0"><b>Water</b> <span class="muted">· ${L(ml)} of ${L(goal)} L</span><span class="wbar"><i style="width:${Math.min(100, Math.round(ml/goal*100))}%"></i></span></span>
+  return `<div class="todayrow habrow" style="cursor:default"><span class="grow mw0"><b>Water</b> <span class="muted">· ${L(ml)} of ${L(goal)} L</span>${stripeGauge(ml/goal)}</span>
     <button class="btn sm ${vit?"ghost":""}" data-act="vittap" aria-pressed="${vit}">${vit?"✓ Vitamins":"Vitamins"}</button><button class="btn sm primary" data-act="water" data-d="500">+500 ml</button></div>`;
 }
 function checkinRow(c){
@@ -277,7 +280,7 @@ function renderTeam(c){
 }
 function renderRole(k, c){
   const r = ROLES.find(x=>x.k===k);
-  let h = `<div class="stack" style="gap:6px"><button class="linkbtn small" data-act="teamback" style="align-self:flex-start">‹ Crew</button><div class="row" style="gap:12px"><span class="ico big">${roleIco(k)}</span><div style="min-width:0"><h2 style="font-size:28px">${esc(r.name)}</h2></div></div></div>`;
+  let h = `<div class="stack g6"><button class="linkbtn small self-start" data-act="teamback">‹ Crew</button><div class="row g12"><span class="ico big">${roleIco(k)}</span><div class="mw0"><h2 class="t28">${esc(r.name)}</h2></div></div></div>`;
   TEAM.home[k].slice().sort((a,b)=>a.o-b.o).forEach(s => { try { h += s.fn(c) || ""; } catch(e){ console.warn("home", k, e); } });
   view.innerHTML = h;
   hydratePhotos(view);
@@ -289,13 +292,13 @@ TEAM.home.coach.push({o:30, fn:c => focusCard()});
 TEAM.home.coach.push({o:40, fn:c => recapCard(progWk==null ? c.wk : progWk, c)});
 // Trainer
 TEAM.home.trainer.push({o:5, fn:c => rtrBanner()});
-TEAM.home.trainer.push({o:10, fn:c => { const ds = recentDaily(7); if (!ds.length) return `<section class="card row between" style="gap:12px"><div style="min-width:0;flex:1"><span class="label">Readiness</span></div><button class="btn sm primary" data-act="daily">Check in</button></section>`;
+TEAM.home.trainer.push({o:10, fn:c => { const ds = recentDaily(7); if (!ds.length) return `<section class="card row between g12"><div class="grow0"><span class="label">Readiness</span></div><button class="btn sm primary" data-act="daily">Check in</button></section>`;
   const sl = ds.map(x=>x.sleepH).filter(Boolean); const avg = sl.length ? (sl.reduce((a,b)=>a+b,0)/sl.length).toFixed(1) : null; const short = ds.slice(-3).filter(x=>x.sleepH && x.sleepH<7).length;
   return `<section class="card stack"><span class="label">Sleep and recovery · last 7 days</span><div class="grid3"><div><div class="big">${avg??"–"}</div><div class="small muted">avg sleep (h)</div></div><div><div class="big">${ds.length}</div><div class="small muted">check-ins</div></div><div><div class="big">${dailyStreak()}</div><div class="small muted">day streak</div></div></div>${short>=3?`<div class="advice warn">Under 7 hours three nights running. Sleep is the cheapest speed you'll find: aim for an earlier night.</div>`:""}</section>`; }});
 TEAM.home.trainer.push({o:20, fn:c => loadCard(c)});
 TEAM.home.trainer.push({o:30, fn:c => skillsCard(c)});
 TEAM.home.trainer.push({o:40, fn:c => testsCard()});
-TEAM.home.trainer.push({o:50, fn:c => `<section class="card row between" style="gap:12px"><div style="min-width:0;flex:1"><span class="label">Benchmarks</span></div><div class="row" style="gap:6px"><button class="btn sm ghost" data-act="gotoprog">Trends</button><button class="btn sm primary" data-act="bench">Record</button></div></section>`});
+TEAM.home.trainer.push({o:50, fn:c => `<section class="card row between g12"><div class="grow0"><span class="label">Benchmarks</span></div><div class="row g6"><button class="btn sm ghost" data-act="gotoprog">Trends</button><button class="btn sm primary" data-act="bench">Record</button></div></section>`});
 TEAM.home.trainer.push({o:90, fn:c => crashLogHtml()});
 // Line scout
 TEAM.home.scout.push({o:10, fn:c => { const up = racesSorted().filter(r => raceDay(r) >= ymd(c.today));
@@ -304,7 +307,7 @@ TEAM.home.scout.push({o:10, fn:c => { const up = racesSorted().filter(r => raceD
 // Mechanic
 TEAM.home.mech.push({o:10, fn:c => garageHtml()});
 // Nutritionist
-TEAM.home.fuel.push({o:10, fn:c => `<section class="card row between" style="gap:12px"><div style="min-width:0"><span class="label">Body Weight</span><div style="font-weight:700">${Store.settings.weight?`${esc(Store.settings.weight)} kg`:"–"}${Store.settings.wtGoal?`<span class="small muted"> · Race ${esc(Store.settings.wtGoal)} kg</span>`:""}</div></div><button class="btn sm primary" data-act="daily">Log</button></section>`});
+TEAM.home.fuel.push({o:10, fn:c => `<section class="card row between g12"><div class="mw0"><span class="label">Body Weight</span><div class="fw7">${Store.settings.weight?`${esc(Store.settings.weight)} kg`:"–"}${Store.settings.wtGoal?`<span class="small muted"> · Race ${esc(Store.settings.wtGoal)} kg</span>`:""}</div></div><button class="btn sm primary" data-act="daily">Log</button></section>`});
 // Sports psych
 TEAM.home.psych.push({o:50, fn:c => `<section class="card stack"><span class="label">Breathing</span>${BREATH.map(b=>`<button class="dayitem" data-act="breath" data-k="${b.k}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag">${ico("breath")}</span><div class="grow"><b>${esc(b.name)}</b><div class="small muted">${b.phases.map(p=>p[1]).join("-")}</div></div></button>`).join("")}</section>
   <section class="card stack"><span class="label">Race day</span><div><b>Pre-race routine</b><div class="small muted">25 min</div></div><button class="btn primary block" data-act="routine">Start routine</button></section>`});
@@ -367,7 +370,7 @@ function mindCard(c){
     <span class="label" style="margin-top:4px">One tap to log</span>
     <div class="mgrid">${MIND_TYPES.map(m=>`<button class="btn sm ghost" data-act="mindlog" data-k="${m.k}">${esc(m.t)}<span class="small muted" style="font-family:var(--body);text-transform:none;letter-spacing:0;font-weight:500">${m.min}m</span></button>`).join("")}</div>
     ${ws.length?`<details class="ref"><summary>This week (${ws.length})</summary>${ws.slice().sort(byDate).map(x=>`<div class="row between small" style="border-top:1px solid var(--line);padding-block:6px"><span>${esc(fmtDow(parseYmd(x.date)))} · ${esc(mindType(x.type).t)} · ${esc(x.min)} min</span><button class="linkbtn" data-act="minddel" data-id="${esc(x.id)}">Remove</button></div>`).join("")}</details>`:""}
-    <div class="row between small"><span class="muted">Weekly goal</span><span class="row" style="gap:6px">${[2,3,4,5,6].map(v=>`<button class="chip" data-act="mindgoal" data-v="${v}" aria-pressed="${v===g}" style="${v===g?"background:var(--accent);color:var(--accent-ink);border-color:var(--accent)":""}">${v}</button>`).join("")}</span></div>
+    <div class="row between small"><span class="muted">Weekly goal</span><span class="row g6">${[2,3,4,5,6].map(v=>`<button class="chip" data-act="mindgoal" data-v="${v}" aria-pressed="${v===g}" style="${v===g?"background:var(--accent);color:var(--accent-ink);border-color:var(--accent)":""}">${v}</button>`).join("")}</span></div>
     </section>`;
 }
 TEAM.home.psych.push({o:10, fn:c => mindCard(c)});
@@ -392,7 +395,7 @@ function cuesCard(){
   return `<section class="card stack"><span class="label">Cue words</span>
     
     <div class="row wrap">${cs.map(x=>`<span class="chip" style="${x===today?"background:var(--accent);color:var(--accent-ink);border-color:var(--accent)":""}">${esc(x)} <button class="linkbtn" data-act="cuerm" data-t="${esc(x)}" aria-label="Remove ${esc(x)}" style="text-decoration:none">×</button></span>`).join("")}</div>
-    <form id="cueadd" class="row" style="gap:8px"><input id="cue-new" maxlength="30" placeholder="Your own cue" aria-label="New cue word" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)"><button class="btn sm" type="submit">Add</button></form>
+    <form id="cueadd" class="row g8"><input id="cue-new" maxlength="30" placeholder="Your own cue" aria-label="New cue word" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)"><button class="btn sm" type="submit">Add</button></form>
     ${pick?`<div class="row between small"><span>Try a fresh one: <b>${esc(pick)}</b></span><button class="btn sm ghost" data-act="cueadd" data-t="${esc(pick)}">Add it</button></div>`:""}</section>`;
 }
 TEAM.home.psych.push({o:20, fn:c => cuesCard()});
@@ -414,7 +417,7 @@ function evidenceCard(){
   const ev = evidence();
   return `<section class="card stack"><span class="label">Evidence bank</span>
     ${ev.length?`<ul class="evlist">${ev.map(x=>`<li>${esc(x.t)}${x.mine!=null?` <button class="linkbtn small" data-act="evrm" data-i="${x.mine}">Remove</button>`:""}</li>`).join("")}</ul>`:`<div class="small muted">Nothing yet.</div>`}
-    <form id="evadd" class="row" style="gap:8px"><input id="ev-new" maxlength="120" placeholder="e.g. Cleaned the rock garden" aria-label="Add evidence" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)"><button class="btn sm" type="submit">Add</button></form></section>`;
+    <form id="evadd" class="row g8"><input id="ev-new" maxlength="120" placeholder="e.g. Cleaned the rock garden" aria-label="Add evidence" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)"><button class="btn sm" type="submit">Add</button></form></section>`;
 }
 TEAM.home.psych.push({o:30, fn:c => evidenceCard()});
 TEAM.brief.push(c => { const nr = nextRace(c.today); if (!nr) return []; const k = ymd(c.today); if (!(k >= startDate(nr) && k <= raceDay(nr)) && daysTo(startDate(nr)) !== 0) return []; return [{p:1.5, role:"psych", t:`Race day. Read your evidence bank, then your cue: "${cueOfDay(c.today)}".`, act:"evidence", btn:"Read it"}]; });
@@ -422,7 +425,7 @@ const RM_SCALE = (r, f, label, lo, hi) => { const v = (r.mind||{})[f]; return `<
 function raceMindPre(r){
   const secCues = (r.sections||[]).filter(s=>s.cue);
   return `<section class="card stack"><span class="label">Head space</span>
-    <div class="cue"><span class="label">Your cues</span><b>${esc(cueOfDay())}</b>${secCues.length?`<div class="small" style="margin-top:6px">${secCues.map(s=>`<b>${esc(s.name)}:</b> ${esc(s.cue)}`).join(" · ")}</div>`:""}</div>
+    <div class="cue"><span class="label">Your cues</span><b>${esc(cueOfDay())}</b>${secCues.length?`<div class="small mt6">${secCues.map(s=>`<b>${esc(s.name)}:</b> ${esc(s.cue)}`).join(" · ")}</div>`:""}</div>
     ${RM_SCALE(r, "preNerves", "Nerves before your run", "Calm", "Very nervous")}
     ${RM_SCALE(r, "preConf", "Confidence before your run", "Low", "High")}
     
@@ -441,7 +444,7 @@ function raceMindPost(r){
   raceDayHtml = r => raceMindPre(r) + _day(r);
   raceResultHtml = r => _res(r) + raceMindPost(r); }
 document.addEventListener("change", async e => { const f = e.target.dataset && e.target.dataset.rmind; if (!f) return; const r = raceById(e.target.dataset.id); if (!r) return; await raceSave(r.id, {mind:Object.assign({}, r.mind||{}, {[f]:e.target.value.trim()})}); toast("Saved"); });
-function openEvidence(){ openSheet(`<div class="sheethead"><div><span class="label">Sports psych</span><h2 style="font-size:30px">You're ready</h2></div>${closeBtn}</div>${cueChip()}${evidenceCard()}`); }
+function openEvidence(){ openSheet(`<div class="sheethead"><div><span class="label">Sports psych</span><h2 class="t30">You're ready</h2></div>${closeBtn}</div>${cueChip()}${evidenceCard()}`); }
 
 /* ----- Nutritionist: protein, four feedings ----- */
 const PORTIONS = [["Chicken or turkey (palm)",30],["Fish or steak (palm)",28],["Protein shake",25],["Greek yogurt (cup)",20],["Cottage cheese (cup)",25],["3 eggs",18],["Tofu or tempeh (cup)",20],["Beans or lentils (cup)",15],["Milk (big glass)",10],["Jerky (bag)",15]];
@@ -454,7 +457,7 @@ function proteinCard(c){
   const g = foodG(todayKey()), y = foodG(ymd(addDays(new Date(),-1))); const items = (foodFor(todayKey())||{}).items||[];
   const pct = Math.min(100, Math.round(g/t*100)); const per = Math.round(t/4/5)*5;
   return `<section class="card stack"><div class="row between"><span class="label">Protein today</span><span class="small muted">${proteinFactor(c)} g/kg · ${c.phase===2||c.phase===3?"strength phase":"base"}</span></div>
-    <div class="row between" style="align-items:flex-end"><div class="big">${g}<span style="font-size:18px;color:var(--muted)"> / ${t} g</span></div><span class="small ${g>=t?"":"muted"}" style="${g>=t?"color:var(--good);font-weight:700":""}">${g>=t?"✓ Target hit":`${items.length} of 4 feedings`}</span></div>
+    <div class="row between" style="align-items:flex-end"><div class="big">${g}<span class="unit"> / ${t} g</span></div><span class="small ${g>=t?"":"muted"}" style="${g>=t?"color:var(--good);font-weight:700":""}">${g>=t?"✓ Target hit":`${items.length} of 4 feedings`}</span></div>
     <div class="bar"><i style="width:${pct}%"></i></div>
     <div class="small muted">About ${per} g × 4 meals</div>
     <div class="mgrid">${PORTIONS.map(([n,gr],i)=>`<button class="btn sm ghost" data-act="food" data-i="${i}" style="text-transform:none;letter-spacing:0;font-family:var(--body);font-weight:600;font-size:14px;justify-content:space-between">${esc(n)}<span class="muted">${gr}g</span></button>`).join("")}</div>
@@ -471,8 +474,8 @@ TEAM.brief.push(c => { const t = proteinTarget(c); if (!t || c.before) return []
 function suppsCard(){
   const ss = Store.settings.supps || [];
   return `<section class="card stack"><span class="label">Supplements</span>
-    ${ss.length?ss.map((x,i)=>`<div class="row between small" style="border-top:1px solid var(--line);padding-top:6px"><span><b>${esc(x.n)}</b>${x.when?` · ${esc(x.when)}`:""}</span><button class="linkbtn" data-act="supprm" data-i="${i}">Remove</button></div>`).join(""):``}
-    <form id="suppadd" class="grid2" style="gap:8px"><input id="sp-n" maxlength="40" placeholder="e.g. Creatine 5 g" aria-label="Supplement"><input id="sp-w" maxlength="40" placeholder="When, e.g. daily with breakfast" aria-label="When"><button class="btn sm" type="submit" style="grid-column:1/-1">Add</button></form>
+    ${ss.length?ss.map((x,i)=>`<div class="row between small rule6"><span><b>${esc(x.n)}</b>${x.when?` · ${esc(x.when)}`:""}</span><button class="linkbtn" data-act="supprm" data-i="${i}">Remove</button></div>`).join(""):``}
+    <form id="suppadd" class="grid2 g8"><input id="sp-n" maxlength="40" placeholder="e.g. Creatine 5 g" aria-label="Supplement"><input id="sp-w" maxlength="40" placeholder="When, e.g. daily with breakfast" aria-label="When"><button class="btn sm" type="submit" style="grid-column:1/-1">Add</button></form>
     <div class="advice warn small">Sanctioned races can test. Pick third-party tested products (NSF Certified for Sport or Informed Sport) so nothing banned sneaks in.</div></section>`;
 }
 TEAM.home.fuel.push({o:40, fn:c => suppsCard()});
@@ -484,10 +487,10 @@ const nigActive = () => (Store.niggles||[]).filter(n=>!n.resolved).sort((a,b)=>(
 const nigPain = n => { const u = (n.updates||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)).pop(); return u ? u.pain : n.pain; };
 function openNiggle(id){
   const ex = id ? Store.niggles.find(n=>n.id===id) : null; const st = {area: ex?ex.area:null, pain: ex?nigPain(ex):null, affects: ex?!!ex.affects:false};
-  openSheet(`<div class="sheethead"><div><span class="label">Trainer · body</span><h2 style="font-size:30px">${ex?"Niggle":"Log a niggle"}</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead"><div><span class="label">Trainer · body</span><h2 class="t30">${ex?"Niggle":"Log a niggle"}</h2></div>${closeBtn}</div>
     <div class="field"><label>Where</label><div class="daychips" id="ng-area">${NIG_AREAS.map(a=>`<button type="button" data-v="${a}" aria-pressed="${st.area===a}">${a}</button>`).join("")}</div></div>
     <div class="field"><label>Pain right now, 0 to 10</label><div class="scale" id="ng-pain" style="grid-template-columns:repeat(11,1fr);gap:3px">${Array.from({length:11},(_,n)=>`<button type="button" data-v="${n}" aria-pressed="${st.pain===n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>None</span><span>Worst</span></div></div>
-    <button type="button" class="check" id="ng-aff" aria-pressed="${st.affects}"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)">It affects my riding</span></button>
+    <button type="button" class="check" id="ng-aff" aria-pressed="${st.affects}"><span class="box">✓</span><span class="plain">It affects my riding</span></button>
     <div class="field"><label for="ng-note">Note</label><input id="ng-note" maxlength="120" value="${esc(ex?ex.note||"":"")}" placeholder="What makes it worse"></div>
     <div class="small muted">Sharp pain, swelling, numbness or anything after a crash: see a physio or doctor.</div>
     <button class="btn primary block" data-act="nigsave" data-id="${esc(ex?ex.id:"")}">Save</button>
@@ -538,7 +541,7 @@ function mobilitySteps(){
 }
 function mobilityCard(c){
   const last = Store.sessions.filter(s=>s.w==="X" && s.act==="mobility").map(s=>s.date).sort().pop();
-  return `<section class="card row between" style="gap:12px"><div style="min-width:0;flex:1"><span class="label">Mobility · 10 min</span><div style="font-weight:700">Hips, upper back, wrists</div><div class="small muted">${last?`Last done ${esc(fmtDow(parseYmd(last)))}. `:""}</div></div><button class="btn sm primary" data-act="mobility">Start</button></section>`;
+  return `<section class="card row between g12"><div class="grow0"><span class="label">Mobility · 10 min</span><div class="fw7">Hips, upper back, wrists</div><div class="small muted">${last?`Last done ${esc(fmtDow(parseYmd(last)))}. `:""}</div></div><button class="btn sm primary" data-act="mobility">Start</button></section>`;
 }
 TEAM.home.trainer.push({o:12, fn:c => mobilityCard(c)});
 ACT_TYPES.splice(ACT_TYPES.length-1, 0, {k:"mobility", name:"Mobility", tag:"Mob"});
@@ -662,7 +665,7 @@ function todoCard(role, title){
   const ts = todosFor(role); const done = (Store.todos||[]).filter(t=>t.role===role && t.done).length;
   return `<section class="card stack"><span class="label">${esc(title||"To do")}</span>
     ${ts.length?`<div>${ts.map(t=>`<button type="button" class="check" data-act="tododone" data-id="${esc(t.id)}" aria-pressed="false"><span class="box">✓</span><span class="grow">${esc(t.text)}</span>${dueTag(t)}</button>`).join("")}</div>`:`<div class="small muted">All clear${done?`. ${done} done so far`:""}.</div>`}
-    <form class="row wrap todoadd" data-role="${role}" style="gap:8px"><input maxlength="100" placeholder="Add a job" aria-label="New job" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)"><input type="date" aria-label="Due date" style="width:150px;flex:none;border:1px solid var(--line);border-radius:10px;padding:10px 4px;background:var(--surface);color:var(--ink)"><button class="btn sm" type="submit">Add</button></form></section>`;
+    <form class="row wrap todoadd g8" data-role="${role}"><input maxlength="100" placeholder="Add a job" aria-label="New job" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)"><input type="date" aria-label="Due date" style="width:150px;flex:none;border:1px solid var(--line);border-radius:10px;padding:10px 4px;background:var(--surface);color:var(--ink)"><button class="btn sm" type="submit">Add</button></form></section>`;
 }
 TEAM.home.mech.push({o:5, fn:c => todoCard("mech", "Jobs List")});
 TEAM.home.coach.push({o:4, fn:c => todoCard("coach", "Team Manager")});
@@ -698,13 +701,13 @@ function openTrack(key){
   const v = venues().find(x=>x.key===key) || {key, name:key, races:[]}; const doc = trackDoc(key) || {key, name:v.name, lines:[], notes:""};
   const runs = v.races.flatMap(r => (r.runs||[]).map(x => Object.assign({race:r}, x)));
   const best = v.races.filter(r=>r.result&&r.result.time).sort((a,b)=>a.result.time-b.result.time)[0];
-  openSheet(`<div class="sheethead"><div style="min-width:0"><span class="label">Line scout · track library</span><h2 style="font-size:30px">${esc(v.name)}</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead"><div class="mw0"><span class="label">Line scout · track library</span><h2 class="t30">${esc(v.name)}</h2></div>${closeBtn}</div>
     ${best?`<div class="advice ok">Best here: <b>${esc(fmtTime(best.result.time))}</b> at ${esc(best.name)} (${esc(best.date.slice(0,4))})${pctBehind(best.result)!=null?`, ${pctBehind(best.result).toFixed(1)}% back`:""}.</div>`:""}
     <section class="card stack"><span class="label">Races here</span>${v.races.length?v.races.map(r=>`<div class="dayitem"><span class="tag">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(r.date.slice(0,4))} · ${(r.sections||[]).length} sections · ${(r.runs||[]).length} practice runs${r.result&&r.result.time?` · ${esc(fmtTime(r.result.time))}`:""}</div></div><button class="btn sm ghost" data-act="race" data-id="${esc(r.id)}" data-tab2="track">Open</button></div>`).join(""):`<div class="small muted">No races here yet.</div>`}</section>
     <section class="card stack"><span class="label">Line choices</span>
       ${(doc.lines||[]).map((l,i)=>`<div class="stack" style="gap:4px;border-top:1px solid var(--line);padding-top:8px"><div class="row between"><b>${esc(l.f)}</b><button class="linkbtn small" data-act="linerm" data-k="${esc(key)}" data-i="${i}">Remove</button></div><div class="small"><span class="chip" style="${l.pick==="A"?"background:var(--accent);color:var(--accent-ink);border-color:var(--accent)":""}">A</span> ${esc(l.a||"–")}</div><div class="small"><span class="chip" style="${l.pick==="B"?"background:var(--accent);color:var(--accent-ink);border-color:var(--accent)":""}">B</span> ${esc(l.b||"–")}</div>${l.cond?`<div class="small muted">Switch when: ${esc(l.cond)}</div>`:""}</div>`).join("")}
-      <form id="lineadd" class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:10px" data-k="${esc(key)}"><input id="ln-f" maxlength="60" placeholder="Feature, e.g. Rock garden after the bridge" aria-label="Feature"><input id="ln-a" maxlength="100" placeholder="A line (fast)" aria-label="A line"><input id="ln-b" maxlength="100" placeholder="B line (safe)" aria-label="B line">
-        <div class="seg" style="display:flex" id="ln-pick"><button type="button" data-v="A" aria-pressed="true" style="flex:1;min-height:40px">Race A</button><button type="button" data-v="B" aria-pressed="false" style="flex:1;min-height:40px">Race B</button></div>
+      <form id="lineadd" class="stack g8 rule10" data-k="${esc(key)}"><input id="ln-f" maxlength="60" placeholder="Feature, e.g. Rock garden after the bridge" aria-label="Feature"><input id="ln-a" maxlength="100" placeholder="A line (fast)" aria-label="A line"><input id="ln-b" maxlength="100" placeholder="B line (safe)" aria-label="B line">
+        <div class="seg" style="display:flex" id="ln-pick"><button type="button" data-v="A" aria-pressed="true" class="f1 h40">Race A</button><button type="button" data-v="B" aria-pressed="false" class="f1 h40">Race B</button></div>
         <input id="ln-c" maxlength="80" placeholder="Switch when (wet roots, braking bumps)" aria-label="Condition"><button class="btn sm primary" type="submit">Add line choice</button></form></section>
     <section class="card stack"><span class="label">Notes for next year</span><textarea id="tr-notes" data-k="${esc(key)}" placeholder="Parking, what the dirt is like, where you lost time">${esc(doc.notes||"")}</textarea></section>
     ${runs.length?`<details class="ref card"><summary>All practice runs here (${runs.length})</summary>${runs.map(x=>`<div class="small" style="border-top:1px solid var(--line);padding-block:6px">${esc(x.race.date.slice(0,4))} run ${x.n}: feel ${x.feel||"–"}/5${x.time?` · ${esc(fmtTime(x.time))}`:""}${x.note?` · ${esc(x.note)}`:""}</div>`).join("")}</details>`:""}`);
@@ -730,7 +733,7 @@ function openReview(){
   const bms = Store.benchmarks.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||""));
   const gains = BENCH.map(b => { const v = bms.filter(x=>x.date <= ymd(new Date(pm.getFullYear(), pm.getMonth()+1, 0))).map(x=>x[b.k]).filter(x=>x!=null&&x!==""); return v.length>1 ? `${b.name}: ${v[v.length-2]} → ${v[v.length-1]} ${b.unit}` : null; }).filter(Boolean);
   const delta = (a,b) => b ? (a>b?` <span style="color:var(--good)">▲ ${a-b}</span>`:a<b?` <span class="muted">▼ ${b-a}</span>`:"") : "";
-  openSheet(`<div class="sheethead"><div><span class="label">Head coach · monthly review</span><h2 style="font-size:30px">${MON[pm.getMonth()]} in one screen</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead"><div><span class="label">Head coach · monthly review</span><h2 class="t30">${MON[pm.getMonth()]} in one screen</h2></div>${closeBtn}</div>
     <div class="grid3 card"><div><div class="big">${s.str}${delta(s.str,s0.str)}</div><div class="small muted">strength</div></div><div><div class="big">${s.rides}${delta(s.rides,s0.rides)}</div><div class="small muted">rides and skills</div></div><div><div class="big">${s.mind}${delta(s.mind,s0.mind)}</div><div class="small muted">mind sessions</div></div></div>
     ${gains.length?`<section class="card stack"><span class="label">Benchmark changes</span><ul class="evlist">${gains.map(g=>`<li>${esc(g)}</li>`).join("")}</ul></section>`:""}
     ${s.races.length?`<section class="card stack"><span class="label">Races</span>${s.races.map(raceLine).join("")}</section>`:""}
@@ -741,7 +744,7 @@ function openReview(){
 }
 function monthFocus(){ const rv = Store.settings.reviews||{}; const k = Object.keys(rv).sort().pop(); if (!k || !rv[k].focus) return null; const at = rv[k].at||0; return (Date.now()-at) < 45*86400000 ? rv[k] : null; }
 TEAM.brief.push(c => reviewDue(c) ? [{p:3.9, role:"coach", t:"First Sunday: your monthly review is ready. Five minutes.", act:"review", btn:"Start"}] : []);
-TEAM.home.coach.push({o:15, fn:c => { const f = monthFocus(); return `<section class="card row between" style="gap:12px"><div style="min-width:0;flex:1"><span class="label">Monthly review</span><div style="font-weight:700">${f?`Focus: ${esc(f.focus)}`:"First Sunday of each month"}</div></div><button class="btn sm ${reviewDue(c)?"primary":"ghost"}" data-act="review">${reviewDue(c)?"Start":"Open"}</button></section>`; }});
+TEAM.home.coach.push({o:15, fn:c => { const f = monthFocus(); return `<section class="card row between g12"><div class="grow0"><span class="label">Monthly review</span><div class="fw7">${f?`Focus: ${esc(f.focus)}`:"First Sunday of each month"}</div></div><button class="btn sm ${reviewDue(c)?"primary":"ghost"}" data-act="review">${reviewDue(c)?"Start":"Open"}</button></section>`; }});
 // the month's focus beats a season goal in the brief, unless a fresh race debrief has its own
 { const i = TEAM.brief.findIndex(f => /Season goal: /.test(f.toString())); if (i>=0){ const _f = TEAM.brief[i]; TEAM.brief[i] = c => { const mf = monthFocus(); const lf = latestFocus(); if (mf && !(lf && lf.race.debrief && lf.race.debrief.at > (mf.at||0))) return [{p:5, role:"coach", t:`This month's focus: ${mf.focus}.`}]; return _f(c); }; } }
 
@@ -750,7 +753,7 @@ async function team3Click(a, t){
   switch(a){
     case "tododone": { const td = Store.todos.find(x=>x.id===t.dataset.id); if (td){ await Store.put("todos", Object.assign({}, td, {done:true, doneAt:Date.now()})); toast("Done. One less thing."); } return true; }
     case "track": openTrack(t.dataset.k); return true;
-    case "trackadd": { openSheet(`<div class="sheethead"><div><span class="label">Track library</span><h2 style="font-size:30px">Add a track</h2></div>${closeBtn}</div><form id="trknew" class="stack"><div class="field"><label for="tk-n">Venue or trail</label><input id="tk-n" maxlength="60" required placeholder="e.g. Your local hill"></div><button class="btn primary block" type="submit">Add</button></form>`); return true; }
+    case "trackadd": { openSheet(`<div class="sheethead"><div><span class="label">Track library</span><h2 class="t30">Add a track</h2></div>${closeBtn}</div><form id="trknew" class="stack"><div class="field"><label for="tk-n">Venue or trail</label><input id="tk-n" maxlength="60" required placeholder="e.g. Your local hill"></div><button class="btn primary block" type="submit">Add</button></form>`); return true; }
     case "linerm": { const d = trackDoc(t.dataset.k); if (d){ const ls = (d.lines||[]).slice(); ls.splice(Number(t.dataset.i),1); await trackSave(t.dataset.k, {lines:ls}); } openTrack(t.dataset.k); return true; }
     case "review": openReview(); return true;
     case "revsave": { const notes = {}; overlay.querySelectorAll("[data-rev]").forEach(i => { if (i.value.trim()) notes[i.dataset.rev] = i.value.trim(); }); const rv = Object.assign({}, Store.settings.reviews||{}, {[t.dataset.k]:{notes, focus:$("#rev-focus").value.trim(), at:Date.now()}}); await Store.setSettings({reviews:rv}); closeOverlay(); toast("Review saved. New month, one focus."); return true; }
@@ -783,13 +786,13 @@ function cafCard(){
   return `<section class="card stack"><span class="label">Caffeine trials</span>
     <div class="small muted">Try it on 2 training days before race day. Start low${w?`: ${r10(w*2)} to ${r10(w*3)} mg (2 to 3 mg/kg)`:" (2 to 3 mg/kg)"}, about 60 min before. DH rewards calm and alert, not jittery.</div>
     ${b?`<div class="advice ok">Best so far: <b>${esc(b.mg)} mg, ${esc(b.minBefore||60)} min before</b> (focus ${b.focus}/5, nerves ${b.nerves}/5). Your race plan uses this.</div>`:""}
-    ${ts.slice(0,4).map(x=>`<div class="row between small" style="border-top:1px solid var(--line);padding-top:6px"><span>${esc(fmtD(parseYmd(x.date)))} · ${esc(x.mg)} mg at −${esc(x.minBefore||60)} · focus ${x.focus||"–"}, nerves ${x.nerves||"–"}, sleep ${x.sleep||"–"}</span><button class="linkbtn" data-act="fueldel" data-id="${esc(x.id)}">Remove</button></div>`).join("")}
+    ${ts.slice(0,4).map(x=>`<div class="row between small rule6"><span>${esc(fmtD(parseYmd(x.date)))} · ${esc(x.mg)} mg at −${esc(x.minBefore||60)} · focus ${x.focus||"–"}, nerves ${x.nerves||"–"}, sleep ${x.sleep||"–"}</span><button class="linkbtn" data-act="fueldel" data-id="${esc(x.id)}">Remove</button></div>`).join("")}
     <button class="btn sm ghost" data-act="caftrial">+ Log a trial</button></section>`;
 }
 function openCafTrial(){
   const st = {focus:null, nerves:null, sleep:null}; const w = wkg();
   const sc = (k, label, lo, hi) => `<div class="field"><label>${label}</label><div class="scale" data-cq="${k}">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>${lo}</span><span>${hi}</span></div></div>`;
-  openSheet(`<div class="sheethead"><div><span class="label">Nutritionist</span><h2 style="font-size:30px">Caffeine trial</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead"><div><span class="label">Nutritionist</span><h2 class="t30">Caffeine trial</h2></div>${closeBtn}</div>
     <div class="grid2"><div class="field"><label for="cf-mg">Dose (mg)</label><input id="cf-mg" type="number" inputmode="numeric" value="${w?r10(w*2.5):200}"></div><div class="field"><label for="cf-min">Minutes before riding</label><input id="cf-min" type="number" inputmode="numeric" value="60"></div></div>
     <div class="small muted">Coffee is about 80 to 120 mg a cup, a gel 25 to 100 mg, a caffeine pill usually 100 or 200 mg.</div>
     ${sc("focus","Focus on the bike","Foggy","Sharp")}${sc("nerves","Jitters or nerves","Calm","Shaky")}${sc("sleep","Sleep that night","Poor","Normal")}
@@ -807,8 +810,8 @@ function hydCard(){
     <div class="small muted">Weigh in before and after a long park or practice day. Keep the loss under 2%, then drink back 150% of what you lost over the next few hours, with a little salt.</div>
     ${last?`<div class="advice ${hydLoss(last)>=2?"warn":"ok"}">Last: lost <b>${hydLoss(last).toFixed(1)}%</b> (${(last.pre-last.post).toFixed(1)} kg) on ${esc(fmtD(parseYmd(last.date)))}. ${hydLoss(last)>=2?"Too much: drink more through the day.":"Good."} Drink back about <b>${(Math.max(0,last.pre-last.post)*1.5).toFixed(1)} L</b>.</div>`:""}
     ${hs.length>1?`<div class="small muted">Your typical loss: ${avg.toFixed(1)}% over ${hs.length} days.</div>`:""}
-    <form id="hydform" class="stack" style="gap:8px"><div class="grid3"><div class="field compact"><label for="hy-pre">Before (kg)</label><input id="hy-pre" type="number" inputmode="decimal" step="0.1" value="${esc(wkg()||"")}"></div><div class="field compact"><label for="hy-post">After (kg)</label><input id="hy-post" type="number" inputmode="decimal" step="0.1"></div><div class="field compact"><label for="hy-drank">Drank (L)</label><input id="hy-drank" type="number" inputmode="decimal" step="0.1"></div></div>
-      <button type="button" class="check" id="hy-hot" aria-pressed="false"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)">Hot day</span></button>
+    <form id="hydform" class="stack g8"><div class="grid3"><div class="field compact"><label for="hy-pre">Before (kg)</label><input id="hy-pre" type="number" inputmode="decimal" step="0.1" value="${esc(wkg()||"")}"></div><div class="field compact"><label for="hy-post">After (kg)</label><input id="hy-post" type="number" inputmode="decimal" step="0.1"></div><div class="field compact"><label for="hy-drank">Drank (L)</label><input id="hy-drank" type="number" inputmode="decimal" step="0.1"></div></div>
+      <button type="button" class="check" id="hy-hot" aria-pressed="false"><span class="box">✓</span><span class="plain">Hot day</span></button>
       <button class="btn sm primary" type="submit">Work it out</button></form></section>`;
 }
 
@@ -841,13 +844,13 @@ DEFAULT_KIT.push("Salty snacks (pretzels, jerky)","Recovery shake or chocolate m
 
 /* ----- race-day check on the Result tab ----- */
 function fuelCheckHtml(r){
-  const fc = r.fuelCheck||{}; const q = (k, t) => `<div class="row between small" style="gap:8px"><span>${t}</span><span class="seg" style="display:flex"><button type="button" data-act="fcheck" data-id="${esc(r.id)}" data-k="${k}" data-v="1" aria-pressed="${fc[k]===true}" style="min-height:36px;padding:4px 12px">Yes</button><button type="button" data-act="fcheck" data-id="${esc(r.id)}" data-k="${k}" data-v="0" aria-pressed="${fc[k]===false}" style="min-height:36px;padding:4px 12px">No</button></span></div>`;
+  const fc = r.fuelCheck||{}; const q = (k, t) => `<div class="row between small g8"><span>${t}</span><span class="seg" style="display:flex"><button type="button" data-act="fcheck" data-id="${esc(r.id)}" data-k="${k}" data-v="1" aria-pressed="${fc[k]===true}" style="min-height:36px;padding:4px 12px">Yes</button><button type="button" data-act="fcheck" data-id="${esc(r.id)}" data-k="${k}" data-v="0" aria-pressed="${fc[k]===false}" style="min-height:36px;padding:4px 12px">No</button></span></div>`;
   return `<section class="card stack"><span class="label">Race-day fuel check</span>${q("ate","Ate to plan?")}${q("drank","Drank to plan?")}${q("caf","Caffeine on time (or skipped on purpose)?")}${(fc.ate===false||fc.drank===false||fc.caf===false)?`<div class="small muted">Noted.</div>`:""}</section>`;
 }
 { const _res4 = raceResultHtml; raceResultHtml = r => { const h = _res4(r); const i = h.indexOf('<section class="card stack"><span class="label">Where it went wrong'); return i>=0 ? h.slice(0,i) + fuelCheckHtml(r) + h.slice(i) : h + fuelCheckHtml(r); }; }
 
 /* ----- Nutritionist home and brief ----- */
-TEAM.home.fuel.push({o:30, fn:c => { const nr = nextRace(c.today); return nr && daysTo(nr.date) <= 21 ? `<section class="card row between" style="gap:12px"><div style="min-width:0;flex:1"><span class="label">Race weekend</span><div style="font-weight:700">${esc(nr.name)}</div></div><button class="btn sm primary" data-act="race" data-id="${esc(nr.id)}" data-tab2="day">Open</button></section>` : ""; }});
+TEAM.home.fuel.push({o:30, fn:c => { const nr = nextRace(c.today); return nr && daysTo(nr.date) <= 21 ? `<section class="card row between g12"><div class="grow0"><span class="label">Race weekend</span><div class="fw7">${esc(nr.name)}</div></div><button class="btn sm primary" data-act="race" data-id="${esc(nr.id)}" data-tab2="day">Open</button></section>` : ""; }});
 TEAM.home.fuel.push({o:50, fn:c => hydCard()});
 TEAM.home.fuel.push({o:60, fn:c => cafCard()});
 TEAM.brief.push(c => { const nr = nextRace(c.today); if (!nr || !wkg()) return []; const d = daysTo(startDate(nr)); const out = [];
@@ -870,8 +873,8 @@ function suggestSetup(r, cond){
 function setupLibCard(){
   const b = mechBike(); const ss = (Store.setups||[]).filter(x => !b || !x.bike || x.bike===b.id).sort(byDate);
   return `<section class="card stack"><span class="label">Setup library${b?` · ${esc(b.name)}`:""}</span>${mechBikeRow()}${b?`<button type="button" class="btn sm ghost" data-act="sutest" data-id="${esc(b.id)}">Setup testing</button>`:""}
-    ${ss.length?ss.map(s=>`<div class="stack" style="gap:2px;border-top:1px solid var(--line);padding-top:8px"><div class="row between"><b>${esc(s.venue)} · ${esc(s.cond||"Any")}</b><span class="row" style="gap:12px">${b?`<button class="linkbtn small" data-act="setupuse" data-id="${esc(s.id)}">Use</button>`:""}<button class="linkbtn small" data-act="setuprm" data-id="${esc(s.id)}">Remove</button></span></div><div class="small muted">${esc(fmtD(parseYmd(s.date)))} · ${esc(setupSummary(s.vals)||"no numbers")}</div>${s.notes?`<div class="small">${esc(s.notes)}</div>`:""}</div>`).join(""):""}
-    ${b?`<form id="setupsave" class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:10px"><div class="small">Save <b>${esc(b.name)}</b>'s setup as it is now:</div><input id="su-venue" maxlength="60" placeholder="Track or venue" aria-label="Venue" list="su-venues"><datalist id="su-venues">${venues().map(v=>`<option value="${esc(v.name)}">`).join("")}</datalist><div class="daychips" id="su-cond">${SETUP_CONDS.map(x=>`<button type="button" data-v="${x}" aria-pressed="${x==="Dry"}">${x}</button>`).join("")}</div><input id="su-notes" maxlength="100" placeholder="How it felt" aria-label="Notes"><button class="btn sm primary" type="submit">Save to library</button></form>`:`<div class="small muted">Add your bike first.</div>`}</section>`;
+    ${ss.length?ss.map(s=>`<div class="stack" style="gap:2px;border-top:1px solid var(--line);padding-top:8px"><div class="row between"><b>${esc(s.venue)} · ${esc(s.cond||"Any")}</b><span class="row g12">${b?`<button class="linkbtn small" data-act="setupuse" data-id="${esc(s.id)}">Use</button>`:""}<button class="linkbtn small" data-act="setuprm" data-id="${esc(s.id)}">Remove</button></span></div><div class="small muted">${esc(fmtD(parseYmd(s.date)))} · ${esc(setupSummary(s.vals)||"no numbers")}</div>${s.notes?`<div class="small">${esc(s.notes)}</div>`:""}</div>`).join(""):""}
+    ${b?`<form id="setupsave" class="stack g8 rule10"><div class="small">Save <b>${esc(b.name)}</b>'s setup as it is now:</div><input id="su-venue" maxlength="60" placeholder="Track or venue" aria-label="Venue" list="su-venues"><datalist id="su-venues">${venues().map(v=>`<option value="${esc(v.name)}">`).join("")}</datalist><div class="daychips" id="su-cond">${SETUP_CONDS.map(x=>`<button type="button" data-v="${x}" aria-pressed="${x==="Dry"}">${x}</button>`).join("")}</div><input id="su-notes" maxlength="100" placeholder="How it felt" aria-label="Notes"><button class="btn sm primary" type="submit">Save to library</button></form>`:`<div class="small muted">Add your bike first.</div>`}</section>`;
 }
 TEAM.home.mech.push({o:30, fn:c => setupLibCard()});
 { const _pr = racePracticeHtml; racePracticeHtml = r => { const sg = suggestSetup(r, r.cond); const cond = r.cond||null;
@@ -884,7 +887,7 @@ function tireCard(){
   const b = mechBike(); const ts = tiresOn().filter(x => !b || !x.bike || x.bike===b.id);
   return `<section class="card stack"><span class="label">Tires${b?` · ${esc(b.name)}`:""}</span>${mechBikeRow()}
     ${ts.length?ts.map(t=>{ const bk = Store.bikes.find(x=>x.id===t.bike); const h = bk ? rideHours(bk, t.fitted) : 0; return `<div class="dayitem"><span class="tag">${ico("tire")}</span><div class="grow"><b>${esc(t.model||"Tire")}</b><div class="small muted">${t.pos==="R"?"Rear":"Front"} · Fitted ${esc(fmtD(parseYmd(t.fitted)))} · ${h} h ridden${t.psi?` · ${esc(t.psi)} psi`:""}${t.insert?` · ${esc(t.insert)}`:""}${t.notes?` · ${esc(t.notes)}`:""}</div></div><button class="linkbtn small" data-act="tireoff" data-id="${esc(t.id)}">Replaced</button></div>`; }).join(""):``}
-    ${b?`<form id="tireadd" class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:10px"><div class="seg" style="display:flex" id="ti-pos"><button type="button" data-v="F" aria-pressed="true" style="flex:1;min-height:40px">Front</button><button type="button" data-v="R" aria-pressed="false" style="flex:1;min-height:40px">Rear</button></div><input id="ti-model" maxlength="50" placeholder="Model and casing" aria-label="Tire model"><div class="grid2"><input id="ti-psi" maxlength="10" placeholder="psi" aria-label="Pressure"><input id="ti-ins" maxlength="30" placeholder="Insert (optional)" aria-label="Insert"></div><input id="ti-date" type="date" value="${todayKey()}" aria-label="Date fitted"><button class="btn sm ghost" type="submit">Log tire fitted</button></form>`:""}</section>`;
+    ${b?`<form id="tireadd" class="stack g8 rule10"><div class="seg" style="display:flex" id="ti-pos"><button type="button" data-v="F" aria-pressed="true" class="f1 h40">Front</button><button type="button" data-v="R" aria-pressed="false" class="f1 h40">Rear</button></div><input id="ti-model" maxlength="50" placeholder="Model and casing" aria-label="Tire model"><div class="grid2"><input id="ti-psi" maxlength="10" placeholder="psi" aria-label="Pressure"><input id="ti-ins" maxlength="30" placeholder="Insert (optional)" aria-label="Insert"></div><input id="ti-date" type="date" value="${todayKey()}" aria-label="Date fitted"><button class="btn sm ghost" type="submit">Log tire fitted</button></form>`:""}</section>`;
 }
 TEAM.home.mech.push({o:20, fn:c => tireCard()});
 let tirePos = "F";
@@ -902,7 +905,7 @@ async function bikeNoteToMech(r, note){
   const hint = (BIKE_HINTS.find(([re]) => re.test(note||""))||[])[1];
   await Store.put("todos", {role:"mech", text:`${raceShort(r)} practice: "${(note||"bike issue").slice(0,80)}"${hint?` · Try: ${hint}`:""}`, src:r.id+"|pr"+Date.now(), done:false, savedAt:Date.now()});
 }
-{ const _prh = racePracticeHtml; racePracticeHtml = r => { const h = _prh(r); const st = overlay._prun || {}; const tog = `<button type="button" class="check" data-pbike="1" aria-pressed="${!!st.bike}"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)">Bike issue: send this note to the mechanic</span></button>`; return h.replace('<button class="btn primary block" data-act="prsave"', tog + '<button class="btn primary block" data-act="prsave"'); }; }
+{ const _prh = racePracticeHtml; racePracticeHtml = r => { const h = _prh(r); const st = overlay._prun || {}; const tog = `<button type="button" class="check" data-pbike="1" aria-pressed="${!!st.bike}"><span class="box">✓</span><span class="plain">Bike issue: send this note to the mechanic</span></button>`; return h.replace('<button class="btn primary block" data-act="prsave"', tog + '<button class="btn primary block" data-act="prsave"'); }; }
 document.addEventListener("click", e => { const b = e.target.closest("[data-pbike]"); if (!b) return; const st = overlay._prun || (overlay._prun = {feel:null, good:[], bad:[], crash:false}); st.bike = !st.bike; b.setAttribute("aria-pressed", String(st.bike)); });
 
 /* ----- clicks and forms ----- */
@@ -947,6 +950,6 @@ function splitsHtml(r){
 }
 { const _resH = raceResultHtml; raceResultHtml = r => splitsHtml(r) + _resH(r); }
 TEAM.home.trainer.push({o:91, fn:c => { const hs = (Store.niggles||[]).filter(n=>n.resolved).sort((a,b)=>(b.date||"").localeCompare(a.date||"")); if (!hs.length) return "";
-  return `<section class="card stack"><span class="label">Health history</span>${hs.map(n=>`<div class="small" style="border-top:1px solid var(--line);padding-top:6px"><b>${esc(n.area)}</b> · ${esc(fmtD(parseYmd(n.date)))} ${esc(n.date.slice(0,4))}${n.note?`<br>${esc(n.note)}`:""}</div>`).join("")}</section>`; }});
+  return `<section class="card stack"><span class="label">Health history</span>${hs.map(n=>`<div class="small rule6"><b>${esc(n.area)}</b> · ${esc(fmtD(parseYmd(n.date)))} ${esc(n.date.slice(0,4))}${n.note?`<br>${esc(n.note)}`:""}</div>`).join("")}</section>`; }});
 TEAM.home.fuel.push({o:12, fn:c => { const h = Store.settings.fuelHistory||[]; if (!h.length) return "";
   return `<section class="card stack"><span class="label">Your history</span><ul class="evlist">${h.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></section>`; }});

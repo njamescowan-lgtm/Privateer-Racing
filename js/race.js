@@ -90,7 +90,7 @@ function loadCard(c){
   let msg = "";
   if (avg && cur > avg*1.2) msg = `Heavy week: ${Math.round((cur/avg-1)*100)}% above your 4-week average. Turn the assist up to Tour+ or Cargo on your commutes rather than skipping strength.`;
   else if (avg && cur && cur < avg*0.6 && c.today.getDay()===0) msg = "A light week compared with your recent average. Fine for a taper or recovery week.";
-  return `<section class="card stack"><h3 style="font-size:22px">Training load</h3>${msg?`<div class="small muted">${esc(msg)}</div>`:""}
+  return `<section class="card stack"><h3 class="t22">Training load</h3>${msg?`<div class="small muted">${esc(msg)}</div>`:""}
     <svg viewBox="0 0 ${W0} ${H0}" role="img" aria-label="Weekly training load, program weeks ${startWk+1} to ${end+1}" style="width:100%;height:auto"><line x1="0" y1="${H0-16}" x2="${W0}" y2="${H0-16}" stroke="var(--line)"/>${bars}</svg>
     <details class="ref"><summary>Numbers</summary>${wks.slice().reverse().map(x=>`<div class="row between small" style="padding-block:4px;border-top:1px solid var(--line)"><span>Week ${x.w+1} · ${esc(planLabel(planAt(x.w)))}</span><b class="num">${x.load}</b></div>`).join("")}</details></section>`;
 }
@@ -100,7 +100,7 @@ const fmtTime = s => { if (s==null) return ""; const r = Math.round(s*10)/10, se
 const parseTime = t => { t = String(t||"").trim(); if (!t) return null; const m0 = t.match(/^(\d+):(\d{1,2}(?:\.\d+)?)$/); if (m0) return Number(m0[1])*60+Number(m0[2]); const n = Number(t); return isFinite(n) && n>0 ? n : null; };
 function testsCard(){
   const tests = Store.sessions.filter(s=>s.w==="X" && s.act==="test" && s.time).sort((a,b)=>a.date.localeCompare(b.date));
-  let h = `<section class="card stack"><div class="row between"><h3 style="font-size:22px">Timed test runs</h3><button class="btn sm ghost" data-act="quicklog" data-w="test">+ Test run</button></div>`;
+  let h = `<section class="card stack"><div class="row between"><h3 class="t22">Timed test runs</h3><button class="btn sm ghost" data-act="quicklog" data-w="test">+ Test run</button></div>`;
   if (!tests.length) return h + `</section>`;
   const by = {}; tests.forEach(t => (by[t.place||"Unnamed section"] = by[t.place||"Unnamed section"] || []).push(t));
   Object.entries(by).forEach(([pl, ts]) => { const f = ts[0].time, l = ts[ts.length-1].time;
@@ -111,18 +111,18 @@ function testsCard(){
 /* races sheet (Step 3 adds the full race pages) */
 function openRaces(){
   const rs = racesSorted();
-  let h = `<div class="sheethead"><div><span class="label">Season</span><h2 style="font-size:30px">Your races</h2></div>${closeBtn}</div>
+  let h = `<div class="sheethead"><div><span class="label">Season</span><h2 class="t30">Your races</h2></div>${closeBtn}</div>
     `;
   if (rs.length) h += `<div class="card">${rs.map(r=>`<button class="dayitem" data-act="raceedit" data-id="${esc(r.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag ${r.pri==="B"?"":"done"}">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(fmtDow(parseYmd(r.date)))}${Number(r.days)>1?` to ${esc(fmtD(parseYmd(raceDay(r))))}`:""}${r.confirmed?"":" · date not confirmed"}</div></div></button>`).join("")}</div>`;
   const missing = RACE_PRESETS.filter(p => !rs.some(r=>r.preset===p.k));
-  if (missing.length) h += `<div class="card stack"><span class="label">${rs.length?"Add more":"Add your races"}</span>${missing.map(p=>`<button type="button" class="check" data-preset="${p.k}" aria-pressed="${!rs.length && !!p.on}"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)"><b>${esc(p.name)}</b> · ${p.pri==="B"?"B, tune-up":"A, target"}<br><span class="small muted">${esc(fmtDow(parseYmd(p.date)))} · ${esc(p.note)}</span></span></button>`).join("")}<button class="btn primary block" data-act="addpresets">Add selected</button></div>`;
+  if (missing.length) h += `<div class="card stack"><span class="label">${rs.length?"Add more":"Add your races"}</span>${missing.map(p=>`<button type="button" class="check" data-preset="${p.k}" aria-pressed="${!rs.length && !!p.on}"><span class="box">✓</span><span class="plain"><b>${esc(p.name)}</b> · ${p.pri==="B"?"B, tune-up":"A, target"}<br><span class="small muted">${esc(fmtDow(parseYmd(p.date)))} · ${esc(p.note)}</span></span></button>`).join("")}<button class="btn primary block" data-act="addpresets">Add selected</button></div>`;
   h += `<button class="btn ghost block" data-act="raceedit">+ Add another race</button>`;
   openSheet(h);
   overlay.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed")!=="true"))));
 }
 function openRaceEdit(id){
   const ex = id ? Store.races.find(r=>r.id===id) : null; const r = ex || {pri:"A", days:1, runMin:3};
-  openSheet(`<div class="sheethead"><div><span class="label">${ex?"Edit race":"New race"}</span><h2 style="font-size:30px">${ex?esc(ex.name):"Add a race"}</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead"><div><span class="label">${ex?"Edit race":"New race"}</span><h2 class="t30">${ex?esc(ex.name):"Add a race"}</h2></div>${closeBtn}</div>
     <form id="raceform" class="stack">
       <div class="field"><label for="rc-name">Race</label><input id="rc-name" required maxlength="80" value="${esc(r.name||"")}" placeholder="e.g. BC Cup Silver Star"></div>
       <div class="grid2"><div class="field"><label for="rc-venue">Venue</label><input id="rc-venue" maxlength="60" value="${esc(r.venue||"")}"></div>
@@ -130,8 +130,8 @@ function openRaceEdit(id){
       <div class="grid2"><div class="field"><label for="rc-days">Days</label><select id="rc-days">${[1,2,3].map(n=>`<option ${Number(r.days)===n?"selected":""}>${n}</option>`).join("")}</select></div>
         <div class="field"><label for="rc-run">Run length (min)</label><input id="rc-run" type="number" inputmode="decimal" min="1" max="10" step="0.5" value="${esc(r.runMin||"")}"></div></div>
       <div class="field"><label>Priority</label><div class="daychips"><button type="button" data-pri="A" aria-pressed="${r.pri!=="B"}">A: target race</button><button type="button" data-pri="B" aria-pressed="${r.pri==="B"}">B: tune-up</button></div></div>
-      <button type="button" class="check" id="rc-head" aria-pressed="${!!(ex && headlineRace() && headlineRace().id===ex.id)}"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)">Headline target of the season</span></button>
-      <button type="button" class="check" id="rc-conf" aria-pressed="${!!r.confirmed}"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)">Date confirmed by the organizer</span></button>
+      <button type="button" class="check" id="rc-head" aria-pressed="${!!(ex && headlineRace() && headlineRace().id===ex.id)}"><span class="box">✓</span><span class="plain">Headline target of the season</span></button>
+      <button type="button" class="check" id="rc-conf" aria-pressed="${!!r.confirmed}"><span class="box">✓</span><span class="plain">Date confirmed by the organizer</span></button>
       <button class="btn primary block" type="submit">Save race</button>
     </form>
     ${ex?`<div class="confirm" data-coll="races" data-id="${esc(ex.id)}"><button type="button" class="btn sm ghost" data-act="askdel">Delete race</button></div>`:""}`);
@@ -145,10 +145,10 @@ function openRaceEdit(id){
 }
 function seasonCard(c){
   const nr = nextRace();
-  if (!racesSorted().length) return `<section class="card row between" style="gap:14px"><div style="min-width:0;flex:1"><span class="label">Race season</span><div style="font-weight:700">Add your races</div></div><button class="btn sm primary" data-act="races">Add</button></section>`;
-  if (!nr) return `<section class="card row between" style="gap:14px"><div style="min-width:0;flex:1"><span class="label">Season</span><div style="font-weight:700">No races left on the calendar</div></div><button class="btn sm ghost" data-act="races">Races</button></section>`;
+  if (!racesSorted().length) return `<section class="card row between g14"><div class="grow0"><span class="label">Race season</span><div class="fw7">Add your races</div></div><button class="btn sm primary" data-act="races">Add</button></section>`;
+  if (!nr) return `<section class="card row between g14"><div class="grow0"><span class="label">Season</span><div class="fw7">No races left on the calendar</div></div><button class="btn sm ghost" data-act="races">Races</button></section>`;
   const d = daysTo(nr.date);
-  return `<section class="card row between" style="gap:14px"><div style="min-width:0;flex:1"><span class="label">Next race${nr.pri==="B"?" · tune-up":""}</span><div style="font-weight:700">${esc(nr.name)}</div><div class="small muted">${esc(fmtDow(parseYmd(nr.date)))} · ${d<=0?"today":d===1?"tomorrow":d<70?`${d} days`:`${Math.round(d/7)} weeks`}${nr.confirmed?"":" · date not confirmed"}</div></div><button class="btn sm ghost" data-act="races">Races</button></section>`;
+  return `<section class="card row between g14"><div class="grow0"><span class="label">Next race${nr.pri==="B"?" · tune-up":""}</span><div class="fw7">${esc(nr.name)}</div><div class="small muted">${esc(fmtDow(parseYmd(nr.date)))} · ${d<=0?"today":d===1?"tomorrow":d<70?`${d} days`:`${Math.round(d/7)} weeks`}${nr.confirmed?"":" · date not confirmed"}</div></div><button class="btn sm ghost" data-act="races">Races</button></section>`;
 }
 
 async function seasonClick(a, t){
@@ -257,10 +257,10 @@ function openRace(id, tb){
   const r = raceById(id); if (!r){ closeOverlay(); return; }
   if (tb) raceTab = tb;
   const tabs = [["info","Info"],["day","Race day"],["track","Track"],["practice","Practice"],["result","Result"]];
-  let h = `<div class="sheethead"><div style="min-width:0"><span class="label">${esc(fmtDow(parseYmd(r.date)))}${r.venue?` · ${esc(r.venue)}`:""}</span><h2 style="font-size:28px">${esc(r.name)}</h2></div>${closeBtn}</div>
+  let h = `<div class="sheethead"><div class="mw0"><span class="label">${esc(fmtDow(parseYmd(r.date)))}${r.venue?` · ${esc(r.venue)}`:""}</span><h2 class="t28">${esc(r.name)}</h2></div>${closeBtn}</div>
     <div class="seg" role="tablist" style="display:flex;overflow-x:auto">${tabs.map(([k,l])=>`<button data-act="racetab" data-id="${esc(r.id)}" data-k="${k}" aria-pressed="${raceTab===k}" style="flex:1;white-space:nowrap;padding:8px 10px">${l}</button>`).join("")}</div>`;
   const twin = venueTwin(r);
-  if (twin && !(r.sections||[]).length && !r.twinDismissed) h += `<div class="banner info"><div class="stack" style="gap:8px"><span>You raced here before: <b>${esc(twin.name)}</b> (${esc(fmtD(parseYmd(twin.date)))}). Bring across last time's track map, setup and debrief?</span><div class="row wrap"><button class="btn sm primary" data-act="racecopy" data-id="${esc(r.id)}" data-from="${esc(twin.id)}">Copy them in</button><button class="btn sm ghost" data-act="racetwinno" data-id="${esc(r.id)}">No thanks</button></div></div></div>`;
+  if (twin && !(r.sections||[]).length && !r.twinDismissed) h += `<div class="banner info"><div class="stack g8"><span>You raced here before: <b>${esc(twin.name)}</b> (${esc(fmtD(parseYmd(twin.date)))}). Bring across last time's track map, setup and debrief?</span><div class="row wrap"><button class="btn sm primary" data-act="racecopy" data-id="${esc(r.id)}" data-from="${esc(twin.id)}">Copy them in</button><button class="btn sm ghost" data-act="racetwinno" data-id="${esc(r.id)}">No thanks</button></div></div></div>`;
   h += ({info:raceInfoHtml, day:raceDayHtml, track:raceTrackHtml, practice:racePracticeHtml, result:raceResultHtml})[raceTab](r);
   const keep = overlay.querySelector(".sheet") && overlay._raceId===id ? overlay.querySelector(".sheet").scrollTop : 0;
   openSheet(h); overlay._raceId = id; if (keep && overlay._raceTabWas===raceTab) overlay.querySelector(".sheet").scrollTop = keep; overlay._raceTabWas = raceTab;
@@ -282,8 +282,8 @@ function raceInfoHtml(r){
     <div class="field"><label for="ri-notes">Notes</label><textarea id="ri-notes" placeholder="Parking, shuttle, plate pickup, anything to remember">${esc(r.notes||"")}</textarea></div>
     <button class="btn primary block" type="submit">Save info</button></form>
     <section class="card stack"><span class="label">Schedule</span>
-      ${sch.length?sch.map(x=>`<div class="row between small" style="border-top:1px solid var(--line);padding-top:6px"><span><b>${esc(x.t)}</b> · ${esc(x.d?fmtDow(parseYmd(x.d)):"")}${x.time?` ${esc(minToClock(x.time,0))}`:""}</span><button class="linkbtn" data-act="schrm" data-id="${esc(r.id)}" data-k="${esc(x.k)}">Remove</button></div>`).join(""):``}
-      <form id="schadd" class="stack" style="gap:8px"><input id="sc-t" maxlength="60" placeholder="e.g. Plate pickup" aria-label="What"><div class="grid2"><input id="sc-d" type="date" value="${esc(r.date)}" aria-label="Day"><input id="sc-time" type="time" aria-label="Time"></div><button class="btn sm ghost" type="submit">Add to schedule</button></form></section>
+      ${sch.length?sch.map(x=>`<div class="row between small rule6"><span><b>${esc(x.t)}</b> · ${esc(x.d?fmtDow(parseYmd(x.d)):"")}${x.time?` ${esc(minToClock(x.time,0))}`:""}</span><button class="linkbtn" data-act="schrm" data-id="${esc(r.id)}" data-k="${esc(x.k)}">Remove</button></div>`).join(""):``}
+      <form id="schadd" class="stack g8"><input id="sc-t" maxlength="60" placeholder="e.g. Plate pickup" aria-label="What"><div class="grid2"><input id="sc-d" type="date" value="${esc(r.date)}" aria-label="Day"><input id="sc-time" type="time" aria-label="Time"></div><button class="btn sm ghost" type="submit">Add to schedule</button></form></section>
     <div class="row wrap"><button class="btn sm ghost" data-act="raceedit" data-id="${esc(r.id)}">Change name, dates or priority</button></div>`;
 }
 function bindRaceInfo(r){
@@ -307,13 +307,13 @@ function raceDayHtml(r){
       <button class="btn ghost block" data-act="routine">Start the 25-minute pre-race routine</button></section>
     <section class="card"><div class="row between"><span class="label">Kit list · ${done.size} of ${items.length}</span>${done.size?`<button class="linkbtn" data-act="kitclear" data-id="${esc(r.id)}">Untick all</button>`:""}</div>
       ${items.map((x,i)=>`<button type="button" class="check" data-act="kittick" data-id="${esc(r.id)}" data-i="${i}" aria-pressed="${done.has(i)}"><span class="box">✓</span><span>${esc(x)}</span></button>`).join("")}
-      <form id="kitadd" class="row" style="margin-top:8px;gap:8px" data-id="${esc(r.id)}"><input id="kit-new" maxlength="60" placeholder="Add an item" style="flex:1" aria-label="New kit item"><button class="btn sm ghost" type="submit">Add</button></form></section>`;
+      <form id="kitadd" class="row" style="margin-top:8px;gap:8px" data-id="${esc(r.id)}"><input id="kit-new" maxlength="60" placeholder="Add an item" class="f1" aria-label="New kit item"><button class="btn sm ghost" type="submit">Add</button></form></section>`;
 }
 function openTimelineEdit(r){
   const tl = timelineOf(r).slice().sort((a,b)=>b.m-a.m);
-  openSheet(`<div class="sheethead"><div><span class="label">${esc(r.name)}</span><h2 style="font-size:28px">Edit timeline</h2></div><button class="iconbtn" data-act="race" data-id="${esc(r.id)}" aria-label="Back">${closeBtn.match(/<svg[\s\S]*<\/svg>/)[0]}</button></div>
+  openSheet(`<div class="sheethead"><div><span class="label">${esc(r.name)}</span><h2 class="t28">Edit timeline</h2></div><button class="iconbtn" data-act="race" data-id="${esc(r.id)}" aria-label="Back">${closeBtn.match(/<svg[\s\S]*<\/svg>/)[0]}</button></div>
     
-    <div id="tlrows" class="stack" style="gap:8px">${tl.map((x,i)=>`<div class="row" style="gap:8px"><input type="number" inputmode="numeric" min="0" max="600" value="${x.m}" data-tlm="${i}" style="width:72px" aria-label="Minutes before"><input value="${esc(x.t)}" data-tlt="${i}" maxlength="140" style="flex:1" aria-label="What to do"></div>`).join("")}</div>
+    <div id="tlrows" class="stack g8">${tl.map((x,i)=>`<div class="row g8"><input type="number" inputmode="numeric" min="0" max="600" value="${x.m}" data-tlm="${i}" style="width:72px" aria-label="Minutes before"><input value="${esc(x.t)}" data-tlt="${i}" maxlength="140" class="f1" aria-label="What to do"></div>`).join("")}</div>
     <button class="btn sm ghost" data-act="tladd">+ Add a step</button>
     <button class="btn primary block" data-act="tlsave" data-id="${esc(r.id)}">Save for this race</button>
     <button class="btn ghost block" data-act="tlsave" data-id="${esc(r.id)}" data-tpl="1">Save, and use for future races too</button>
@@ -344,7 +344,7 @@ function raceTrackHtml(r){
 }
 function openSection(r, sid){
   const ex = sid ? (r.sections||[]).find(s=>s.id===sid) : null; const sec = ex || {tags:[]}; const tags = new Set(sec.tags||[]);
-  openSheet(`<div class="sheethead"><div><span class="label">${esc(r.name)} · track</span><h2 style="font-size:28px">${ex?"Edit section":"New section"}</h2></div><button class="iconbtn" data-act="race" data-id="${esc(r.id)}" aria-label="Back">${closeBtn.match(/<svg[\s\S]*<\/svg>/)[0]}</button></div>
+  openSheet(`<div class="sheethead"><div><span class="label">${esc(r.name)} · track</span><h2 class="t28">${ex?"Edit section":"New section"}</h2></div><button class="iconbtn" data-act="race" data-id="${esc(r.id)}" aria-label="Back">${closeBtn.match(/<svg[\s\S]*<\/svg>/)[0]}</button></div>
     <form id="secform" class="stack">
       <div class="field"><label for="se-name">Name</label><input id="se-name" maxlength="60" required value="${esc(sec.name||"")}" placeholder="e.g. Cheese grater slabs"></div>
       <div class="field"><label for="se-photo">Photo</label><input id="se-photo" type="file" accept="image/*"></div>
@@ -436,7 +436,7 @@ function raceResultHtml(r){
       <div class="field"><label for="db-well">What went well</label><textarea id="db-well">${esc(db.well||"")}</textarea></div>
       <div class="field"><label for="db-lost">Where you lost time</label><textarea id="db-lost">${esc(db.lost||"")}</textarea></div>
       ${secs.length?`<div class="field"><label>Sections that cost you</label><div class="daychips">${secs.map(s=>`<button type="button" data-lost="${esc(s.id)}" aria-pressed="${lost.has(s.id)}">${esc(s.name)}</button>`).join("")}</div></div>`:""}
-      <div class="field"><label>1 to 3 things to train next</label>${[0,1,2].map(i=>`<input id="db-f${i}" maxlength="80" value="${esc(f[i]||"")}" placeholder="${["e.g. Commit on steep slabs from the gate","e.g. Pedal out of flat turns","(optional)"][i]}" style="margin-top:6px">`).join("")}</div>
+      <div class="field"><label>1 to 3 things to train next</label>${[0,1,2].map(i=>`<input id="db-f${i}" maxlength="80" value="${esc(f[i]||"")}" placeholder="${["e.g. Commit on steep slabs from the gate","e.g. Pedal out of flat turns","(optional)"][i]}" class="mt6">`).join("")}</div>
     </section>
     <button class="btn primary block" type="submit">Save result and debrief</button></form>`;
 }
@@ -459,7 +459,7 @@ async function raceClick(a, t){
     case "schrm": await raceSave(id, {schedule:(r.schedule||[]).filter(x=>x.k!==t.dataset.k)}); openRace(id); return true;
     case "rdsave": await raceSave(id, {startDate:$("#rd-date").value||null, start:$("#rd-time").value||null}); toast("Start time saved"); openRace(id); return true;
     case "tledit": openTimelineEdit(r); return true;
-    case "tladd": { const box = $("#tlrows"); const i = box.children.length + Date.now()%1000; box.insertAdjacentHTML("beforeend", `<div class="row" style="gap:8px"><input type="number" inputmode="numeric" min="0" max="600" value="5" data-tlm="${i}" style="width:72px" aria-label="Minutes before"><input data-tlt="${i}" maxlength="140" style="flex:1" aria-label="What to do"></div>`); return true; }
+    case "tladd": { const box = $("#tlrows"); const i = box.children.length + Date.now()%1000; box.insertAdjacentHTML("beforeend", `<div class="row g8"><input type="number" inputmode="numeric" min="0" max="600" value="5" data-tlm="${i}" style="width:72px" aria-label="Minutes before"><input data-tlt="${i}" maxlength="140" class="f1" aria-label="What to do"></div>`); return true; }
     case "tlsave": { const rows = readTimeline(); await raceSave(id, {timeline:rows}); if (t.dataset.tpl) await Store.setSettings({timelineTpl:rows}); toast("Timeline saved"); openRace(id, "day"); return true; }
     case "tlreset": await raceSave(id, {timeline:null}); openRace(id, "day"); return true;
     case "ics": { if (!r.start){ toast("Add your start time first."); return true; } const res = await saveFile(`${r.name.replace(/[^\w]+/g,"-").toLowerCase()}-race-day.ics`, icsFor(r), "text/calendar"); if (res==="download") toast("Saved. Open it from Downloads to add to your calendar"); else if (res==="unavailable") toast("Calendar export works in the installed app."); else if (res) toast("Calendar file ready"); return true; }
@@ -500,12 +500,12 @@ function rtrBanner(){ const x = activeRtr(); if (!x) return ""; return `<div cla
 function openRtr(id){
   const x = Store.crashes.find(c=>c.id===id); if (!x || !x.rtr) return;
   const r = x.rtr; const hrs = (Date.now() - r.since)/3600000; const ready = hrs >= 24; const nextNeedsClear = RTR_STEPS[r.step] && RTR_STEPS[r.step].clear && !r.cleared;
-  openSheet(`<div class="sheethead"><div><span class="label">Crash on ${esc(fmtD(parseYmd(x.date)))}</span><h2 style="font-size:28px">Return to ride</h2></div>${closeBtn}</div>
-    <p class="muted" style="margin:0">Six steps from Canada's 2024 concussion guideline. Each step takes at least 24 hours. If symptoms come back or get worse, drop back a step. If symptoms are severe or getting worse, see a doctor now.</p>
+  openSheet(`<div class="sheethead"><div><span class="label">Crash on ${esc(fmtD(parseYmd(x.date)))}</span><h2 class="t28">Return to ride</h2></div>${closeBtn}</div>
+    <p class="muted m0">Six steps from Canada's 2024 concussion guideline. Each step takes at least 24 hours. If symptoms come back or get worse, drop back a step. If symptoms are severe or getting worse, see a doctor now.</p>
     <div class="card">${RTR_STEPS.map((s,i)=>`<div class="dayitem"><span class="tag ${i+1<r.step||r.done?"done":""}" style="${i+1===r.step&&!r.done?"background:var(--accent);color:var(--accent-ink);border-color:var(--accent)":""}">${i+1}</span><div class="grow"><b>${esc(s.t)}</b><div class="small muted">${esc(s.d)}</div></div></div>`).join("")}</div>
     ${r.done ? `<div class="advice ok">All six steps done. Welcome back.</div>` : `
     <div class="small muted">On step ${r.step} for ${hrs<48?`${Math.floor(hrs)} hours`:`${Math.floor(hrs/24)} days`}.${ready?"":` You can move on after ${Math.ceil(24-hrs)} more hours.`}</div>
-    ${RTR_STEPS[r.step] && RTR_STEPS[r.step].clear ? `<button type="button" class="check" data-act="rtrclear" data-id="${esc(x.id)}" aria-pressed="${!!r.cleared}"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)">I have a clearance letter from a doctor or nurse practitioner</span></button>` : ""}
+    ${RTR_STEPS[r.step] && RTR_STEPS[r.step].clear ? `<button type="button" class="check" data-act="rtrclear" data-id="${esc(x.id)}" aria-pressed="${!!r.cleared}"><span class="box">✓</span><span class="plain">I have a clearance letter from a doctor or nurse practitioner</span></button>` : ""}
     <button class="btn primary block" data-act="rtrnext" data-id="${esc(x.id)}" ${ready && !nextNeedsClear ? "" : "disabled"}>${r.step===6?"Done: back to racing":`Step ${r.step} done with no symptoms: go to step ${r.step+1}`}</button>
     <button class="btn ghost block" data-act="rtrback" data-id="${esc(x.id)}">Symptoms came back${r.step>1?`: drop to step ${r.step-1}`:""}</button>`}
     ${(r.hist||[]).length?`<details class="ref"><summary>History</summary>${r.hist.slice().reverse().map(h=>`<div class="small" style="border-top:1px solid var(--line);padding-block:4px">${esc(fmtDow(new Date(h.at)))}: ${esc(h.what)}</div>`).join("")}</details>`:""}`);

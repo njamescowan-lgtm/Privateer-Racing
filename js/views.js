@@ -10,7 +10,7 @@ function openDaily(ds, preset){
   const st = Object.assign({sleepH: ex.sleepH ?? null}, ex, preset||{});
   const qs = DAILY_Q.concat(TEAM.daily);
   const scale = q => `<div class="field"><label>${esc(q.t)}</label><div class="scale" data-dq="${q.k}">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-pressed="${st[q.k]===n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>${esc(q.lo)}</span><span>${esc(q.hi)}</span></div></div>`;
-  openSheet(`<div class="sheethead"><div><span class="label">Check-in · ${esc(fmtDow(parseYmd(ds)))}</span><h2 style="font-size:30px">Daily Check-In</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead"><div><span class="label">Check-in · ${esc(fmtDow(parseYmd(ds)))}</span><h2 class="t30">Daily Check-In</h2></div>${closeBtn}</div>
     
     <div class="field"><label>Sleep last night (hours)</label><div class="daychips" id="dq-sleep">${SLEEP_OPTS.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${st.sleepH===v}">${l}</button>`).join("")}</div>${!ex.date && last.sleepH?`<div class="small muted">Last time: ${esc(last.sleepH)} h</div>`:""}</div>
     ${qs.map(scale).join("")}
@@ -37,7 +37,7 @@ function render(){
   if (tab==="garage"){ tab = "team"; teamRole = "mech"; }
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab===tab)));
   if (tab==="today") renderToday(c); else if (tab==="cal") renderCal(c); else if (tab==="team") renderTeam(c); else if (tab==="race") renderRace();
-  else { if (logSub==="progress") renderProgress(c); else renderLog(); view.insertAdjacentHTML("afterbegin", `<div class="seg" role="tablist" style="display:flex;margin-bottom:4px"><button data-act="logsub" data-v="log" aria-pressed="${logSub!=="progress"}" style="flex:1">Log</button><button data-act="logsub" data-v="progress" aria-pressed="${logSub==="progress"}" style="flex:1">Progress</button></div>`); }
+  else { if (logSub==="progress") renderProgress(c); else renderLog(); view.insertAdjacentHTML("afterbegin", `<div class="seg" role="tablist" style="display:flex;margin-bottom:4px"><button data-act="logsub" data-v="log" aria-pressed="${logSub!=="progress"}" class="f1">Log</button><button data-act="logsub" data-v="progress" aria-pressed="${logSub==="progress"}" class="f1">Progress</button></div>`); }
 }
 
 function phaseChip(ph){ return `<span class="chip ph${ph}">${ph==="M" ? "Race season" : `Phase ${ph}`}</span>`; }
@@ -53,7 +53,7 @@ function renderToday(c){
 
   // phase header
   const seasonBars = Array.from({length:18}, (_,i) => `<i class="p${Math.floor(i/6)+1} ${i<c.wk?"past":""} ${i===c.wk?"now":""}"></i>`).join("");
-  h += `<section class="phasehead" style="gap:8px">
+  h += `<section class="phasehead g8">
     <div class="phaseline"><span>${c.phase==="M" ? `<b>${esc(c.title||"Race season")}</b>` : `<b>${esc(PHASES[c.phase])}</b> · Week ${c.wk+1} of 18`}</span><span class="num">${c.before ? `Starts ${fmtDow(START)}` : `${fmtD(c.weekStart)} – ${fmtD(weekEnd)}`}</span></div>
     ${c.phase!=="M" ? `<div class="season" aria-label="Season progress: week ${c.wk+1} of 18">${seasonBars}</div>` : ""}
   </section>`;
@@ -76,7 +76,7 @@ function renderToday(c){
   h += `<section class="stack"><div class="row between"><span class="label">This week</span><span class="small muted num">${doneL.size} of ${letters.length}</span></div>
     <div class="week3" style="grid-template-columns:repeat(${letters.length},1fr) 40px">${letters.map(L => {
       const s = wkSessions.filter(x=>x.w===L).sort(byDate)[0];
-      return `<button class="wtile ${s?"done":""}" data-act="preview" data-w="${L}"><span class="L">${ico(letterIco(L), 30)}</span><span class="t">${esc((L==="AC"?"A+C":L)+" · "+workoutDef(L,ctx).name)}</span>${s ? `<span class="st">✓ ${esc(DOW[parseYmd(s.date).getDay()])}</span>` : ""}</button>`;}).join("")}${flagPole(letters.length ? doneL.size/letters.length : 0)}</div></section>`;
+      return `<button class="wtile ${s?"done":""}" data-act="preview" data-w="${L}">${s?`<span class="wax" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${SKULL_P}"/></svg></span>`:""}<span class="L">${ico(letterIco(L), 30)}</span><span class="t">${esc((L==="AC"?"A+C":L)+" · "+workoutDef(L,ctx).name)}</span>${s ? `<span class="st">✓ ${esc(DOW[parseYmd(s.date).getDay()])}</span>` : ""}</button>`;}).join("")}${flagPole(letters.length ? doneL.size/letters.length : 0)}</div></section>`;
   h += checkinRow(c) + habitsRow(c);
   h += commuteCard(c);
 
@@ -87,20 +87,20 @@ function renderToday(c){
     const rd = rideDone(c.wk);
     h += `<section class="card stack"><div class="row between"><span class="label">Trail Ride</span><span class="small ${rd?"":"muted"}">${rd?"✓ Done":"1.5 to 2.5 h · Race Bike"}</span></div>
       <ol class="movelist"><li><span>V</span><span><b>${esc(sk.vision.name)}</b> · ${esc(sk.vision.target)}</span></li></ol>
-      <div class="row" style="gap:8px"><button class="btn ${rd?"ghost":"primary"}" style="flex:1" data-act="logride">Log Ride</button><button class="btn ghost" style="flex:1" data-act="skpick">Drills</button></div></section>`;
+      <div class="row g8"><button class="btn ${rd?"ghost":"primary"}" style="flex:1" data-act="logride">Log Ride</button><button class="btn ghost f1" data-act="skpick">Drills</button></div></section>`;
   }
   // intervals
   const ivCount = wkSessions.filter(s=>s.w==="I").length;
-  if (c.wk >= 5 || c.phase==="M"){ const ivp = IV_PRESETS[ivSuggest(c)]; const pt = ptestDue(c.today); h += `<section class="card row between wrap"><div style="min-width:0;flex:1"><span class="label">Interval commute · once a week</span><div style="font-weight:700">${pt?"Power test this week":esc(ivp.name)}</div><div class="small muted">${ivCount ? `✓ ${ivCount} done this week` : pt ? "20 min steady on the climb, then log the average watts." : `${esc(ivp.sub)}. ${esc(ivp.where||"")}`} Never go hard with a passenger on board.</div></div><button class="btn sm ghost" data-act="${pt?"quicklog":"preview"}" data-w="${pt?"ptest":"I"}">${pt?"Log test":"Open"}</button></section>`; }
+  if (c.wk >= 5 || c.phase==="M"){ const ivp = IV_PRESETS[ivSuggest(c)]; const pt = ptestDue(c.today); h += `<section class="card row between wrap"><div class="grow0"><span class="label">Interval commute · once a week</span><div class="fw7">${pt?"Power test this week":esc(ivp.name)}</div><div class="small muted">${ivCount ? `✓ ${ivCount} done this week` : pt ? "20 min steady on the climb, then log the average watts." : `${esc(ivp.sub)}. ${esc(ivp.where||"")}`} Never go hard with a passenger on board.</div></div><button class="btn sm ghost" data-act="${pt?"quicklog":"preview"}" data-w="${pt?"ptest":"I"}">${pt?"Log test":"Open"}</button></section>`; }
   if (!(c.wk >= 5 || c.phase==="M")) h += `<details class="ref card"><summary>Interval commute (from program week 6)</summary><p>${esc(ivClimb()[0].toUpperCase()+ivClimb().slice(1))}, Eco or Off. Never with a passenger on board. <button class="linkbtn" data-act="preview" data-w="I">Open the interval timer</button></p></details>`;
 
   if (c.phase===1){
     const bar = Store.settings.hasBar===true;
-    h += `<section class="card row between" style="gap:14px"><div style="min-width:0;flex:1"><span class="label">Pull-up bar</span><div style="font-weight:700">${bar ? "Bar moves are on" : "No bar yet: doorframe holds instead"}</div><div class="small muted">${bar ? "Dead hangs in the warm-up and Workout B finisher." : ""}</div></div><button class="btn sm ${bar?"ghost":"primary"}" data-act="togglebar" aria-pressed="${bar}">${bar?"Turn off":"I have it"}</button></section>`;
+    h += `<section class="card row between g14"><div class="grow0"><span class="label">Pull-up bar</span><div class="fw7">${bar ? "Bar moves are on" : "No bar yet: doorframe holds instead"}</div><div class="small muted">${bar ? "Dead hangs in the warm-up and Workout B finisher." : ""}</div></div><button class="btn sm ${bar?"ghost":"primary"}" data-act="togglebar" aria-pressed="${bar}">${bar?"Turn off":"I have it"}</button></section>`;
   }
   // plan adjust
   h += `<details class="ref card"><summary>Missed a week? Adjust the plan</summary>
-    <div class="row wrap" style="margin-top:10px"><button class="btn sm ghost" data-act="shift" data-d="-1">Repeat a week (shift back 1)</button>${offset<0?`<button class="btn sm ghost" data-act="shift" data-d="1">Shift forward 1</button>`:""}</div></details>`;
+    <div class="row wrap mt10"><button class="btn sm ghost" data-act="shift" data-d="-1">Repeat a week (shift back 1)</button>${offset<0?`<button class="btn sm ghost" data-act="shift" data-d="1">Shift forward 1</button>`:""}</div></details>`;
   h += `</div></details>`;
 
   view.innerHTML = h;
@@ -108,7 +108,7 @@ function renderToday(c){
 
 function renderLog(){
   const list = Store.sessions.slice().sort(byDate);
-  let h = `<div class="row between"><h2 style="font-size:28px">Training log</h2><button class="btn sm primary" data-act="quicklog">+ Log activity</button></div>`;
+  let h = `<div class="row between"><h2 class="t28">Training log</h2><button class="btn sm primary" data-act="quicklog">+ Log activity</button></div>`;
   if (!list.length){ h += `<div class="empty">Nothing logged yet.</div>`; view.innerHTML = h; return; }
   h += `<div class="hist">` + list.map(s => {
     const d = parseYmd(s.date); const p = planAt(s.wk||0);
@@ -118,7 +118,7 @@ function renderLog(){
     const feel = s.feel ? FEEL.find(f=>f.k===s.feel) : null;
     return `<div class="hitem"><button data-act="toggle" aria-expanded="false">
       <span class="L">${ico(sessIco(s), 26)}</span>
-      <span style="min-width:0"><b>${["A","B","C","AC"].includes(s.w)?esc((s.w==="AC"?"A+C":s.w)+" · "):""}${esc(title)}</b><br><span class="small muted">${esc(fmtDow(d))} · ${p.phase==="M"?esc(p.title||"Season"):`P${p.phase} W${p.week}`}${s.dur?` · ${Math.round(s.dur/60)} min`:""}${s.quick&&s.w!=="X"?" · logged after":""}${s.mini?" · 10-min version":""}</span></span>
+      <span class="mw0"><b>${["A","B","C","AC"].includes(s.w)?esc((s.w==="AC"?"A+C":s.w)+" · "):""}${esc(title)}</b><br><span class="small muted">${esc(fmtDow(d))} · ${p.phase==="M"?esc(p.title||"Season"):`P${p.phase} W${p.week}`}${s.dur?` · ${Math.round(s.dur/60)} min`:""}${s.quick&&s.w!=="X"?" · logged after":""}${s.mini?" · 10-min version":""}</span></span>
       <span class="small muted">${feel?esc(feel.t):s.rpe?`RPE ${esc(s.rpe)}`:""}</span></button>
       <div class="detail" hidden>
         ${Object.keys(bystation).length ? `<div class="kv">${Object.entries(bystation).map(([k,v])=>`<span>${esc(v.move)}</span><span>${esc(summarize(v.es))}</span>`).join("")}</div>` : ""}
@@ -185,9 +185,9 @@ let progWk = null;
 const wtOfDay = ds => { const w = (Store.weights||[]).filter(x => x.date===ds && x.kg).sort((a,b)=>(a.time||"").localeCompare(b.time||""))[0]; return w ? w.kg : null; };
 function weightRowN(days){
   const vals = days.map(wtOfDay), got = vals.filter(v=>v!=null);
-  if (days.length <= 7) return `<div class="stack" style="gap:6px"><div class="row between small"><b>Weight</b><span class="muted">${got.length?`${got[got.length-1]} kg`:""}</span></div><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;font-size:12px;text-align:center">${days.map(ds=>`<span class="muted">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}${vals.map(v=>`<span style="font-weight:600">${v==null?"·":v}</span>`).join("")}</div></div>`;
+  if (days.length <= 7) return `<div class="stack g6"><div class="row between small"><b>Weight</b><span class="muted">${got.length?`${got[got.length-1]} kg`:""}</span></div><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;font-size:13px;text-align:center">${days.map(ds=>`<span class="muted">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}${vals.map(v=>`<span style="font-weight:600">${v==null?"·":v}</span>`).join("")}</div></div>`;
   const chg = got.length > 1 ? Math.round((got[got.length-1]-got[0])*10)/10 : null;
-  return `<div class="stack" style="gap:6px"><div class="row between small"><b>Weight</b><span class="muted">${got.length?`${got[got.length-1]} kg${chg!=null?` · ${chg>0?"+":""}${chg} kg`:""}`:"No weigh-ins"}</span></div>${got.length>1?spark(vals).replace(/<circle[^>]*\/>/g,"").replace('<svg ','<svg width="100%" height="36" preserveAspectRatio="none" style="display:block" ').replace('stroke-width="2.5"','stroke-width="2.5" vector-effect="non-scaling-stroke"'):""}</div>`;
+  return `<div class="stack g6"><div class="row between small"><b>Weight</b><span class="muted">${got.length?`${got[got.length-1]} kg${chg!=null?` · ${chg>0?"+":""}${chg} kg`:""}`:"No weigh-ins"}</span></div>${got.length>1?spark(vals).replace(/<circle[^>]*\/>/g,"").replace('<svg ','<svg width="100%" height="36" preserveAspectRatio="none" style="display:block" ').replace('stroke-width="2.5"','stroke-width="2.5" vector-effect="non-scaling-stroke"'):""}</div>`;
 }
 const SKULL_P = "M12 2C7 2 4 5.5 4 10c0 2.6 1.2 4.6 3 5.8V19h2v2h2v-2h2v2h2v-2h2v-3.2c1.8-1.2 3-3.2 3-5.8 0-4.5-3-8-8-8zm-3.5 8.5a2 2 0 110-4 2 2 0 010 4zm7 0a2 2 0 110-4 2 2 0 010 4z";
 function flagPole(frac, mini){
@@ -206,15 +206,15 @@ function weekCard(c){
   const strength = Store.sessions.filter(isStrength);
   let streak = 0; for (let w=c.wk; w>=0; w--){ const n = strength.filter(s=>s.wk===w).length; if (n>=2) streak++; else if (w===c.wk) continue; else break; }
   const arrow = (d, dis, path) => `<button class="iconbtn" data-act="recapwk" data-d="${d}" aria-label="${d<0?"Previous":"Next"} week" ${dis?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="${path}"/></svg></button>`;
-  return `<section class="card stack recap" style="gap:14px"><div class="row between">${arrow(-1, wk<=0, "M15 6l-6 6 6 6")}
-    <div style="text-align:center"><span class="label">Week</span><div style="font-weight:700">${esc(planLabel(r.p))} · ${esc(fmtD(r.start))}</div></div>${arrow(1, wk>=c.wk, "M9 6l6 6-6 6")}</div>
-    <div class="grid3"><div><div class="big">${r.strength}<span style="font-size:18px;color:var(--muted)">/${r.target}</span></div><div class="small muted">strength</div></div><div><div class="big">${r.skills+r.rides}</div><div class="small muted">rides and skills</div></div><div><div class="big">${r.mins>=60?`${Math.floor(r.mins/60)}h${pad(r.mins%60)}`:r.mins+"m"}</div><div class="small muted">training time</div></div></div>
-    ${r.load||r.iv||r.other||streak||dhMinutes(days[0], days[6]) ? `<div class="row wrap small" style="gap:6px">${dhMinutes(days[0], days[6])?`<span class="chip">DH-Bike ${dhHrs(dhMinutes(days[0], days[6]))} h</span>`:""}${r.load?`<span class="chip">Load ${r.load}</span>`:""}${r.iv?`<span class="chip">${r.iv} interval${r.iv>1?"s":""}</span>`:""}${r.other?`<span class="chip">${r.other} other</span>`:""}${streak?`<span class="chip">${streak}-week streak</span>`:""}</div>`:""}
+  return `<section class="card stack recap g14"><div class="row between">${arrow(-1, wk<=0, "M15 6l-6 6 6 6")}
+    <div class="tc"><span class="label">Week</span><div class="fw7">${esc(planLabel(r.p))} · ${esc(fmtD(r.start))}</div></div>${arrow(1, wk>=c.wk, "M9 6l6 6-6 6")}</div>
+    <div class="grid3"><div><div class="big">${r.strength}<span class="unit">/${r.target}</span></div><div class="small muted">strength</div></div><div><div class="big">${r.skills+r.rides}</div><div class="small muted">rides and skills</div></div><div><div class="big">${r.mins>=60?`${Math.floor(r.mins/60)}h${pad(r.mins%60)}`:r.mins+"m"}</div><div class="small muted">training time</div></div></div>
+    ${r.load||r.iv||r.other||streak||dhMinutes(days[0], days[6]) ? `<div class="row wrap small g6">${dhMinutes(days[0], days[6])?`<span class="chip">DH-Bike ${dhHrs(dhMinutes(days[0], days[6]))} h</span>`:""}${r.load?`<span class="chip">Load ${r.load}</span>`:""}${r.iv?`<span class="chip">${r.iv} interval${r.iv>1?"s":""}</span>`:""}${r.other?`<span class="chip">${r.other} other</span>`:""}${streak?`<span class="chip">${streak}-week streak</span>`:""}</div>`:""}
     ${r.bms.length ? `<div class="small"><b>Benchmarks tested this week.</b></div>`:""}
     ${weekFlags(c)}
     <div class="advice ${a.cls}">${esc(a.t)}${a.repeat && wk===c.wk ? ` <button class="linkbtn" data-act="shift" data-d="-1">Repeat this week</button>`:""}</div>
     ${habitGrid(days)}${sleepChart(days)}${checkinStrips(days)}${weightRowN(days)}
-    <div class="row between wrap" style="gap:8px;border-top:1px solid var(--line);padding-top:10px"><span class="small" style="min-width:0;flex:1">${r.notes?esc(r.notes):""}</span><button class="btn sm ghost" data-act="checkin" data-wk="${wk}">Week Notes</button></div></section>`;
+    <div class="row between wrap g8 rule10"><span class="small grow0">${r.notes?esc(r.notes):""}</span><button class="btn sm ghost" data-act="checkin" data-wk="${wk}">Week Notes</button></div></section>`;
 }
 /* DH-bike hours: ride time on the race bike (park, shuttle, trail, test runs, skills sessions) */
 const DH_ACTS = ["park","shuttle","trail","test"];
@@ -225,14 +225,14 @@ const parkTarget = () => Number(Store.settings.parkTarget) || 15;
 function seasonCard(){
   const pd = parkDays(), tg = parkTarget();
   return `<section class="card stack"><span class="label">Season</span><div class="grid3">
-    <div><div class="big">${dhHrs(dhMinutes(ymd(START)))}<span style="font-size:18px;color:var(--muted)"> h</span></div><div class="small muted">DH-Bike Hours</div></div>
-    <div><div class="big">${pd}<span style="font-size:18px;color:var(--muted)">/${tg}</span></div><div class="small muted">Park Days</div></div>
+    <div><div class="big">${dhHrs(dhMinutes(ymd(START)))}<span class="unit"> h</span></div><div class="small muted">DH-Bike Hours</div></div>
+    <div><div class="big">${pd}<span class="unit">/${tg}</span></div><div class="small muted">Park Days</div></div>
     <div>${flagPole(Math.min(1, pd/tg))}</div></div></section>`;
 }
 let progRange = lsGet("dh-prange", "wk");
 const loadWeeks = c => { let n = 0; for (let w=0; w<=c.wk; w++) if (Store.sessions.some(s => s.wk===w && sessLoad(s) > 0)) n++; return n; };
 function renderProgress(c){
-  let h = `<div class="row between"><h2 style="font-size:28px">Progress</h2><div class="seg" role="tablist" style="display:flex"><button data-act="prange" data-v="wk" aria-pressed="${progRange!=="4wk"}">Week</button><button data-act="prange" data-v="4wk" aria-pressed="${progRange==="4wk"}">4 Weeks</button></div></div>
+  let h = `<div class="row between"><h2 class="t28">Progress</h2><div class="seg" role="tablist" style="display:flex"><button data-act="prange" data-v="wk" aria-pressed="${progRange!=="4wk"}">Week</button><button data-act="prange" data-v="4wk" aria-pressed="${progRange==="4wk"}">4 Weeks</button></div></div>
   ${progRange==="4wk" ? monthPictureCard() : weekCard(c)}
   ${seasonCard()}
   ${weightCard()}
@@ -241,7 +241,7 @@ function renderProgress(c){
 
   // benchmarks
   const bms = Store.benchmarks.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||""));
-  h += `<section class="card stack"><div class="row between"><h3 style="font-size:22px">Benchmarks</h3><button class="btn sm primary" data-act="bench">Record</button></div>
+  h += `<section class="card stack"><div class="row between"><h3 class="t22">Benchmarks</h3><button class="btn sm primary" data-act="bench">Record</button></div>
     <div class="small muted">Test weeks: ${[0,5,11,17].map(w=>fmtD(addDays(START,w*7))).join(", ")}</div>`;
   { const g = legGap(); if (g) h += `<div class="advice warn"><b>Single-leg squat gap: ${g.gap}%</b> (left ${g.L}, right ${g.R}). Start each set with your ${g.weak} leg and add one extra set on it until the gap is under 20%.</div>`; }
   if (!bms.length) h += `<div class="empty">No benchmarks yet.</div>`;
@@ -276,7 +276,7 @@ function renderProgress(c){
 }
 function seasonGridCard(c){
   let h = "";
-  h += `<section class="card stack"><h3 style="font-size:22px">Season</h3><div class="grid18">
+  h += `<section class="card stack"><h3 class="t22">Season</h3><div class="grid18">
     <span></span><span class="h">A</span><span class="h">B</span><span class="h">C</span><span></span>`;
   for (let w=0; w<18; w++){
     if (w%6===0) h += `<span class="ph" style="color:var(--p${w/6+1})">Phase ${w/6+1} · ${esc(PHASES[w/6+1])}</span>`;
@@ -291,18 +291,18 @@ function seasonGridCard(c){
 }
 function settingsHtml(){
   let h = "";
-  h += `<section class="card stack"><h3 style="font-size:22px">Backup</h3><div class="small muted">${Store.settings.lastBackup?`Last backup: ${esc(fmtDow(new Date(Store.settings.lastBackup)))}`:"No backup yet"}</div>
+  h += `<section class="card stack"><h3 class="t22">Backup</h3><div class="small muted">${Store.settings.lastBackup?`Last backup: ${esc(fmtDow(new Date(Store.settings.lastBackup)))}`:"No backup yet"}</div>
     <div class="row wrap"><button class="btn sm primary" data-act="backup">Save backup file</button><label class="btn sm ghost" for="restore-file">Restore from file</label><input id="restore-file" type="file" accept=".txt,.json,text/plain,application/json" hidden></div><div id="restorebox"></div></section>
-    <section class="card stack"><h3 style="font-size:22px">Targets</h3><form id="tgform" class="stack" style="gap:10px"><div class="grid2">
+    <section class="card stack"><h3 class="t22">Targets</h3><form id="tgform" class="stack" style="gap:10px"><div class="grid2">
       <div class="field compact"><label for="wt-goal">Race Weight (kg)</label><input id="wt-goal" type="number" inputmode="decimal" step="0.1" min="40" max="150" value="${esc(Store.settings.wtGoal??"")}"></div>
       <div class="field compact"><label for="pk-goal">Park Days</label><input id="pk-goal" type="number" inputmode="numeric" min="1" max="200" value="${esc(Store.settings.parkTarget??15)}"></div></div>
-      <button class="btn sm" type="submit" style="align-self:flex-start">Save</button></form></section>
-    <section class="card stack"><h3 style="font-size:22px">Safety Copies</h3><div id="snaplist" class="stack" style="gap:6px"></div></section>`;
+      <button class="btn sm self-start" type="submit">Save</button></form></section>
+    <section class="card stack"><h3 class="t22">Safety Copies</h3><div id="snaplist" class="stack g6"></div></section>`;
   h += exportCard();
-  h += `<div class="small muted" style="text-align:center">Version ${esc(APP_VERSION.replace(/^dh-v/,""))}</div>`;
+  h += `<div class="small muted tc">Version ${esc(APP_VERSION.replace(/^dh-v/,""))}</div>`;
   return h;
 }
-function openSettings(){ openSheet(`<div class="sheethead"><div><span class="label">App</span><h2 style="font-size:30px">Settings</h2></div>${closeBtn}</div>${settingsHtml()}`); fillSnapList(); }
+function openSettings(){ openSheet(`<div class="sheethead"><div><span class="label">App</span><h2 class="t30">Settings</h2></div>${closeBtn}</div>${settingsHtml()}`); fillSnapList(); }
 
 /* ============ Overlays: preview, quick log, benchmarks ============ */
 const overlay = $("#overlay");
@@ -316,9 +316,9 @@ function openPreview(L){
   const ctx = ctxOf(c);
   if (L==="I"){
     const sug = ivSuggest(c); const k = ivSel || sug; const pr = IV_PRESETS[k]; const mins = Math.round(ivSteps(k).reduce((a,x)=>a+(x.secs||0),0)/60);
-    openSheet(`<div class="sheethead"><div><span class="label">Conditioning</span><h2 style="font-size:30px">${INTERVALS.name}</h2></div>${closeBtn}</div>
-      <div class="banner warn" style="margin:0"><div>${esc(IV_SAFE)}</div></div>
-      <div class="card stack" style="gap:6px">${Object.entries(IV_PRESETS).filter(([kk,v])=>!v.hidden || kk===k).map(([kk,v])=>`<button type="button" class="check" data-act="ivsel" data-k="${kk}" aria-pressed="${kk===k}"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)"><b>${esc(v.name)}</b>${kk===sug?` <span class="small" style="color:var(--accent)">suggested this week</span>`:""}<br><span class="small muted">${esc(v.sub)}</span></span></button>`).join("")}</div>
+    openSheet(`<div class="sheethead"><div><span class="label">Conditioning</span><h2 class="t30">${INTERVALS.name}</h2></div>${closeBtn}</div>
+      <div class="banner warn m0"><div>${esc(IV_SAFE)}</div></div>
+      <div class="card stack g6">${Object.entries(IV_PRESETS).filter(([kk,v])=>!v.hidden || kk===k).map(([kk,v])=>`<button type="button" class="check" data-act="ivsel" data-k="${kk}" aria-pressed="${kk===k}"><span class="box">✓</span><span class="plain"><b>${esc(v.name)}</b>${kk===sug?` <span class="small" style="color:var(--accent)">suggested this week</span>`:""}<br><span class="small muted">${esc(v.sub)}</span></span></button>`).join("")}</div>
       <div class="card"><b>${esc(pr.name)}</b> · about ${mins} min<div class="small muted">${pr.where?`<b>${esc(pr.where)}</b> `:""}${esc(pr.why)} Warm-up and cool-down spins are built in.</div></div>
       <button class="btn primary block" data-act="start" data-w="I">Start interval timer</button>
       <button class="btn ghost block" data-act="quicklog" data-w="I">Log without timer</button>`);
@@ -326,9 +326,9 @@ function openPreview(L){
   }
   if (L==="S"){
     const sk = skillsFor(ctx);
-    if (!sk){ openSheet(`<div class="sheethead"><h2 style="font-size:30px">Skills session</h2>${closeBtn}</div><p class="muted">No skills session this week.</p><button class="btn ghost block" data-act="quicklog" data-w="S">Log a skills ride</button>`); return; }
-    openSheet(`<div class="sheethead"><div><span class="label">${esc(planLabel(c))} · on the bike</span><h2 style="font-size:30px">${SKILLS_DEF.name}</h2></div>${closeBtn}</div>
-      <p class="muted" style="margin:0">${esc(SKILLS_DEF.blurb)} ${esc(sk.where)}</p>
+    if (!sk){ openSheet(`<div class="sheethead"><h2 class="t30">Skills session</h2>${closeBtn}</div><p class="muted">No skills session this week.</p><button class="btn ghost block" data-act="quicklog" data-w="S">Log a skills ride</button>`); return; }
+    openSheet(`<div class="sheethead"><div><span class="label">${esc(planLabel(c))} · on the bike</span><h2 class="t30">${SKILLS_DEF.name}</h2></div>${closeBtn}</div>
+      <p class="muted m0">${esc(SKILLS_DEF.blurb)} ${esc(sk.where)}</p>
       <div class="card"><div class="station"><span class="n">W</span><div><span class="label">Warm-up · 5 to 8 min</span><h4>Easy riding, then 4 attack-position efforts</h4><p>Chin over the stem, hinged at the hips, elbows out, heels down</p></div></div>
       <div class="station"><span class="n">V</span><div><span class="label">Vision · ~8 min</span><h4>${esc(sk.vision.name)}</h4><p>${esc(sk.vision.detail)}</p><span class="tgt">${esc(sk.vision.target)}</span></div></div>
       ${sk.drills.map((d,i)=>`<div class="station"><span class="n">${i+1}</span><div><span class="label">Drill ${i+1} · ~10 min</span><h4>${esc(d.name)}</h4><p>${esc(d.detail)}</p><span class="tgt">${esc(d.target)}</span></div></div>`).join("")}
@@ -347,10 +347,10 @@ function openPreview(L){
   ctx.sets = previewSets.n;
   const neckAfter = (L==="C" && c.phase!==3) || c.phase==="M";
   const neckWarm = L==="A" && c.phase===3;
-  let h = `<div class="sheethead"><div><span class="label">${esc(planLabel(c))}</span><h2 style="font-size:30px">Workout ${L==="AC"?"A+C":L}: ${esc(def.name)}</h2></div>${closeBtn}</div>
+  let h = `<div class="sheethead"><div><span class="label">${esc(planLabel(c))}</span><h2 class="t30">Workout ${L==="AC"?"A+C":L}: ${esc(def.name)}</h2></div>${closeBtn}</div>
   <div class="small muted">${esc(def.blurb)}</div>
   ${nigglePreview(def, ctx)}
-  <div class="card stack"><div class="row between wrap"><div><span class="label">Main block</span><div style="font-weight:700">${esc(formatLine(ctx))}</div></div>
+  <div class="card stack"><div class="row between wrap"><div><span class="label">Main block</span><div class="fw7">${esc(formatLine(ctx))}</div></div>
   ${pairs && c.week===5 ? `<div class="seg" role="group" aria-label="Sets per pair">${[3,4].map(n=>`<button data-act="sets" data-n="${n}" aria-pressed="${previewSets.n===n}">${n}</button>`).join("")}</div>` : ""}</div>
   ${pairs ? `<div class="small muted">Pair 1 is moves 1 and 2, pair 2 is moves 3 and 4. A set of each, then rest. Aim for 5 to 8 hard reps, or 3 to 5 crisp jumps.</div>` : `<div class="small muted">All four moves back to back, ${P1.rounds[c.week-1]} times. Count your reps; the app asks during each rest.</div>`}
   ${c.deload ? `<div class="banner warn"><div><strong>Deload week:</strong> lighter, no jumps.${pairs?" Lighter backpack.":""}</div></div>` : ""}
@@ -423,8 +423,8 @@ function actTiles(sel){
   const recent = [...new Set(used)].filter(k => k && (ACT_TYPES.some(a=>a.k===k) || prog.includes(k) || k.startsWith("mind:"))).slice(0, 3);
   const ride = ACT_TYPES.filter(a=>a.ride).map(a=>a.k), other = ACT_TYPES.filter(a=>!a.ride).map(a=>a.k);
   const mind = MIND_TYPES.filter(m=>m.k!=="reset").map(m=>"mind:"+m.k);
-  const grp = (t, ks) => ks.length ? `<div class="stack" style="gap:6px"><span class="label">${t}</span><div class="acttiles">${ks.map(tile).join("")}</div></div>` : "";
-  return `<div id="ac-tiles" class="stack" style="gap:12px">${recent.length ? grp("Recent", recent) : ""}${grp("Ride", ride)}${grp("Train", other)}
+  const grp = (t, ks) => ks.length ? `<div class="stack g6"><span class="label">${t}</span><div class="acttiles">${ks.map(tile).join("")}</div></div>` : "";
+  return `<div id="ac-tiles" class="stack g12">${recent.length ? grp("Recent", recent) : ""}${grp("Ride", ride)}${grp("Train", other)}
     <details class="ref"><summary>Mind And Program</summary><div class="stack" style="gap:12px;margin-top:10px">${grp("Mind", mind)}${grp("Program", prog)}</div></details></div>`;
 }
 function openActivity(o){
@@ -436,7 +436,7 @@ function openActivity(o){
   const bikes = Store.bikes.filter(b=>!b.retired);
   const st = {rpe: ex ? ex.rpe||null : null, cond: ex ? ex.cond||null : null};
   const optLabel = x => x==="I" ? "Bike intervals" : x==="S" ? "Skills session (on the bike)" : `Workout ${x==="AC"?"A+C":x}: ${workoutDef(x,{phase:c.phase}).name}`;
-  openSheet(`<div class="sheethead"><div><span class="label">${ex?"Edit":"Add to log"}</span><h2 style="font-size:30px">${ex?"Edit activity":"Log activity"}</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead"><div><span class="label">${ex?"Edit":"Add to log"}</span><h2 class="t30">${ex?"Edit activity":"Log activity"}</h2></div>${closeBtn}</div>
     <form id="actform" class="stack">
       ${ex ? "" : actTiles(sel)}<div class="field" ${ex ? "" : "hidden"}><label for="ac-type">What Did You Do?</label><select id="ac-type">
         <optgroup label="Riding and other training">${ACT_TYPES.map(a=>`<option value="${a.k}" ${a.k===sel?"selected":""}>${esc(a.name)}</option>`).join("")}</optgroup>
@@ -551,14 +551,14 @@ function renderCal(c){
   // selected day
   const sd = parseYmd(calSel); const pl = plannedFor(sd);
   const daySessions = Store.sessions.filter(s=>s.date===calSel);
-  h += `<section class="card stack"><div class="row between"><h3 style="font-size:22px">${esc(fmtDow(sd))}</h3><button class="btn sm ghost" data-act="quicklog" data-date="${calSel}">+ Log</button></div><div>`;
+  h += `<section class="card stack"><div class="row between"><h3 class="t22">${esc(fmtDow(sd))}</h3><button class="btn sm ghost" data-act="quicklog" data-date="${calSel}">+ Log</button></div><div>`;
   racesSorted().filter(r => calSel>=r.date && calSel<=raceDay(r)).forEach(r => { h += `<div class="dayitem"><span class="tag" style="background:var(--accent);color:var(--accent-ink);border-color:var(--accent)">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(r.venue||"")}${r.confirmed?"":" · date not confirmed"}</div></div><button class="btn sm ghost" data-act="raceedit" data-id="${esc(r.id)}">Edit</button></div>`; });
   if (!pl.length && !daySessions.length && !racesSorted().some(r => calSel>=r.date && calSel<=raceDay(r))) h += `<div class="small muted">Nothing planned.</div>`;
   pl.forEach(it => {
     const done = isDone(it);
     const nm = it.L==="S" ? "Trail Ride" : it.L==="I" ? INTERVALS.name+" (optional)" : `Workout ${it.L==="AC"?"A+C":it.L}: ${workoutDef(it.L,{phase:planAt(it.wk).phase}).name}`;
     h += `<div class="dayitem"><span class="tag ${done?"done":""}">${ico(planIco(it.L))}</span><div class="grow"><b>${esc(nm)}</b><div class="small muted">${done?"Done":"Planned"}${it.from?` · moved from ${esc(fmtD(parseYmd(it.from)))}`:""}</div></div>
-      ${done?"":`<div class="row" style="gap:6px">${calSel===tk||calSel<tk?(it.L==="S"?`<button class="btn sm primary" data-act="logride">Log Ride</button>`:`<button class="btn sm primary" data-act="calstart" data-w="${it.L}" data-wk="${it.wk}">Start</button>`):""}<button class="btn sm ghost" data-act="calmove" data-w="${it.L}" data-from="${esc(it.from||calSel)}">Move</button></div>`}</div>`;
+      ${done?"":`<div class="row g6">${calSel===tk||calSel<tk?(it.L==="S"?`<button class="btn sm primary" data-act="logride">Log Ride</button>`:`<button class="btn sm primary" data-act="calstart" data-w="${it.L}" data-wk="${it.wk}">Start</button>`):""}<button class="btn sm ghost" data-act="calmove" data-w="${it.L}" data-from="${esc(it.from||calSel)}">Move</button></div>`}</div>`;
   });
   daySessions.filter(s=>!pl.some(it=>it.L===s.w)).forEach(s => {
     h += `<div class="dayitem"><span class="tag ${s.w==="X"?"act":"done"}">${ico(sessIco(s))}</span><div class="grow"><b>${esc(sessionTitle(s))}</b><div class="small muted">${s.dur?`${Math.round(s.dur/60)} min`:"Logged"}${s.rpe?` · effort ${esc(s.rpe)}/10`:""}</div></div></div>`;
@@ -568,7 +568,7 @@ function renderCal(c){
   const td = trainDays();
   const dayBtns = (field, multi) => [1,2,3,4,5,6,0].map(n => `<button type="button" data-act="setday" data-field="${field}" data-n="${n}" aria-pressed="${multi ? (td[field]||[]).includes(n) : td[field]===n}">${DOW[n]}</button>`).join("");
   h += `<details class="ref card"><summary>Training days</summary>
-    <div class="stack" style="margin-top:10px">
+    <div class="stack mt10">
       <div class="field"><label>Strength days (pick 3, not back to back)</label><div class="daychips">${dayBtns("str",1)}</div>${td.str.length!==3?`<div class="small" style="color:var(--warn)">Pick exactly 3 days. You have ${td.str.length}.</div>`:""}</div>
       <div class="field"><label>Skills ride</label><div class="daychips">${dayBtns("skills",0)}</div></div>
       <div class="field"><label>Interval commute day (from program week 6)</label><div class="daychips">${dayBtns("iv",1)}</div></div>
@@ -580,6 +580,6 @@ function openMove(L, from){
   const box = $("#movebox"); if (!box) return;
   const f = parseYmd(from); const opts = [];
   for (let i=-3;i<=6;i++){ if (!i) continue; const d = addDays(f, i); if (dayIdx(d) < 0) continue; opts.push(d); }
-  box.innerHTML = `<div class="stack" style="margin-top:10px"><span class="label">Move to</span><div class="daychips">${opts.map(d=>`<button type="button" data-act="domove" data-w="${L}" data-from="${esc(from)}" data-to="${ymd(d)}">${esc(fmtDow(d))}</button>`).join("")}</div>${(Store.settings.moved||{})[`${from}|${L}`]?`<button class="linkbtn" data-act="domove" data-w="${L}" data-from="${esc(from)}" data-to="">Put it back on ${esc(fmtD(f))}</button>`:""}</div>`;
+  box.innerHTML = `<div class="stack mt10"><span class="label">Move to</span><div class="daychips">${opts.map(d=>`<button type="button" data-act="domove" data-w="${L}" data-from="${esc(from)}" data-to="${ymd(d)}">${esc(fmtDow(d))}</button>`).join("")}</div>${(Store.settings.moved||{})[`${from}|${L}`]?`<button class="linkbtn" data-act="domove" data-w="${L}" data-from="${esc(from)}" data-to="">Put it back on ${esc(fmtD(f))}</button>`:""}</div>`;
 }
 

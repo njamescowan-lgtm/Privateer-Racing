@@ -26,10 +26,10 @@ async function fillSnapList(){
   const box = $("#snaplist"); if (!box) return;
   const list = await safetyCopies();
   box.innerHTML = list.length ? list.map((s, i) => { const d = new Date(s.exportedAt);
-    return `<div class="row between small" style="gap:8px"><span><b>${esc(s.reason||"Copy")}</b> · ${esc(fmtDow(d))}, ${pad(d.getHours())}:${pad(d.getMinutes())} · ${(s.sessions||[]).length} sessions</span><button class="btn sm ghost" data-act="snaprestore" data-i="${i}">Restore</button></div>`; }).join("") : `<div class="small muted">None yet.</div>`;
+    return `<div class="row between small g8"><span><b>${esc(s.reason||"Copy")}</b> · ${esc(fmtDow(d))}, ${pad(d.getHours())}:${pad(d.getMinutes())} · ${(s.sessions||[]).length} sessions</span><button class="btn sm ghost" data-act="snaprestore" data-i="${i}">Restore</button></div>`; }).join("") : `<div class="small muted">None yet.</div>`;
 }
 function restoreChoice(line){
-  return `<div class="banner warn"><div class="stack" style="gap:8px">${line}
+  return `<div class="banner warn"><div class="stack g8">${line}
     <span><b>Merge</b> keeps everything on the phone and adds what's missing. <b>Replace</b> makes the phone match this copy. A safety copy is saved first either way.</span>
     <div class="row wrap"><button class="btn sm primary" data-act="dorestore" data-how="merge">Merge</button><button class="btn sm danger" data-act="dorestore" data-how="replace">Replace</button><button class="btn sm ghost" data-act="cancelrestore">Cancel</button></div></div></div>`;
 }
@@ -65,7 +65,7 @@ document.addEventListener("change", e => {
       const d = JSON.parse(r.result);
       if (d.app !== "dh-offseason-tracker" || !Array.isArray(d.sessions)) throw new Error("bad");
       pendingRestore = d;
-      const box = $("#restorebox") || (openSheet(`<div class="sheethead"><div><span class="label">Backup</span><h2 style="font-size:30px">Restore</h2></div>${closeBtn}</div><div id="restorebox"></div>`), $("#restorebox"));
+      const box = $("#restorebox") || (openSheet(`<div class="sheethead"><div><span class="label">Backup</span><h2 class="t30">Restore</h2></div>${closeBtn}</div><div id="restorebox"></div>`), $("#restorebox"));
       box.innerHTML = restoreChoice(`Backup from ${esc(fmtDow(new Date(d.exportedAt)))}: ${d.sessions.length} sessions, ${(d.benchmarks||[]).length} benchmark tests, ${(d.bikes||[]).length} bikes${d.races?`, ${d.races.length} races`:""}.`);
     } catch(err){ toast("That file isn't a tracker backup."); }
   };
@@ -133,12 +133,12 @@ function commuteCard(c){
   const wl = weekLoad(c.wk); const lc = lastCommute(); const dow = c.today.getDay();
   const todayK = ymd(c.today); const doneToday = commutes().filter(s=>s.date===todayK).length;
   let h = `<div class="todayrow"><span class="grow"><b>Commute</b> <span class="muted">· ${wl.comMin} min this week</span>${doneToday?`<small>✓ ${doneToday} logged today</small>`:""}</span>${lc?`<button class="btn sm ghost" data-act="comsame" aria-label="Log same as last: ${Math.round((lc.dur||0)/60)} min">Same</button>`:""}<button class="btn sm" data-act="comlog">+ Log</button></div>`;
-  if (wl.heavy) h += `<div class="banner warn" style="margin:0"><div><strong>Heavy week, ${wl.pct}% above your average.</strong> ${HEAVY_TIP}</div></div>`;
+  if (wl.heavy) h += `<div class="banner warn m0"><div><strong>Heavy week, ${wl.pct}% above your average.</strong> ${HEAVY_TIP}</div></div>`;
   return h;
 }
 function commuteLoadCard(c){
   const wl = weekLoad(c.wk);
-  return `<section class="card stack" style="gap:6px"><span class="label">Training load · this week</span><div class="small"><b>${wl.comMin} min</b> commuting + <b>${wl.sessMin} min</b> training = load <b class="num">${wl.load}</b>${wl.avg?` <span class="muted">(4-week avg ${Math.round(wl.avg)})</span>`:""}</div></section>`;
+  return `<section class="card stack g6"><span class="label">Training load · this week</span><div class="small"><b>${wl.comMin} min</b> commuting + <b>${wl.sessMin} min</b> training = load <b class="num">${wl.load}</b>${wl.avg?` <span class="muted">(4-week avg ${Math.round(wl.avg)})</span>`:""}</div></section>`;
 }
 function openCommute(o){
   const ex = o.editId ? Store.sessions.find(x=>x.id===o.editId) : null;
@@ -146,7 +146,7 @@ function openCommute(o){
   const kind = ex ? ex.act : (o.w==="ptest" ? "ptest" : "commute");
   const src = ex || (kind==="commute" ? lc : null);
   const st = {kind, rpe: src ? src.rpe||null : null, assist: src ? assistName(src.assist)||null : (kind==="ptest"?"Eco":null)};
-  openSheet(`<div class="sheethead"><div><span class="label">${ex?"Edit":"One-tap log"}</span><h2 style="font-size:30px" id="cm-title">${kind==="ptest"?"Power test":"Commute"}</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead"><div><span class="label">${ex?"Edit":"One-tap log"}</span><h2 class="t30" id="cm-title">${kind==="ptest"?"Power test":"Commute"}</h2></div>${closeBtn}</div>
     <form id="comform" class="stack">
       <div class="daychips" id="cm-kind"><button type="button" data-k="commute" aria-pressed="${kind==="commute"}">Commute</button><button type="button" data-k="ptest" aria-pressed="${kind==="ptest"}">Power test (20 min)</button></div>
       <div class="small muted" id="cm-ptnote" ${kind==="ptest"?"":"hidden"}>20 min steady on ${esc(ivClimb())}, Eco or Off. Never with a passenger on board.</div>
@@ -191,10 +191,10 @@ async function commuteSame(){
     return _ad(s); }; }
 function ptestCard(){
   const ts = Store.sessions.filter(s => s.w==="X" && s.act==="ptest" && s.watts).sort((a,b)=>a.date.localeCompare(b.date));
-  let h = `<section class="card stack"><div class="row between"><h3 style="font-size:22px">Power test</h3><button class="btn sm ghost" data-act="quicklog" data-w="ptest">+ Test</button></div><div class="small muted">Program weeks 7 and 14</div>`;
+  let h = `<section class="card stack"><div class="row between"><h3 class="t22">Power test</h3><button class="btn sm ghost" data-act="quicklog" data-w="ptest">+ Test</button></div><div class="small muted">Program weeks 7 and 14</div>`;
   if (!ts.length) return h + `<div class="small muted">No tests yet. The first one is due in program week 7 (${esc(fmtD(addDays(START, PTEST_WKS[0]*7)))}).</div></section>`;
   const first = ts[0].watts;
-  h += ts.map(s => `<div class="row between small" style="border-top:1px solid var(--line);padding-top:6px"><span>${esc(fmtDow(parseYmd(s.date)))}${s.assist?` · ${esc(assistName(s.assist))}`:""}</span><b class="num">${s.watts} W${s!==ts[0]?` <span class="small" style="color:${s.watts>=first?"var(--good)":"var(--warn)"}">${s.watts>=first?"+":""}${s.watts-first}</span>`:""}</b></div>`).join("");
+  h += ts.map(s => `<div class="row between small rule6"><span>${esc(fmtDow(parseYmd(s.date)))}${s.assist?` · ${esc(assistName(s.assist))}`:""}</span><b class="num">${s.watts} W${s!==ts[0]?` <span class="small" style="color:${s.watts>=first?"var(--good)":"var(--warn)"}">${s.watts>=first?"+":""}${s.watts-first}</span>`:""}</b></div>`).join("");
   return h + `</section>`;
 }
 TEAM.home.trainer.push({o:41, fn:c => ptestCard()});
@@ -233,7 +233,7 @@ function openReset(o){
   const sec = r ? (r.sections||[]).find(s=>s.cue) : null;
   const cue = sec ? sec.cue : cueOfDay();
   const steps = resetSteps(cue); const total = steps.reduce((a,s)=>a+s.secs,0);
-  openSheet(`<div class="sheethead"><div><span class="label">Before you drop in</span><h2 style="font-size:30px">Drop-in reset</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead"><div><span class="label">Before you drop in</span><h2 class="t30">Drop-in reset</h2></div>${closeBtn}</div>
     <div class="card stack" id="rs-box" style="text-align:center;align-items:center;gap:10px;padding:28px 16px">
       <div id="rs-t" style="font-family:var(--display);font-weight:800;font-size:34px;line-height:1.1">${total} seconds</div>
       <div id="rs-d" class="muted"></div>
@@ -277,7 +277,7 @@ function openRideDebrief(sid){
   const s = sid ? Store.sessions.find(x=>x.id===sid) : null; const ex = sid ? debriefOf(sid) : null;
   const st = {how: ex ? ex.how : null, work: new Set(ex ? ex.work||[] : []), again: ex ? ex.again : null};
   const ttl = s ? `${sessionTitle(s)} · ${fmtDow(parseYmd(s.date))}` : "Any ride";
-  openSheet(`<div class="sheethead"><div><span class="label">${esc(ttl)}</span><h2 style="font-size:30px">Quick debrief</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead"><div><span class="label">${esc(ttl)}</span><h2 class="t30">Quick debrief</h2></div>${closeBtn}</div>
     <form id="rdform" class="stack">
       <div class="field"><label for="rd-f">Feature or section (optional)</label><input id="rd-f" maxlength="60" value="${esc(ex?ex.feature||"":"")}" placeholder="e.g. the rock roll on Ladies Only"></div>
       <div class="field"><label>1. How did it go?</label><div class="daychips" id="rd-how">${RD_HOW.map(([k,t])=>`<button type="button" data-rdhow="${k}" aria-pressed="${st.how===k}">${t}</button>`).join("")}</div></div>
@@ -325,7 +325,7 @@ TEAM.brief.push(c => {
   return [{p:3.2, role:"coach", t:`Quick debrief on your ${s.w==="S" ? "skills session" : actType(s.act).name.toLowerCase()}${s.place?` at ${s.place}`:""}: 3 taps, and it sets your skill focus.`, act:"rdebrief", id:s.id, btn:"Debrief"}];
 });
 { const _ad2 = actDetails; actDetails = s => { const h = _ad2(s); if (!rideNeedsDebrief(s)) return h; const d = debriefOf(s.id);
-    const sum = d ? `<div class="small" style="margin-top:6px"><b>Debrief:</b> ${esc((RD_HOW.find(x=>x[0]===d.how)||[])[1]||"")}${d.feature?` · ${esc(d.feature)}`:""}${(d.work||[]).length?` · work on ${esc(d.work.map(k=>(RD_WORK.find(x=>x[0]===k)||[k,k])[1]).join(", "))}`:""}</div>` : "";
+    const sum = d ? `<div class="small mt6"><b>Debrief:</b> ${esc((RD_HOW.find(x=>x[0]===d.how)||[])[1]||"")}${d.feature?` · ${esc(d.feature)}`:""}${(d.work||[]).length?` · work on ${esc(d.work.map(k=>(RD_WORK.find(x=>x[0]===k)||[k,k])[1]).join(", "))}`:""}</div>` : "";
     return h + sum + `<button class="linkbtn small" data-act="rdebrief" data-id="${esc(s.id)}">${d?"Edit debrief":"Quick debrief"}</button>`; }; }
 
 /* ----- crash cause becomes a drill or a mechanic job ----- */

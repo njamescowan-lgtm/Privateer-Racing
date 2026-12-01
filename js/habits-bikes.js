@@ -29,7 +29,7 @@ function timePop(title, val, onDone){
       <div class="daychips"><button type="button" data-tp="ap" data-v="am" aria-pressed="${!pm}">am</button><button type="button" data-tp="ap" data-v="pm" aria-pressed="${pm}">pm</button></div>
       <div class="daychips">${[12,1,2,3,4,5,6,7,8,9,10,11].map(x=>`<button type="button" data-tp="h" data-v="${x}" aria-pressed="${x===h12}">${x}</button>`).join("")}</div>
       <div class="daychips">${Array.from({length:12},(_,i)=>i*5).map(x=>`<button type="button" data-tp="m" data-v="${x}" aria-pressed="${x===m}">:${String(x).padStart(2,"0")}</button>`).join("")}</div>
-      <div class="row" style="gap:8px"><button type="button" class="btn primary" data-tp="done" style="flex:1">Done</button><button type="button" class="btn ghost" data-tp="cancel">Cancel</button><button type="button" class="btn ghost" data-tp="clear">Clear</button></div></div>`;
+      <div class="row g8"><button type="button" class="btn primary f1" data-tp="done">Done</button><button type="button" class="btn ghost" data-tp="cancel">Cancel</button><button type="button" class="btn ghost" data-tp="clear">Clear</button></div></div>`;
   };
   draw(); document.body.appendChild(el);
   el.addEventListener("click", e => {
@@ -56,8 +56,8 @@ function habTile(k, t, on, days){
     const sl = $("#dq-sleep"); if (!sl) return;
     const last = (Store.daily||[]).filter(x=>x.bed||x.wake).sort((a,b)=>b.date.localeCompare(a.date))[0] || {};
     const tg = sleepTargets();
-    const timesHtml = () => { const hrs = sleepHours(st); return `<div class="row" style="gap:8px"><button type="button" class="btn ghost" data-sbt="bed" style="flex:1">${st.bed?`Bed ${esc(clock12(st.bed))}`:"Bedtime"}</button><button type="button" class="btn ghost" data-sbt="wake" style="flex:1">${st.wake?`Up ${esc(clock12(st.wake))}`:"Wake-up"}</button></div><div class="small muted">${hrs!=null?`<b>${hrs} h</b> asleep. `:""}</div>`; };
-    sl.closest(".field").insertAdjacentHTML("beforebegin", `<div class="field"><label>Sleep: bedtime and wake-up</label><div id="sb-times" class="stack" style="gap:6px">${timesHtml()}</div></div>`);
+    const timesHtml = () => { const hrs = sleepHours(st); return `<div class="row g8"><button type="button" class="btn ghost f1" data-sbt="bed">${st.bed?`Bed ${esc(clock12(st.bed))}`:"Bedtime"}</button><button type="button" class="btn ghost f1" data-sbt="wake">${st.wake?`Up ${esc(clock12(st.wake))}`:"Wake-up"}</button></div><div class="small muted">${hrs!=null?`<b>${hrs} h</b> asleep. `:""}</div>`; };
+    sl.closest(".field").insertAdjacentHTML("beforebegin", `<div class="field"><label>Sleep: bedtime and wake-up</label><div id="sb-times" class="stack g6">${timesHtml()}</div></div>`);
     sl.closest(".field").style.display = "none"; // hours come from the times, not a second input
     const syncSleep = () => { const hrs = sleepHours(st); st.sleepH = hrs; $("#sb-times").innerHTML = timesHtml(); };
     $("#sb-times").addEventListener("click", e => { const b = e.target.closest("[data-sbt]"); if (!b) return; const k = b.dataset.sbt;
@@ -75,13 +75,13 @@ function habitGrid(days){
              {t:"Ride", done: days.map(ds => Store.sessions.some(s=>s.date===ds && (s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act))))), tg: 1}]);
   const onTrack = rows.filter(r => r.done.filter(Boolean).length >= r.tg).length;
   const logged = days.filter(ds => dailyFor(ds)).length;
-  return `<div class="stack" style="gap:6px"><div class="row between small"><b>Habits</b><span class="muted">${onTrack} of ${rows.length} on track · ${logged} day${logged===1?"":"s"} logged</span></div>
+  return `<div class="stack g6"><div class="row between small"><b>Habits</b><span class="muted">${onTrack} of ${rows.length} on track · ${logged} day${logged===1?"":"s"} logged</span></div>
     <div style="display:grid;grid-template-columns:minmax(0,1fr) repeat(7,22px) 44px;gap:4px;align-items:center;font-size:13px">
-      <span></span>${days.map(ds=>`<span class="muted" style="text-align:center">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}<span></span>
+      <span></span>${days.map(ds=>`<span class="muted tc">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}<span></span>
       ${rows.map(r => { const n = r.done.filter(Boolean).length; return `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.t)}</span>${r.done.map(x=>`<i style="display:block;width:22px;height:22px;border-radius:5px;background:${x?"var(--accent)":"var(--surface2)"}"></i>`).join("")}<span class="num" style="text-align:right;${n>=r.tg?"color:var(--good);font-weight:700":""}">${n}/${r.tg}${n>=r.tg?" ✓":""}</span>`; }).join("")}
     </div>
     
-    <div class="row wrap small" style="gap:6px">${HABITS.map(h=>`<span class="chip" style="gap:4px">${esc(h.s)} ${habTarget(h.k)}/wk <button class="linkbtn" style="padding:2px 8px" data-act="habtg" data-k="${h.k}" data-d="-1" aria-label="Lower ${esc(h.t)} target">−</button><button class="linkbtn" style="padding:2px 8px" data-act="habtg" data-k="${h.k}" data-d="1" aria-label="Raise ${esc(h.t)} target">+</button></span>`).join("")}</div></div>`;
+    <div class="row wrap small g6">${HABITS.map(h=>`<span class="chip" style="gap:4px">${esc(h.s)} ${habTarget(h.k)}/wk <button class="linkbtn" style="padding:2px 8px" data-act="habtg" data-k="${h.k}" data-d="-1" aria-label="Lower ${esc(h.t)} target">−</button><button class="linkbtn" style="padding:2px 8px" data-act="habtg" data-k="${h.k}" data-d="1" aria-label="Raise ${esc(h.t)} target">+</button></span>`).join("")}</div></div>`;
 }
 function sleepChart(days){
   const tg = sleepTargets(); const nights = days.map(ds => { const d = dailyFor(ds); const hrs = sleepHours(d); return hrs==null ? null : {ds, b:hm2m(d.bed), w:hm2m(d.wake), hrs}; });
@@ -99,7 +99,7 @@ function sleepChart(days){
     svg += `<text x="${padL+i*cw+cw/2}" y="${H-4}" text-anchor="middle" font-size="10" fill="var(--muted)">${"MTWTFSS"[(parseYmd(days[i]).getDay()+6)%7]}</text>`;
     if (!n) return; const y1 = y(n.b), y2 = y(n.w);
     svg += `<rect x="${x.toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(2,y2-y1).toFixed(1)}" rx="4" fill="var(--rest)"><title>${esc(fmtDow(parseYmd(n.ds)))}: ${n.hrs} h</title></rect><text x="${(x+bw/2).toFixed(1)}" y="${(y1-4).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink)">${n.hrs}</text>`; });
-  return `<div class="stack" style="gap:6px"><div class="row between small"><b>Sleep</b><span class="muted">${avg?`${avg} h average · `:""}${got.length} night${got.length===1?"":"s"} logged</span></div>
+  return `<div class="stack g6"><div class="row between small"><b>Sleep</b><span class="muted">${avg?`${avg} h average · `:""}${got.length} night${got.length===1?"":"s"} logged</span></div>
     ${got.length ? `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bedtime to wake-up each night this week" style="width:100%;height:auto">${svg}</svg>` : `<div class="small muted">No nights logged.</div>`}</div>`;
 }
 TEAM.status.psych.push(c => { const days = monWeek(0); const g = days.map(ds => (dailyFor(ds)||{}).grateful).filter(Boolean).length; return g ? {t:`${g} grateful line${g>1?"s":""} this week`} : null; });
@@ -168,7 +168,7 @@ function mechBikeRow(){ const bs = liveBikes(); if (bs.length < 2) return ""; co
     _ob(id);
     const b = overlay._bike; const form = $("#bikeform"); if (!form || !b) return;
     const ts = $("#bk-type"); if (ts){ ts.innerHTML = BIKE_TYPES.map(t=>`<option ${b.type===t?"selected":""}>${t}</option>`).join(""); }
-    form.insertAdjacentHTML("afterbegin", `<div class="stack" style="gap:8px"><img id="bk-img" alt="${esc(b.name||"Bike")}" style="width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:16px;background:var(--surface2)" ${b.photo?"":"hidden"}><label class="btn sm ghost" for="bk-ph" style="align-self:flex-start">${b.photo?"Change photo":"+ Add photo"}</label><input id="bk-ph" type="file" accept="image/*" hidden></div>`);
+    form.insertAdjacentHTML("afterbegin", `<div class="stack g8"><img id="bk-img" alt="${esc(b.name||"Bike")}" style="width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:16px;background:var(--surface2)" ${b.photo?"":"hidden"}><label class="btn sm ghost self-start" for="bk-ph">${b.photo?"Change photo":"+ Add photo"}</label><input id="bk-ph" type="file" accept="image/*" hidden></div>`);
     if (b.photo) photoUrl(b.photo).then(u => { const im = $("#bk-img"); if (u && im) im.src = u; });
     $("#bk-ph").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return;
       try { const key = await savePhoto(f, 900, 0.72); b.photo = key; const u = await photoUrl(key); const im = $("#bk-img"); if (im){ im.src = u; im.hidden = false; }
@@ -179,8 +179,8 @@ function mechBikeRow(){ const bs = liveBikes(); if (bs.length < 2) return ""; co
       const tyres = (Store.tires||[]).filter(t=>t.bike===b.id).sort((x,y)=>(y.fitted||"").localeCompare(x.fitted||""));
       const sets = (Store.setups||[]).filter(s=>s.bike===b.id).sort(byDate);
       const svc = [...form.querySelectorAll(".card .label")].find(l=>/^Service/.test(l.textContent));
-      const html = `<div class="card stack" style="padding:12px"><span class="label">Tires on this bike</span>${tyres.length?tyres.map(t=>`<div class="row between small" style="border-top:1px solid var(--line);padding-top:6px"><span><b>${esc(t.pos==="F"?"Front":"Rear")}</b> ${esc(t.model||"")}${t.psi?` · ${esc(t.psi)} psi`:""}</span><span class="muted">${t.removed?`off ${esc(fmtD(parseYmd(t.removed)))}`:`${rideHours(b, t.fitted)} h`}</span></div>`).join(""):`<div class="small muted">None logged.</div>`}</div>
-        <div class="card stack" style="padding:12px"><div class="row between"><span class="label">Saved setups</span><button type="button" class="btn sm ghost" data-act="sutest" data-id="${esc(b.id)}">Setup testing</button></div>${sets.length?sets.map(s=>`<div class="small" style="border-top:1px solid var(--line);padding-top:6px"><b>${esc(s.venue)} · ${esc(s.cond||"Any")}</b> <span class="muted">${esc(fmtD(parseYmd(s.date)))}</span><br>${esc(setupSummary(s.vals||{}))}</div>`).join(""):`<div class="small muted">None yet.</div>`}</div>`;
+      const html = `<div class="card stack p12"><span class="label">Tires on this bike</span>${tyres.length?tyres.map(t=>`<div class="row between small rule6"><span><b>${esc(t.pos==="F"?"Front":"Rear")}</b> ${esc(t.model||"")}${t.psi?` · ${esc(t.psi)} psi`:""}</span><span class="muted">${t.removed?`off ${esc(fmtD(parseYmd(t.removed)))}`:`${rideHours(b, t.fitted)} h`}</span></div>`).join(""):`<div class="small muted">None logged.</div>`}</div>
+        <div class="card stack p12"><div class="row between"><span class="label">Saved setups</span><button type="button" class="btn sm ghost" data-act="sutest" data-id="${esc(b.id)}">Setup testing</button></div>${sets.length?sets.map(s=>`<div class="small rule6"><b>${esc(s.venue)} · ${esc(s.cond||"Any")}</b> <span class="muted">${esc(fmtD(parseYmd(s.date)))}</span><br>${esc(setupSummary(s.vals||{}))}</div>`).join(""):`<div class="small muted">None yet.</div>`}</div>`;
       if (svc) svc.closest(".card").insertAdjacentHTML("beforebegin", html); else form.querySelector('[type="submit"]').insertAdjacentHTML("beforebegin", html);
       if (!form.querySelector('[data-act="bikeretire"]')) form.querySelector('[type="submit"]').insertAdjacentHTML("afterend", `<button type="button" class="btn sm ghost" data-act="bikeretire" data-id="${esc(b.id)}">Retire this bike (keeps its history)</button>`);
     }
@@ -199,7 +199,7 @@ TEAM.clicks.push(async (a, t) => {
 
 
 /* ============ 1-5 colour scales, 4-week tracker, ride confidence ============ */
-const SCALE5 = ["var(--s1)","var(--s3)","var(--s4)","#93B544","#3E9A4B"]; // Desert Run red, orange, gold, then sage and green
+const SCALE5 = ["var(--s1)","var(--s3)","var(--s4)","var(--g1)","var(--g2)"]; // Desert Run red, orange, gold, then sage and green
 const SCALE_BAD_HIGH = new Set(["sore","stress"]); // 5 is bad: flip so green always means good
 const scaleCol = (k, v) => v ? SCALE5[SCALE_BAD_HIGH.has(k) ? 5-v : v-1] : "var(--surface2)";
 document.head.insertAdjacentHTML("beforeend", `<style>
@@ -247,7 +247,7 @@ new MutationObserver(() => bandSheet()).observe(overlay, {childList:true, subtre
 const lastNDays = n => Array.from({length:n}, (_,i)=>ymd(addDays(new Date(), i-(n-1))));
 const CHECKIN_ROWS = [["energy","Energy"],["sore","Soreness"],["stress","Stress"],["mood","Mood AM"],["moodPM","Mood PM"]];
 function dayHeader(days){
-  if (days.length <= 7) return days.map(ds=>`<span class="muted" style="text-align:center">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("");
+  if (days.length <= 7) return days.map(ds=>`<span class="muted tc">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("");
   return days.map((ds,i)=>`<span class="muted" style="font-size:10px;white-space:nowrap;overflow:visible">${i%7===0?esc(fmtD(parseYmd(ds)).replace(/^\w+ /,"")):""}</span>`).join("");
 }
 function checkinStrips(days){
@@ -255,7 +255,7 @@ function checkinStrips(days){
   const grid = `display:grid;grid-template-columns:72px repeat(${n},minmax(0,1fr));gap:${n<=7?4:2}px;align-items:center;font-size:13px`;
   const rows = CHECKIN_ROWS.map(([k,t]) => { const vals = days.map(ds => (dailyFor(ds)||{})[k]||null); const got = vals.filter(Boolean); const avg = got.length ? Math.round(got.reduce((a,b)=>a+b,0)/got.length) : null;
     return `<span style="white-space:nowrap;display:flex;align-items:center;gap:5px"><i title="Average" style="display:block;flex:none;width:8px;height:8px;border-radius:50%;background:${scaleCol(k, avg)}"></i>${esc(t)}</span>${vals.map((v,i)=>`<i title="${esc(fmtDow(parseYmd(days[i])))}: ${v||"not logged"}" style="display:block;height:${cell}px;border-radius:${n<=7?5:3}px;background:${scaleCol(k, v)}"></i>`).join("")}`; }).join("");
-  return `<div class="stack" style="gap:6px"><div class="row between small"><b>Check-in</b></div><div style="${grid}"><span></span>${dayHeader(days)}${rows}</div></div>`;
+  return `<div class="stack g6"><div class="row between small"><b>Check-in</b></div><div style="${grid}"><span></span>${dayHeader(days)}${rows}</div></div>`;
 }
 function habitGridN(days){
   const n = days.length, f = n/7, cell = n<=7 ? 22 : 12;
@@ -265,7 +265,7 @@ function habitGridN(days){
              {t:"Ride", done: days.map(ds => Store.sessions.some(s=>s.date===ds && (s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act))))), tg: 1}]);
   const T = r => Math.round(r.tg*f);
   const onTrack = rows.filter(r => r.done.filter(Boolean).length >= T(r)).length;
-  return `<div class="stack" style="gap:6px"><div class="row between small"><b>Habits</b><span class="muted">${onTrack} of ${rows.length} on target</span></div>
+  return `<div class="stack g6"><div class="row between small"><b>Habits</b><span class="muted">${onTrack} of ${rows.length} on target</span></div>
     <div style="display:grid;grid-template-columns:72px repeat(${n},minmax(0,1fr)) 44px;gap:${n<=7?4:2}px;align-items:center;font-size:13px"><span></span>${dayHeader(days)}<span></span>
     ${rows.map(r => { const c = r.done.filter(Boolean).length, tg = T(r); return `<span>${esc(r.t)}</span>${r.done.map(x=>`<i style="display:block;height:${cell}px;border-radius:${n<=7?5:3}px;background:${x?"var(--accent)":"var(--surface2)"}"></i>`).join("")}<span class="num" style="text-align:right;${c>=tg?"color:var(--good);font-weight:700":""}">${c}/${tg}</span>`; }).join("")}</div></div>`;
 }
@@ -274,24 +274,24 @@ function sleepChartN(days){
   const tg = sleepTargets(); const nights = days.map(ds => { const d = dailyFor(ds); const hrs = sleepHours(d); return hrs==null ? null : {ds, b:hm2m(d.bed), w:hm2m(d.wake), hrs}; });
   const rel = m => m < 12*60 ? m + 1440 : m; const got = nights.filter(Boolean);
   const avg = got.length ? (got.reduce((a,n)=>a+n.hrs,0)/got.length).toFixed(1) : null;
-  if (!got.length) return `<div class="stack" style="gap:6px"><div class="row between small"><b>Sleep</b><span class="muted">0 nights logged</span></div></div>`;
+  if (!got.length) return `<div class="stack g6"><div class="row between small"><b>Sleep</b><span class="muted">0 nights logged</span></div></div>`;
   const top = Math.floor(Math.min(rel(hm2m(tg.bed)), ...got.map(n=>rel(n.b)))/60)*60, bot = Math.ceil(Math.max(rel(7*60), ...got.map(n=>rel(n.w)))/60)*60;
   const W = 320, H = 150, padL = 38, padT = 8, padB = 6, iw = W-padL-4, ih = H-padT-padB, y = m => padT + (rel(m)-top)/(bot-top)*ih, cw = iw/days.length;
   let svg = "";
   for (let t=top; t<=bot; t+=120){ const yy = padT + (t-top)/(bot-top)*ih; svg += `<text x="${padL-6}" y="${yy+4}" text-anchor="end" font-size="10" fill="var(--muted)">${esc(clock12(m2hm(t%1440)).replace(":00",""))}</text><line x1="${padL}" x2="${W-4}" y1="${yy}" y2="${yy}" stroke="var(--line)" stroke-width=".5"/>`; }
   [tg.bed, tg.up].forEach(t => { const yy = y(hm2m(t)); svg += `<line x1="${padL}" x2="${W-4}" y1="${yy}" y2="${yy}" stroke="var(--accent)" stroke-dasharray="4 3" stroke-width="1.2"/>`; });
   nights.forEach((n,i) => { if (!n) return; const x = padL + i*cw + cw*0.15; svg += `<rect x="${x.toFixed(1)}" y="${y(n.b).toFixed(1)}" width="${(cw*0.7).toFixed(1)}" height="${Math.max(2,y(n.w)-y(n.b)).toFixed(1)}" rx="2" fill="var(--rest)"><title>${esc(fmtDow(parseYmd(n.ds)))}: ${n.hrs} h</title></rect>`; });
-  return `<div class="stack" style="gap:6px"><div class="row between small"><b>Sleep</b><span class="muted">${avg} h average · ${got.length} of ${days.length} nights</span></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bedtime to wake-up, last 4 weeks" style="width:100%;height:auto">${svg}</svg></div>`;
+  return `<div class="stack g6"><div class="row between small"><b>Sleep</b><span class="muted">${avg} h average · ${got.length} of ${days.length} nights</span></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bedtime to wake-up, last 4 weeks" style="width:100%;height:auto">${svg}</svg></div>`;
 }
 function monthPictureCard(){
   const days = lastNDays(28);
-  return `<section class="card stack" style="gap:14px"><span class="label">Last 4 weeks · ${esc(fmtD(parseYmd(days[0])))} to today</span>${habitGridN(days)}${sleepChartN(days)}${checkinStrips(days)}${weightRowN(days)}${visionRowN(days)}<div class="row between small"><b>DH-Bike Hours</b><span class="muted">${dhHrs(dhMinutes(days[0]))} h</span></div></section>`;
+  return `<section class="card stack g14"><span class="label">Last 4 weeks · ${esc(fmtD(parseYmd(days[0])))} to today</span>${habitGridN(days)}${sleepChartN(days)}${checkinStrips(days)}${weightRowN(days)}${visionRowN(days)}<div class="row between small"><b>DH-Bike Hours</b><span class="muted">${dhHrs(dhMinutes(days[0]))} h</span></div></section>`;
 }
 function visionRowN(days){
   const from = days[0], rides = Store.sessions.filter(s => s.date >= from);
   const up = rides.filter(s => rideNotesOf(s).includes("eyesup")).length, wg = rides.filter(s => rideNotesOf(s).includes("wheel")).length, n = up + wg;
   const bar = n ? `<div style="display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line)"><div style="width:${up/n*100}%;background:var(--good)"></div><div style="width:${wg/n*100}%;background:var(--s3)"></div></div>` : "";
-  return `<div class="stack" style="gap:6px"><div class="row between small"><b>Vision</b><span class="muted">${up} Eyes Up · ${wg} Wheel Gazing</span></div>${bar}</div>`;
+  return `<div class="stack g6"><div class="row between small"><b>Vision</b><span class="muted">${up} Eyes Up · ${wg} Wheel Gazing</span></div>${bar}</div>`;
 }
 
 
@@ -341,22 +341,22 @@ function rgoalsCard(){
   const gs = (Store.rgoals||[]).slice().sort((a,b)=>(a.done?1:0)-(b.done?1:0) || (a.savedAt||0)-(b.savedAt||0));
   return `<section class="card stack"><div class="row between"><span class="label">Riding Goals</span><button class="linkbtn small" data-act="rgedit">Add</button></div>
     ${gs.length ? gs.map(g => { const p = rgProg(g); return `<div class="stack" style="gap:6px;border-top:1px solid var(--line);padding-top:10px">
-      <div class="row between" style="gap:8px"><button class="linkbtn" data-act="rgedit" data-id="${esc(g.id)}" style="font-weight:700;color:var(--ink);text-align:left">${g.done?"✓ ":""}${esc(g.name)}</button><span class="small muted">${esc(fmtMonth(g.month))}</span></div>
+      <div class="row between g8"><button class="linkbtn" data-act="rgedit" data-id="${esc(g.id)}" style="font-weight:700;color:var(--ink);text-align:left">${g.done?"✓ ":""}${esc(g.name)}</button><span class="small muted">${esc(fmtMonth(g.month))}</span></div>
       ${g.what?`<div class="small muted">${esc(g.what)}</div>`:""}
       <div style="height:8px;border-radius:8px;background:var(--surface2);overflow:hidden"><i style="display:block;height:100%;width:${Math.round(p*100)}%;background:var(--accent)"></i></div>
       ${(g.steps||[]).length?`<div class="daychips">${g.steps.map((x,i)=>`<button type="button" data-act="rgstep" data-id="${esc(g.id)}" data-i="${i}" aria-pressed="${!!x.done}">${esc(x.t)}</button>`).join("")}</div>`:""}
-      ${g.attempt && g.attempt >= ymd(new Date()) ? `<div class="small"><b>Attempt</b> · ${esc(fmtDow(parseYmd(g.attempt)))}</div>` : g.done ? "" : `<button class="btn sm ghost" data-act="rgattempt" data-id="${esc(g.id)}" style="align-self:flex-start">Plan an Attempt</button>`}
+      ${g.attempt && g.attempt >= ymd(new Date()) ? `<div class="small"><b>Attempt</b> · ${esc(fmtDow(parseYmd(g.attempt)))}</div>` : g.done ? "" : `<button class="btn sm ghost self-start" data-act="rgattempt" data-id="${esc(g.id)}">Plan an Attempt</button>`}
     </div>`; }).join("") : `<div class="small muted">None yet.</div>`}</section>`;
 }
 function openRGoal(id){
   const g = id ? (Store.rgoals||[]).find(x=>x.id===id) : null;
-  openSheet(`<div class="sheethead"><div><span class="label">Riding Goals</span><h2 style="font-size:30px">${g?esc(g.name):"New Riding Goal"}</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead"><div><span class="label">Riding Goals</span><h2 class="t30">${g?esc(g.name):"New Riding Goal"}</h2></div>${closeBtn}</div>
     <form id="rgform" class="stack">
       <div class="field"><label for="rg-name">Goal</label><input id="rg-name" maxlength="60" value="${esc(g?g.name:"")}" placeholder="e.g. A big day out"></div>
       <div class="field"><label for="rg-what">Details</label><input id="rg-what" maxlength="100" value="${esc(g?g.what||"":"")}" placeholder="e.g. Three mountains in one day"></div>
       <div class="field"><label for="rg-month">Target Month</label><input id="rg-month" type="month" value="${esc(g?g.month||"":"")}"></div>
       <div class="field"><label for="rg-steps">Stepping Stones</label><textarea id="rg-steps" placeholder="One per line">${esc(g?(g.steps||[]).map(x=>x.t).join("\n"):"")}</textarea></div>
-      ${g?`<button type="button" class="check" id="rg-done" aria-pressed="${!!g.done}"><span class="box">✓</span><span style="text-decoration:none;color:var(--ink)">Done</span></button>`:""}
+      ${g?`<button type="button" class="check" id="rg-done" aria-pressed="${!!g.done}"><span class="box">✓</span><span class="plain">Done</span></button>`:""}
       <button class="btn primary block" type="submit">Save</button>
     </form>
     ${g?`<div class="confirm" data-coll="rgoals" data-id="${esc(g.id)}"><button type="button" class="btn sm ghost" data-act="askdel">Delete goal</button></div>`:""}`);
@@ -368,7 +368,7 @@ function openRGoal(id){
 }
 function openRGAttempt(id){
   const g = (Store.rgoals||[]).find(x=>x.id===id); if (!g) return;
-  openSheet(`<div class="sheethead"><div><span class="label">${esc(g.name)}</span><h2 style="font-size:30px">Plan an Attempt</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead"><div><span class="label">${esc(g.name)}</span><h2 class="t30">Plan an Attempt</h2></div>${closeBtn}</div>
     <form id="rgaform" class="stack"><div class="field"><label for="rga-date">Date</label><input id="rga-date" type="date" value="${esc(ymd(addDays(new Date(),7)))}"></div><button class="btn primary block" type="submit">Save</button></form>`);
   $("#rgaform").addEventListener("submit", async e => { e.preventDefault(); const date = $("#rga-date").value; if (!date) return;
     try { await Store.put("rgoals", Object.assign({}, g, {attempt:date}));
@@ -386,13 +386,13 @@ TEAM.clicks.push(async (a, t) => {
   return false;
 });
 /* header countdown: the headline race, unless another race is inside a week */
-{ const _r = render; render = (...a) => { const out = _r(...a); try { const hr = $("#hdrRace"), hl = Store.ready && headlineRace(), nr = Store.ready && nextRace(); const r = nr && hl && nr.id!==hl.id && daysTo(nr.date) <= 7 ? nr : (hl || nr); if (hr && r){ const d = daysTo(r.date); hr.innerHTML = `<span>${esc(raceShort(r))}</span><b>${d<=0?"Race day":d+" d"}</b>`; hr.hidden = false; } } catch(e){} return out; }; }
+{ const _r = render; render = (...a) => { const out = _r(...a); try { const hr = $("#hdrRace"), hl = Store.ready && headlineRace(), nr = Store.ready && nextRace(); const r = nr && hl && nr.id!==hl.id && daysTo(nr.date) <= 7 ? nr : (hl || nr); if (hr && r){ const d = daysTo(r.date); hr.classList.toggle("flagged", d <= 7); hr.innerHTML = `${d<=7?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SKULL_P}"/></svg>`:""}<span>${esc(raceShort(r))}</span><b>${d<=0?"Race Day":d+" d"}</b>`; hr.hidden = false; } } catch(e){} return out; }; }
 
 
 TEAM.clicks.push(async (a, t) => {
   const ds = todayKey(), ex = dailyFor(ds), put = o => Store.put("daily", Object.assign({}, ex||{}, {id: ex ? ex.id : "d"+ds.replace(/-/g,""), date:ds, savedAt: ex ? ex.savedAt : Date.now()}, o));
   if (a==="vittap"){ await put({vit: !(ex||{}).vit}); return true; }
-  if (a==="todaynote"){ const ng = nigActive(); openSheet(`<div class="sheethead"><div><span class="label">${esc(fmtDow(parseYmd(ds)))}</span><h2 style="font-size:30px">Note</h2></div>${closeBtn}</div>
+  if (a==="todaynote"){ const ng = nigActive(); openSheet(`<div class="sheethead"><div><span class="label">${esc(fmtDow(parseYmd(ds)))}</span><h2 class="t30">Note</h2></div>${closeBtn}</div>
       <div class="field"><label for="tn-note">Note</label><input id="tn-note" maxlength="120" value="${esc((ex||{}).note||"")}"></div>
       <div class="row between small"><span class="muted">${ng.length?esc(ng.map(n=>`${n.area} ${nigPain(n)}/10`).join(", ")):""}</span><button type="button" class="linkbtn" data-act="todayniggle">${ng.length?"Update niggle":"Log a niggle"}</button></div>
       <button class="btn primary block" data-act="todaynotesave">Save</button>`); return true; }

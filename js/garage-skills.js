@@ -36,21 +36,21 @@ function recapCard(wk, c){
   const ckTxt = !r.ck ? "" : r.ck.fromDaily ? [r.ck.sleepH?`Sleep ${r.ck.sleepH} h`:"", r.ck.energy?`Energy ${SCALE_WORDS.energy[r.ck.energy-1]}`:"", r.ck.sore?`Soreness ${SCALE_WORDS.sore[r.ck.sore-1]}`:"", r.ck.stress?`Stress ${SCALE_WORDS.stress[r.ck.stress-1]}`:"", r.ck.mood?`Mood ${MOODW[r.ck.mood-1]}`:""].filter(Boolean).join(" · ") + ` · ${r.ck.fromDaily} day${r.ck.fromDaily>1?"s":""}`
     : [r.ck.sleep?`Sleep ${SLEEPW[r.ck.sleep-1]}`:"", r.ck.energy?`Energy ${SCALE_WORDS.energy[r.ck.energy-1]}`:"", r.ck.sore?`Soreness ${SCALE_WORDS.sore[r.ck.sore-1]}`:""].filter(Boolean).join(" · ");
   return `<section class="card stack recap"><div class="row between"><button class="iconbtn" data-act="recapwk" data-d="-1" aria-label="Previous week" ${wk<=0?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
-    <div style="text-align:center"><span class="label">Week recap</span><div style="font-weight:700">${esc(planLabel(r.p))} · ${esc(fmtD(r.start))}</div></div>
+    <div class="tc"><span class="label">Week recap</span><div class="fw7">${esc(planLabel(r.p))} · ${esc(fmtD(r.start))}</div></div>
     <button class="iconbtn" data-act="recapwk" data-d="1" aria-label="Next week" ${wk>=c.wk?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></div>
-    <div class="grid3"><div><div class="big">${r.strength}<span style="font-size:18px;color:var(--muted)">/${r.target}</span></div><div class="small muted">strength</div></div><div><div class="big">${r.skills+r.rides}</div><div class="small muted">rides and skills</div></div><div><div class="big">${r.mins>=60?`${Math.floor(r.mins/60)}h${pad(r.mins%60)}`:r.mins+"m"}</div><div class="small muted">training time</div></div></div>
+    <div class="grid3"><div><div class="big">${r.strength}<span class="unit">/${r.target}</span></div><div class="small muted">strength</div></div><div><div class="big">${r.skills+r.rides}</div><div class="small muted">rides and skills</div></div><div><div class="big">${r.mins>=60?`${Math.floor(r.mins/60)}h${pad(r.mins%60)}`:r.mins+"m"}</div><div class="small muted">training time</div></div></div>
     ${r.load ? `<div class="small muted">Training load ${r.load}</div>` : ""}
     ${r.iv||r.other ? `<div class="small muted">${[r.iv?`${r.iv} interval session${r.iv>1?"s":""}`:"", r.other?`${r.other} other workout${r.other>1?"s":""}`:""].filter(Boolean).join(" · ")}</div>`:""}
     ${r.bms.length ? `<div class="small"><b>Benchmarks tested this week.</b> See the trends below.</div>`:""}
     <div class="advice ${a.cls}">${esc(a.t)}${a.repeat && wk===c.wk ? ` <button class="linkbtn" data-act="shift" data-d="-1">Repeat this week</button>`:""}</div>
     ${r.ck?`<div class="small muted">${esc(ckTxt)}</div>`:""}
-    <div class="row between wrap" style="gap:8px"><span class="small" style="min-width:0;flex:1">${r.notes?esc(r.notes):""}</span><button class="btn sm ghost" data-act="checkin" data-wk="${wk}">Week Notes</button></div>
+    <div class="row between wrap g8"><span class="small grow0">${r.notes?esc(r.notes):""}</span><button class="btn sm ghost" data-act="checkin" data-wk="${wk}">Week Notes</button></div>
   </section>`;
 }
 function openCheckin(wk){
   const c = current(); const ex = Store.checkins.find(x=>x.wk===wk) || {};
-  openSheet(`<div class="sheethead"><div><span class="label">Week Recap</span><h2 style="font-size:30px">Week Notes</h2></div>${closeBtn}</div>
-    ${recapCard(wk, c).replace(/<div class="row between wrap" style="gap:8px"><span class="small"[\s\S]*?data-act="checkin"[^>]*>[^<]*<\/button><\/div>/, "")}
+  openSheet(`<div class="sheethead"><div><span class="label">Week Recap</span><h2 class="t30">Week Notes</h2></div>${closeBtn}</div>
+    ${recapCard(wk, c).replace(/<div class="row between wrap g8"><span class="small"[\s\S]*?data-act="checkin"[^>]*>[^<]*<\/button><\/div>/, "")}
     <div class="field"><label for="ck-notes">Week Notes</label><textarea id="ck-notes" placeholder="Travel, life stress, niggles">${esc(ex.notes||"")}</textarea></div>
     <button class="btn primary block" data-act="saveck" data-wk="${wk}">Save</button>`);
 }
@@ -92,7 +92,7 @@ function svcStatus(bike, sv){
 function garageHtml(){
   const bikes = Store.bikes.filter(b=>!b.retired);
   const lc = Store.settings.lastCheck;
-  let h = `<section class="card row between" style="gap:12px"><div style="min-width:0;flex:1"><span class="label">Pre-ride check</span><div style="font-weight:700">${lc ? `Last done ${esc(fmtDow(new Date(lc)))}` : "Run it before every ride"}</div></div><button class="btn sm primary" data-act="precheck">Start check</button></section>`;
+  let h = `<section class="card row between g12"><div class="grow0"><span class="label">Pre-ride check</span><div class="fw7">${lc ? `Last done ${esc(fmtDow(new Date(lc)))}` : "Run it before every ride"}</div></div><button class="btn sm primary" data-act="precheck">Start check</button></section>`;
   h += `<section class="stack"><div class="row between"><span class="label">Bikes</span><button class="btn sm ghost" data-act="bike">+ Add bike</button></div>`;
   if (!bikes.length) h += `<div class="empty">Add your bike to keep its suspension setup and tire pressures in one place. Ride time you log counts toward service reminders.</div>`;
   bikes.forEach(b => {
@@ -101,7 +101,7 @@ function garageHtml(){
     const hrs = rideHours(b, null);
     const su = b.setup||{};
     h += `<button class="card stack" data-act="bike" data-id="${esc(b.id)}" style="text-align:left;width:100%">
-      <div class="row between"><div style="min-width:0"><h3 style="font-size:24px">${esc(b.name)}</h3><div class="small muted">${esc([b.nickname?bikeMM(b):"",b.type,b.fork,b.shock].filter(Boolean).join(" · "))}</div></div>
+      <div class="row between"><div class="mw0"><h3 style="font-size:24px">${esc(b.name)}</h3><div class="small muted">${esc([b.nickname?bikeMM(b):"",b.type,b.fork,b.shock].filter(Boolean).join(" · "))}</div></div>
       <span class="status ${due?"over":soon?"soon":""}">${due?`${due} due`:soon?`${soon} due soon`:"All good"}</span></div>
       <div class="grid3 small"><div><span class="muted">Fork</span><br><b>${esc(su.forkPsi?su.forkPsi+" psi":"–")}</b></div><div><span class="muted">Shock</span><br><b>${esc(su.shockPsi||"–")}</b></div><div><span class="muted">Tires</span><br><b>${esc(su.tyreF||su.tyreR?`${su.tyreF||"–"}/${su.tyreR||"–"}`:"–")}</b></div></div>
       <div class="small muted">${hrs} h logged on this bike</div></button>`;
@@ -111,11 +111,11 @@ function garageHtml(){
     if (pumps) h += `<div class="banner info"><div><strong>Arm pump on ${pumps} ride${pumps>1?"s":""} in the last 30 days.</strong> It's often setup: try flatter brake levers, reach set so your fingers don't stretch, grips that fit your hand, and a little less compression to take the sting out. Record changes in the Cockpit section of your bike. On the trail: heavy feet, light hands, brake less.</div></div>`; }
   return h;
 }
-function renderGarage(){ view.innerHTML = `<h2 style="font-size:28px">Bike</h2>` + garageHtml() + rtrBanner() + crashLogHtml(); }
+function renderGarage(){ view.innerHTML = `<h2 class="t28">Bike</h2>` + garageHtml() + rtrBanner() + crashLogHtml(); }
 function crashLogHtml(){
   let h = "";
   const crashes = Store.crashes.slice().sort(byDate);
-  h += `<section class="card stack"><div class="row between"><h3 style="font-size:22px">Crash log</h3><button class="btn sm ghost" data-act="crash">+ Log a crash</button></div>`;
+  h += `<section class="card stack"><div class="row between"><h3 class="t22">Crash log</h3><button class="btn sm ghost" data-act="crash">+ Log a crash</button></div>`;
   if (!crashes.length) h += ``;
   else h += crashes.map(x => `<button class="dayitem" data-act="crash" data-id="${esc(x.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag">${ico("crash")}</span><div class="grow"><b>${esc(x.place||"Crash")}</b><div class="small muted">${esc([fmtD(parseYmd(x.date)), (x.parts||[]).join(", "), x.sev].filter(Boolean).join(" · "))}${x.daysOff?` · ${esc(x.daysOff)} days off`:""}</div></div></button>`).join("");
   h += `</section>`;
@@ -132,20 +132,20 @@ function openBike(id){
   const b = ex || {name:"", type:"DH", setup:{}, services:SERVICE_DEFAULTS.map(s=>Object.assign({}, s, {last:null})), tracks:[]};
   const su = b.setup||{};
   const fld = (k, label, val, type) => `<div class="field compact"><label for="bk-${k}">${label}</label><input id="bk-${k}" data-k="${k}" type="${type||"text"}" ${type==="number"?'inputmode="decimal" step="any"':""} value="${esc(val??"")}"></div>`;
-  let h = `<div class="sheethead"><div><span class="label">${ex?"Bike":"New bike"}</span><h2 style="font-size:30px">${ex?esc(b.name):"Add a bike"}</h2>${ex&&b.nickname&&bikeMM(b)?`<div class="small muted">${esc(bikeMM(b))}</div>`:""}</div>${closeBtn}</div>
+  let h = `<div class="sheethead"><div><span class="label">${ex?"Bike":"New bike"}</span><h2 class="t30">${ex?esc(b.name):"Add a bike"}</h2>${ex&&b.nickname&&bikeMM(b)?`<div class="small muted">${esc(bikeMM(b))}</div>`:""}</div>${closeBtn}</div>
   <form id="bikeform" class="stack">
     <div class="field"><label for="bk-nick">Nickname</label><input id="bk-nick" maxlength="40" value="${esc(b.nickname||"")}"></div>
     <div class="grid3"><div class="field compact"><label for="bk-make">Make</label><input id="bk-make" maxlength="30" value="${esc(b.make||"")}"></div><div class="field compact"><label for="bk-model">Model</label><input id="bk-model" maxlength="40" value="${esc(b.model||"")}"></div><div class="field compact"><label for="bk-year">Year</label><input id="bk-year" type="number" inputmode="numeric" min="1980" max="2100" value="${esc(b.year||"")}"></div></div>
     <div class="grid2"><div class="field"><label for="bk-type">Type</label><select id="bk-type">${["DH","Enduro","Trail","Dirt jump","Other"].map(t=>`<option ${b.type===t?"selected":""}>${t}</option>`).join("")}</select></div>
       <div class="field"><label>Race Bike</label><div class="daychips"><button type="button" id="bk-race" aria-pressed="${mainBike() ? (ex && mainBike().id===ex.id) : false}">Race Bike</button></div></div></div>
     <div class="grid2"><div class="field compact"><label for="bk-fork">Fork</label><input id="bk-fork" maxlength="40" value="${esc(b.fork||"")}"></div><div class="field compact"><label for="bk-shock">Shock</label><input id="bk-shock" maxlength="40" value="${esc(b.shock||"")}"></div></div>
-    ${SETUP_FIELDS.map(([grp, fs]) => `<div class="card stack" style="padding:12px"><span class="label">${grp} setup</span><div class="grid3">${fs.map(([k,l]) => fld(k, l, su[k], TEXT_SETUP.has(k)?"text":"number")).join("")}</div></div>`).join("")}
+    ${SETUP_FIELDS.map(([grp, fs]) => `<div class="card stack p12"><span class="label">${grp} setup</span><div class="grid3">${fs.map(([k,l]) => fld(k, l, su[k], TEXT_SETUP.has(k)?"text":"number")).join("")}</div></div>`).join("")}
     <div class="field"><label for="bk-notes">Setup notes</label><textarea id="bk-notes" placeholder="Bar height, brake lever reach, what you changed and why">${esc(su.notes||"")}</textarea></div>
-    <div class="card stack" style="padding:12px"><div class="row between"><span class="label">Setups by track</span><button type="button" class="btn sm ghost" data-act="addtrack">+ Track</button></div><div id="tracks">${(b.tracks||[]).map((t,i)=>trackRow(t,i)).join("")||``}</div></div>`;
+    <div class="card stack p12"><div class="row between"><span class="label">Setups by track</span><button type="button" class="btn sm ghost" data-act="addtrack">+ Track</button></div><div id="tracks">${(b.tracks||[]).map((t,i)=>trackRow(t,i)).join("")||``}</div></div>`;
   if (ex){
-    h += `<div class="card stack" style="padding:12px"><span class="label">Service · ${rideHours(b,null)} h logged</span>${fld("lapMin", "Descent minutes per lap", su.lapMin, "number")}<div>`;
+    h += `<div class="card stack p12"><span class="label">Service · ${rideHours(b,null)} h logged</span>${fld("lapMin", "Descent minutes per lap", su.lapMin, "number")}<div>`;
     (b.services||[]).forEach((sv,i) => { const st = svcStatus(b, sv);
-      h += `<div class="svc ${st.cls}"><div><b>${esc(sv.name)}</b><div class="small muted">${st.h} of <input type="number" inputmode="numeric" data-svh="${i}" value="${esc(sv.hours)}" style="width:56px;border:1px solid var(--line);border-radius:6px;padding:2px 4px;background:var(--surface)" aria-label="${esc(sv.name)} interval hours"> h${sv.last?` · last done ${esc(fmtD(parseYmd(sv.last)))}`:""}</div></div><div class="row" style="gap:6px"><span class="status ${st.cls}">${st.txt}</span><button type="button" class="btn sm ghost" data-act="svcdone" data-i="${i}">Done today</button></div><div class="bar"><i style="width:${Math.round(st.pct*100)}%"></i></div></div>`; });
+      h += `<div class="svc ${st.cls}"><div><b>${esc(sv.name)}</b><div class="small muted">${st.h} of <input type="number" inputmode="numeric" data-svh="${i}" value="${esc(sv.hours)}" style="width:56px;border:1px solid var(--line);border-radius:6px;padding:2px 4px;background:var(--surface)" aria-label="${esc(sv.name)} interval hours"> h${sv.last?` · last done ${esc(fmtD(parseYmd(sv.last)))}`:""}</div></div><div class="row g6"><span class="status ${st.cls}">${st.txt}</span><button type="button" class="btn sm ghost" data-act="svcdone" data-i="${i}">Done today</button></div><div class="bar"><i style="width:${Math.round(st.pct*100)}%"></i></div></div>`; });
     h += `</div></div>`;
   }
   h += `<button class="btn primary block" type="submit">${ex?"Save bike":"Add bike"}</button>
@@ -179,10 +179,10 @@ function openChecklist(){
   const items = Store.settings.checklist || DEFAULT_CHECK;
   const ticked = new Set();
   const draw = () => {
-    openSheet(`<div class="sheethead"><div><span class="label">Before you ride</span><h2 style="font-size:30px">Pre-ride check</h2></div>${closeBtn}</div>
+    openSheet(`<div class="sheethead"><div><span class="label">Before you ride</span><h2 class="t30">Pre-ride check</h2></div>${closeBtn}</div>
       <div class="card" style="padding-block:4px">${items.map((it,i)=>`<button type="button" class="check" data-tick="${i}" aria-pressed="${ticked.has(i)}"><span class="box">${ticked.has(i)?"✓":""}</span><span>${esc(it)}</span></button>`).join("")}</div>
       <button class="btn ${ticked.size===items.length?"primary":"ghost"} block" data-act="checkdone">${ticked.size===items.length?"All checked, go ride":`${ticked.size} of ${items.length} checked`}</button>
-      <details class="ref card"><summary>Edit the list</summary><div class="stack" style="margin-top:10px">${items.map((it,i)=>`<div class="row between small"><span>${esc(it)}</span><button type="button" class="linkbtn" data-act="checkrm" data-i="${i}">Remove</button></div>`).join("")}
+      <details class="ref card"><summary>Edit the list</summary><div class="stack mt10">${items.map((it,i)=>`<div class="row between small"><span>${esc(it)}</span><button type="button" class="linkbtn" data-act="checkrm" data-i="${i}">Remove</button></div>`).join("")}
         <form id="checkadd" class="row"><input id="checknew" maxlength="60" placeholder="Add an item" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)"><button class="btn sm" type="submit">Add</button></form>
         ${Store.settings.checklist?`<button type="button" class="linkbtn" data-act="checkreset">Reset to the default list</button>`:""}</div></details>`);
     overlay.querySelectorAll("[data-tick]").forEach(b => b.addEventListener("click", () => { const i = Number(b.dataset.tick); ticked.has(i) ? ticked.delete(i) : ticked.add(i); const keep = overlay.querySelector(".sheet").scrollTop; draw(); overlay.querySelector(".sheet").scrollTop = keep; }));
@@ -193,7 +193,7 @@ function openChecklist(){
 function openCrash(id){
   const ex = id ? Store.crashes.find(x=>x.id===id) : null;
   const st = {parts: new Set(ex ? ex.parts||[] : []), sev: ex ? ex.sev||null : null};
-  openSheet(`<div class="sheethead"><div><span class="label">Crash log</span><h2 style="font-size:30px">${ex?"Crash":"Log a crash"}</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead"><div><span class="label">Crash log</span><h2 class="t30">${ex?"Crash":"Log a crash"}</h2></div>${closeBtn}</div>
     <form id="crashform" class="stack">
       <div class="grid2"><div class="field"><label for="cr-date">Date</label><input id="cr-date" type="date" value="${esc(ex?ex.date:ymd(new Date()))}"></div><div class="field"><label for="cr-place">Trail or park</label><input id="cr-place" maxlength="60" value="${esc(ex?ex.place||"":"")}"></div></div>
       <div class="field"><label for="cr-what">What happened</label><textarea id="cr-what" placeholder="Feature, speed, what went wrong">${esc(ex?ex.what||"":"")}</textarea></div>
@@ -262,7 +262,7 @@ function drillWhen(name){
 function skillsCard(c){
   const list = Store.assessments.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||""));
   const last = list[list.length-1], prev = list[list.length-2];
-  let h = `<section class="card stack"><div class="row between"><h3 style="font-size:22px">Rider skills</h3><button class="btn sm ${last?"ghost":"primary"}" data-act="assess">${last?"Reassess":"Assess"}</button></div>`;
+  let h = `<section class="card stack"><div class="row between"><h3 class="t22">Rider skills</h3><button class="btn sm ${last?"ghost":"primary"}" data-act="assess">${last?"Reassess":"Assess"}</button></div>`;
   if (!last){ h += `</section>`; return h; }
   const lv = levelOf(last.scores);
   h += `<div class="row between"><div><span class="label">Level</span><div style="font-family:var(--display);font-weight:800;font-size:30px;line-height:1">${esc(lv.name)}</div></div><div class="small muted" style="text-align:right">${esc(lv.avg.toFixed(1))} / 5<br>${esc(fmtDow(parseYmd(last.date)))}</div></div><div>`;
@@ -270,7 +270,7 @@ function skillsCard(c){
     h += `<div style="display:grid;grid-template-columns:96px 1fr 40px;gap:8px;align-items:center;padding-block:5px"><span class="small" style="font-weight:600">${esc(a.name)}</span><span style="height:10px;background:var(--surface2);border-radius:5px;position:relative;overflow:hidden">${pv!=null?`<i style="position:absolute;inset:0 auto 0 0;width:${pv*20}%;background:color-mix(in srgb,var(--accent) 35%,transparent)"></i>`:""}<i style="position:absolute;inset:0 auto 0 0;width:${v*20}%;background:var(--accent);border-radius:5px"></i></span><span class="small num" style="text-align:right">${v}${pv!=null&&v!==pv?`<b style="color:${v>pv?"var(--good)":"var(--warn)"}"> ${v>pv?"+":""}${v-pv}</b>`:""}</span></div>`; });
   h += `</div>${prev?``:""}`;
   const weakest = ASSESS.slice().sort((x,y)=>(last.scores[x.k]||0)-(last.scores[y.k]||0)).slice(0,2);
-  h += `<div class="stack" style="gap:6px"><span class="label">Focus next</span>${weakest.map(a=>`<div class="small"><b>${esc(a.name)}:</b> ${a.drills.map(d=>`${esc(d)}${drillWhen(d)?` <span class="muted">(${esc(drillWhen(d))})</span>`:""}`).join("; ")}</div>`).join("")}</div></section>`;
+  h += `<div class="stack g6"><span class="label">Focus next</span>${weakest.map(a=>`<div class="small"><b>${esc(a.name)}:</b> ${a.drills.map(d=>`${esc(d)}${drillWhen(d)?` <span class="muted">(${esc(drillWhen(d))})</span>`:""}`).join("; ")}</div>`).join("")}</div></section>`;
   return h;
 }
 function openAssess(){
@@ -278,9 +278,9 @@ function openAssess(){
   const scores = Object.assign({}, last ? last.scores : {});
   const draw = () => {
     const done = ASSESS.filter(a=>scores[a.k]).length;
-    openSheet(`<div class="sheethead"><div><span class="label">${done} of 6 rated</span><h2 style="font-size:30px">Rate your riding</h2></div>${closeBtn}</div>
+    openSheet(`<div class="sheethead"><div><span class="label">${done} of 6 rated</span><h2 class="t30">Rate your riding</h2></div>${closeBtn}</div>
       
-      ${ASSESS.map(a=>`<div class="card stack" style="padding:12px"><span class="label">${esc(a.name)}</span>${a.levels.map((t,i)=>`<button type="button" class="check" data-score="${a.k}" data-v="${i+1}" aria-pressed="${scores[a.k]===i+1}"><span class="box">${i+1}</span><span style="text-decoration:none;color:var(--ink)">${esc(t)}</span></button>`).join("")}</div>`).join("")}
+      ${ASSESS.map(a=>`<div class="card stack p12"><span class="label">${esc(a.name)}</span>${a.levels.map((t,i)=>`<button type="button" class="check" data-score="${a.k}" data-v="${i+1}" aria-pressed="${scores[a.k]===i+1}"><span class="box">${i+1}</span><span class="plain">${esc(t)}</span></button>`).join("")}</div>`).join("")}
       <div class="field"><label for="as-notes">Notes (optional)</label><textarea id="as-notes" placeholder="What feels weakest, what you want to work on">${esc(overlay._asNotes||"")}</textarea></div>
       <button class="btn primary block" data-act="saveassess">${done===6?"Save assessment":`Rate all 6 to save (${done} done)`}</button>`);
     overlay.querySelectorAll("[data-score]").forEach(b => b.addEventListener("click", () => { scores[b.dataset.score] = Number(b.dataset.v); overlay._asNotes = $("#as-notes").value; const keep = overlay.querySelector(".sheet").scrollTop; draw(); overlay.querySelector(".sheet").scrollTop = keep; }));
@@ -297,11 +297,11 @@ const BREATH = [
 let breath = null;
 function openBreath(k){
   const b = BREATH.find(x=>x.k===k) || BREATH[0];
-  openSheet(`<div class="sheethead"><div><span class="label">Breathing</span><h2 style="font-size:30px">${esc(b.name)}</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead"><div><span class="label">Breathing</span><h2 class="t30">${esc(b.name)}</h2></div>${closeBtn}</div>
     ${cueChip()}
     <div class="daychips" role="group" aria-label="Duration">${[1,2,3,5].map(m=>`<button type="button" data-act="breathmin" data-k="${b.k}" data-m="${m}" aria-pressed="${(breath&&breath.min||2)===m}">${m} min</button>`).join("")}</div>
-    <div style="display:grid;place-items:center;padding-block:20px"><div id="bcirc" style="width:min(70vw,260px);aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--rest) 25%,var(--surface));border:3px solid var(--rest);display:grid;place-items:center;transform:scale(.6);transition:transform 1s linear"><div style="text-align:center"><div id="bphase" style="font-family:var(--display);font-weight:800;font-size:34px">Ready</div><div id="bcount" class="num muted" style="font-size:20px"></div></div></div></div>
-    <div id="bleft" class="small muted" style="text-align:center"></div>
+    <div style="display:grid;place-items:center;padding-block:20px"><div id="bcirc" style="width:min(70vw,260px);aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--rest) 25%,var(--surface));border:3px solid var(--rest);display:grid;place-items:center;transform:scale(.6);transition:transform 1s linear"><div class="tc"><div id="bphase" style="font-family:var(--display);font-weight:800;font-size:34px">Ready</div><div id="bcount" class="num muted" style="font-size:20px"></div></div></div></div>
+    <div id="bleft" class="small muted tc"></div>
     <button class="btn primary block" data-act="breathgo" data-k="${b.k}">${breath&&breath.running?"Stop":"Start"}</button>`);
   breath = Object.assign(breath && breath.k===b.k ? breath : {min:2}, {k:b.k, b, running:false});
 }
@@ -369,7 +369,7 @@ async function saveFile(name, text, mime){
   downloadFile(new Blob([text], {type:mime}), name); return "download";
 }
 function exportCard(){
-  return `<section class="card stack"><h3 style="font-size:22px">Export</h3>
+  return `<section class="card stack"><h3 class="t22">Export</h3>
     <div class="row wrap">${[["sessions","All activities"],["sets","Sets and reps"],["benchmarks","Benchmarks"],["crashes","Crash log"]].map(([k,l])=>`<button class="btn sm ghost" data-act="export" data-k="${k}">${l}</button>`).join("")}</div></section>`;
 }
 
@@ -389,7 +389,7 @@ async function phaseBClick(a, t){
   return false;
 }
 function openTools(){
-  openSheet(`<div class="sheethead"><div><span class="label">Tools</span><h2 style="font-size:30px">Breathing and race day</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead"><div><span class="label">Tools</span><h2 class="t30">Breathing and race day</h2></div>${closeBtn}</div>
     <div class="card stack"><span class="label">Breathing</span>${BREATH.map(b=>`<button class="dayitem" data-act="breath" data-k="${b.k}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag">${ico("breath")}</span><div class="grow"><b>${esc(b.name)}</b><div class="small muted">${b.phases.map(p=>p[1]).join("-")}</div></div></button>`).join("")}</div>
     <div class="card stack"><span class="label">Race day</span><div><b>Pre-race routine</b><div class="small muted">25 min · start 30 to 35 min before your start</div></div><button class="btn primary block" data-act="routine">Start routine</button></div>`);
 }

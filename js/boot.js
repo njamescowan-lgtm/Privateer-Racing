@@ -63,7 +63,7 @@ function openSkillsPicker(){
     const ready = st.at && st.mins && (st.at!=="dry" || st.surf);
     if (ready && !st.drills) st.drills = skpPick(st);
     const pool = st.drills ? skpPool(st) : [];
-    openSheet(`<div class="sheethead"><div><span class="label">Focus · ${esc(SKP_SKILL[st.focus]||"Vision")}</span><h2 style="font-size:30px">Skills Session</h2></div>${closeBtn}</div>
+    openSheet(`<div class="sheethead"><div><span class="label">Focus · ${esc(SKP_SKILL[st.focus]||"Vision")}</span><h2 class="t30">Skills Session</h2></div>${closeBtn}</div>
       <div class="field"><label>Where Are You?</label>${chips("skat", SKP_PLACES, k=>k===st.at)}</div>
       ${st.at==="dry" ? `<div class="field"><label>Surface</label>${chips("sksurf", SKP_SURF, k=>k===st.surf)}</div><div class="field"><label>With</label>${chips("skgear", SKP_GEAR, k=>st.gear.has(k))}</div>` : ""}
       ${["trail","park","jumps"].includes(st.at) ? `<button class="btn ghost block" type="button" data-act="lineplan">Line plan</button>` : ""}
@@ -99,7 +99,7 @@ const SUT_VARS = [
 const SUT_RATE = [["grip","Grip"],["support","Support"],["comfort","Comfort"]];
 function openSetupTest(bid){
   const bikes = liveBikes();
-  if (!bikes.length){ openSheet(`<div class="sheethead"><h2 style="font-size:30px">Setup Testing</h2>${closeBtn}</div><p class="muted">No bikes yet.</p>`); return; }
+  if (!bikes.length){ openSheet(`<div class="sheethead"><h2 class="t30">Setup Testing</h2>${closeBtn}</div><p class="muted">No bikes yet.</p>`); return; }
   const st = {bike:(bikes.find(x=>x.id===bid)||mechBike()||bikes[0]).id, k:null, base:null, rows:null};
   const bike = () => Store.bikes.find(b=>b.id===st.bike);
   const varOf = () => SUT_VARS.find(v=>v[0]===st.k);
@@ -110,7 +110,7 @@ function openSetupTest(bid){
     return rated.slice().sort((a,b) => (score(b)-score(a)) || ((a.time||1e9)-(b.time||1e9)))[0]; };
   const draw = () => {
     const b = bike(), V = varOf(), w = winner();
-    openSheet(`<div class="sheethead"><div><span class="label">${esc(b ? b.name : "")}</span><h2 style="font-size:30px">Setup Testing</h2></div>${closeBtn}</div>
+    openSheet(`<div class="sheethead"><div><span class="label">${esc(b ? b.name : "")}</span><h2 class="t30">Setup Testing</h2></div>${closeBtn}</div>
       ${bikes.length>1 ? `<div class="field"><label>Bike</label><div class="daychips">${bikes.map(x=>`<button type="button" data-sutb="${esc(x.id)}" aria-pressed="${x.id===st.bike}">${esc(x.name)}</button>`).join("")}</div></div>` : ""}
       <div class="field"><label>Change One Thing</label><div class="daychips">${SUT_VARS.map(([k,t])=>`<button type="button" data-sutk="${k}" aria-pressed="${k===st.k}">${esc(t)}</button>`).join("")}</div></div>
       ${V && st.base==null ? `<div class="field"><label for="sut-base">Base ${esc(V[3])}</label><input id="sut-base" type="number" inputmode="decimal" step="any"></div><button class="btn primary block" type="button" id="sut-go">Set Bracket</button>` : ""}
@@ -181,12 +181,12 @@ function openLinePlan(id){
   const grab = () => { const n = $("#lp-name"); if (!n) return; st.name = n.value; st.place = $("#lp-place").value; overlay.querySelectorAll("[data-lpt]").forEach(inp => { st.marks[Number(inp.dataset.lpt)].t = inp.value; }); };
   const draw = () => {
     const y = overlay.querySelector(".sheet") ? overlay.querySelector(".sheet").scrollTop : 0;
-    openSheet(`<div class="sheethead"><div><span class="label">Looking · Braking · Body Position</span><h2 style="font-size:30px">Line Plan</h2></div>${closeBtn}</div>
+    openSheet(`<div class="sheethead"><div><span class="label">Looking · Braking · Body Position</span><h2 class="t30">Line Plan</h2></div>${closeBtn}</div>
       <div class="grid2"><div class="field"><label for="lp-name">Feature or Section</label><input id="lp-name" maxlength="60" value="${esc(st.name)}"></div>
         <div class="field"><label for="lp-place">Track</label><input id="lp-place" maxlength="60" list="lp-venues" value="${esc(st.place)}"><datalist id="lp-venues">${venues().map(v=>`<option value="${esc(v.name)}">`).join("")}</datalist></div></div>
       <div class="field"><label>Gnar-O-Meter</label><div class="daychips">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" data-lpg="${n}" aria-pressed="${st.gnar===n}">${n}</button>`).join("")}</div></div>
-      <div class="field"><label>Landmarks</label><div class="stack" style="gap:8px">${st.marks.map((m,i)=>`<div class="card stack" style="padding:10px;gap:8px"><div class="row" style="gap:8px;align-items:center"><span class="num" style="font-weight:800;min-width:18px">${i+1}</span><input data-lpt="${i}" maxlength="50" value="${esc(m.t||"")}" placeholder="${["Notch in the rock","Rut midway","Start of the exit berm","Tree down the trail"][i]||"Next landmark"}" style="flex:1;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface);min-width:0"><button type="button" class="linkbtn small" data-lpx="${i}" aria-label="Remove">✕</button></div>
-          ${st.open===i ? `<div class="stack" style="gap:6px">${chips(i,"spd",LP_SPD)}${chips(i,"brk",LP_BRK)}${chips(i,"pos",LP_POS)}</div>` : `<button type="button" class="linkbtn small" data-lpo="${i}" style="align-self:flex-start">${[lpWord(LP_SPD,m.spd),lpWord(LP_BRK,m.brk),lpWord(LP_POS,m.pos)].filter(Boolean).join(" · ") || "Speed, braking, body"}</button>`}</div>`).join("")}</div>
+      <div class="field"><label>Landmarks</label><div class="stack g8">${st.marks.map((m,i)=>`<div class="card stack" style="padding:10px;gap:8px"><div class="row" style="gap:8px;align-items:center"><span class="num" style="font-weight:800;min-width:18px">${i+1}</span><input data-lpt="${i}" maxlength="50" value="${esc(m.t||"")}" placeholder="${["Notch in the rock","Rut midway","Start of the exit berm","Tree down the trail"][i]||"Next landmark"}" style="flex:1;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface);min-width:0"><button type="button" class="linkbtn small" data-lpx="${i}" aria-label="Remove">✕</button></div>
+          ${st.open===i ? `<div class="stack g6">${chips(i,"spd",LP_SPD)}${chips(i,"brk",LP_BRK)}${chips(i,"pos",LP_POS)}</div>` : `<button type="button" class="linkbtn small self-start" data-lpo="${i}">${[lpWord(LP_SPD,m.spd),lpWord(LP_BRK,m.brk),lpWord(LP_POS,m.pos)].filter(Boolean).join(" · ") || "Speed, braking, body"}</button>`}</div>`).join("")}</div>
         <button type="button" class="btn sm ghost" data-lpadd="1" style="margin-top:8px">+ Landmark</button></div>
       <button class="btn primary block" type="button" id="lp-save">Save</button>
       ${ex ? `<button class="btn ghost block" type="button" id="lp-go">Rehearse and commit · drop-in reset</button><button class="linkbtn small" type="button" id="lp-del">Delete this plan</button>` : ""}`);
@@ -261,17 +261,17 @@ function openPOV(key, mode){
       <button class="btn ghost block" type="button" data-act="povsec">+ Section</button></section>`;
   else if (!marks.length) body = `<div class="small muted">No landmarks for this track yet.</div><button class="btn ghost block" type="button" data-pvm="hunt">Landmark Hunt</button>`;
   else if (R.mode==="call"){ const hit = Object.values(R.marks).filter(x=>x===true).length, done = Object.keys(R.marks).length;
-    body = `<section class="card stack"><div class="row between"><span class="label">Called</span><b class="num">${hit} / ${marks.length}</b></div>${marks.map((m,i)=>`<div class="row between" style="gap:8px;border-top:1px solid var(--line);padding-top:8px"><div style="min-width:0"><b>${esc(m.t)}</b><div class="small muted">${esc(m.sec)}</div></div>${tick("m"+i, R.marks["m"+i])}</div>`).join("")}</section>${doc.povCall?`<div class="small muted">Last: ${esc(doc.povCall)}</div>`:""}`; }
+    body = `<section class="card stack"><div class="row between"><span class="label">Called</span><b class="num">${hit} / ${marks.length}</b></div>${marks.map((m,i)=>`<div class="row between" style="gap:8px;border-top:1px solid var(--line);padding-top:8px"><div class="mw0"><b>${esc(m.t)}</b><div class="small muted">${esc(m.sec)}</div></div>${tick("m"+i, R.marks["m"+i])}</div>`).join("")}</section>${doc.povCall?`<div class="small muted">Last: ${esc(doc.povCall)}</div>`:""}`; }
   else if (R.mode==="freeze"){ const hard = plans.slice().sort((a,b)=>(b.gnar||0)-(a.gnar||0));
-    body = `<section class="card stack">${hard.map((p,i)=>`<div class="stack" style="gap:6px;border-top:1px solid var(--line);padding-top:8px"><div class="row between" style="gap:8px"><div style="min-width:0"><b>${esc(p.name||"Section")}</b>${p.gnar?` <span class="small muted">· ${p.gnar}</span>`:""}</div>${tick("f"+i, R.frz["f"+i])}</div>${R.frz["r"+i] ? `<div class="small">${esc(lpChain(p))}</div>` : `<button type="button" class="linkbtn small" data-pvr="${i}" style="align-self:flex-start">Check</button>`}</div>`).join("")}</section>`; }
+    body = `<section class="card stack">${hard.map((p,i)=>`<div class="stack" style="gap:6px;border-top:1px solid var(--line);padding-top:8px"><div class="row between g8"><div class="mw0"><b>${esc(p.name||"Section")}</b>${p.gnar?` <span class="small muted">· ${p.gnar}</span>`:""}</div>${tick("f"+i, R.frz["f"+i])}</div>${R.frz["r"+i] ? `<div class="small">${esc(lpChain(p))}</div>` : `<button type="button" class="linkbtn small self-start" data-pvr="${i}">Check</button>`}</div>`).join("")}</section>`; }
   else if (R.mode==="replay"){ const el = R.el, len = doc.povLen || null;
     body = `<div class="card stack" style="text-align:center;align-items:center;gap:8px;padding:24px 16px"><div id="pv-clock" class="num" style="font-size:44px;font-weight:800">${R.t0 ? "0:00" : el!=null ? pvClock(el) : "0:00"}</div>
       ${el!=null && len ? `<div class="small"><b>${el>len?"+":"−"}${pvClock(Math.abs(el-len))}</b> vs the video (${pvClock(len)})</div>` : ""}
       <button class="btn primary block" type="button" data-act="povclock">${R.t0 ? "Stop" : el!=null ? "Again" : "Start"}</button></div>
       <div class="field"><label for="pv-len">Video Length</label><input id="pv-len" inputmode="numeric" placeholder="m:ss" value="${len?pvClock(len):""}"></div>`; }
-  openSheet(`<div class="sheethead"><div style="min-width:0"><span class="label">Mind · Vision</span><h2 style="font-size:30px">POV Study</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead"><div class="mw0"><span class="label">Mind · Vision</span><h2 class="t30">POV Study</h2></div>${closeBtn}</div>
     <div class="field"><label for="pv-track">Track</label><input id="pv-track" list="pv-venues" maxlength="60" value="${esc(name)}"><datalist id="pv-venues">${vs.map(x=>`<option value="${esc(x.name)}">`).join("")}</datalist></div>
-    ${key ? `<div class="field"><label for="pv-url">Video</label><div class="row" style="gap:8px"><input id="pv-url" type="url" inputmode="url" maxlength="300" value="${esc(doc.pov||"")}" placeholder="https://" style="flex:1;min-width:0">${doc.pov?`<a class="btn sm" href="${esc(doc.pov)}" target="_blank" rel="noopener">Open</a>`:""}</div></div>` : ""}
+    ${key ? `<div class="field"><label for="pv-url">Video</label><div class="row g8"><input id="pv-url" type="url" inputmode="url" maxlength="300" value="${esc(doc.pov||"")}" placeholder="https://" style="flex:1;min-width:0">${doc.pov?`<a class="btn sm" href="${esc(doc.pov)}" target="_blank" rel="noopener">Open</a>`:""}</div></div>` : ""}
     <div class="daychips">${POV_MODES.map(([k,t])=>`<button type="button" data-pvm="${k}" aria-pressed="${R.mode===k}">${esc(t)}</button>`).join("")}</div>
     ${body}
     ${key ? `<button class="btn primary block" type="button" data-act="povdone">Log Session</button>` : ""}`);
@@ -294,7 +294,7 @@ TEAM.clicks.push(async (a, t) => {
     const min = Math.max(5, Math.round((Date.now()-R.start)/60000)); povRun = null; closeOverlay(); await mindLog("pov", min, parts.join(" · "), true); return true; }
   return false;
 });
-TEAM.home.psych.push({o:17, fn:c => `<section class="card row between" style="gap:12px"><div style="min-width:0;flex:1"><span class="label">Vision</span><div style="font-weight:700">POV Study</div></div><button class="btn sm primary" data-act="pov">Start</button></section>`});
+TEAM.home.psych.push({o:17, fn:c => `<section class="card row between g12"><div class="grow0"><span class="label">Vision</span><div class="fw7">POV Study</div></div><button class="btn sm primary" data-act="pov">Start</button></section>`});
 { const _rmp2 = raceMindPre; raceMindPre = r => _rmp2(r) + `<button class="btn ghost block" data-act="pov" data-k="${esc(venueKey(r.venue||r.name))}">POV Study · ${esc(r.venue||r.name)}</button>`; }
 { const _osp = openSkillsPicker; openSkillsPicker = () => { _osp(); const add = () => { const at = overlay.querySelector('[data-skat="dry"][aria-pressed="true"]'); if (at && !$("#sk-pov")) at.closest(".field").insertAdjacentHTML("afterend", `<button class="btn ghost block" type="button" id="sk-pov" data-act="pov">POV Study</button>`); };
     add(); new MutationObserver(add).observe(overlay, {childList:true, subtree:true}); }; }

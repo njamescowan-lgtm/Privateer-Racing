@@ -15,7 +15,7 @@ async function phaseAClick(a, t){
     case "checkin": openCheckin(Number(t.dataset.wk)); return true;
     case "saveck": {
       const wk = Number(t.dataset.wk); const ex = Store.checkins.find(x=>x.wk===wk);
-      try { await Store.put("checkins", Object.assign({}, ex||{}, {id: ex?ex.id:`wk-${wk}`, wk, notes:$("#ck-notes").value.trim(), date:ymd(new Date())})); closeOverlay(); toast("Week notes saved"); if ((backupAge()==null || backupAge()>=1)) openSheet(`<div class="sheethead"><div><span class="label">Saved</span><h2 style="font-size:30px">Back up while you're here?</h2></div>${closeBtn}</div><div class="row wrap"><button class="btn primary" data-act="backup">Save backup</button><button class="btn ghost" data-act="close">Not now</button></div>`); } catch(err){ toast("Couldn't save. Try again."); }
+      try { await Store.put("checkins", Object.assign({}, ex||{}, {id: ex?ex.id:`wk-${wk}`, wk, notes:$("#ck-notes").value.trim(), date:ymd(new Date())})); closeOverlay(); toast("Week notes saved"); if ((backupAge()==null || backupAge()>=1)) openSheet(`<div class="sheethead"><div><span class="label">Saved</span><h2 class="t30">Back up while you're here?</h2></div>${closeBtn}</div><div class="row wrap"><button class="btn primary" data-act="backup">Save backup</button><button class="btn ghost" data-act="close">Not now</button></div>`); } catch(err){ toast("Couldn't save. Try again."); }
       return true; }
     case "bike": openBike(t.dataset.id); return true;
     case "addtrack": { const box = $("#tracks"); const n = box.querySelectorAll("[data-track]").length; if (!n) box.innerHTML = ""; box.insertAdjacentHTML("beforeend", trackRow({}, n)); return true; }
@@ -34,7 +34,7 @@ function openBench(id){
   const c = current();
   const ex = id ? Store.benchmarks.find(b=>b.id===id) : Store.benchmarks.find(b=>b.wk===c.wk);
   const rec = ex || {};
-  openSheet(`<div class="sheethead"><div><span class="label">Test fresh, at the start of a session</span><h2 style="font-size:30px">Benchmarks</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead"><div><span class="label">Test fresh, at the start of a session</span><h2 class="t30">Benchmarks</h2></div>${closeBtn}</div>
     <form id="bmform" class="stack">
       <div class="field"><label for="bm-d">Test date</label><input id="bm-d" type="date" value="${esc(rec.date||ymd(new Date()))}"></div>
       <div class="card" style="padding-block:4px">${BENCH.map(b=>`<div class="bmfield"><label for="bm-${b.k}"><b>${esc(b.name)}</b><br><span class="small muted">${esc(b.sub)} (${esc(b.unit)})${b.bar && !hasBar(c) ? ". Needs a pull-up bar: skip until you have one" : ""}</span></label><input id="bm-${b.k}" type="number" inputmode="numeric" min="0" step="1" value="${rec[b.k]!=null?esc(rec[b.k]):""}" placeholder="–">${b.timed?`<div class="sw row"><button type="button" class="btn sm ghost" data-sw="${b.k}">Start stopwatch</button><span class="small muted num" id="sw-${b.k}"></span></div>`:""}</div>`).join("")}</div>
@@ -308,7 +308,7 @@ function drawSummary(){
   if (Object.keys(groups).length){
     h += `<div class="card stack"><span class="label">What you did · tap a number to fix it</span>`;
     Object.values(groups).forEach(g => {
-      h += `<div><b>${esc(g.move)}</b><div class="row wrap" style="margin-top:6px">${g.rows.sort((a,b)=>a.n-b.n).map(r=>`<label class="chip" style="gap:4px">${r.kind[0]}${r.n} <input type="number" inputmode="decimal" data-fix="${esc(r.key)}" data-f="reps" value="${esc(r.v.reps)}" style="width:48px;border:0;background:transparent;text-align:center;font-weight:700" aria-label="${r.kind} ${r.n} ${r.hold?"seconds":"reps"}">${r.hold?"s":""}${r.load?`× <input type="number" inputmode="decimal" step="0.5" data-fix="${esc(r.key)}" data-f="load" value="${esc(r.v.load)}" style="width:48px;border:0;background:transparent;text-align:center;font-weight:700" aria-label="${r.kind} ${r.n} load kg">kg`:""}</label>`).join("")}</div></div>`;
+      h += `<div><b>${esc(g.move)}</b><div class="row wrap mt6">${g.rows.sort((a,b)=>a.n-b.n).map(r=>`<label class="chip" style="gap:4px">${r.kind[0]}${r.n} <input type="number" inputmode="decimal" data-fix="${esc(r.key)}" data-f="reps" value="${esc(r.v.reps)}" style="width:48px;border:0;background:transparent;text-align:center;font-weight:700" aria-label="${r.kind} ${r.n} ${r.hold?"seconds":"reps"}">${r.hold?"s":""}${r.load?`× <input type="number" inputmode="decimal" step="0.5" data-fix="${esc(r.key)}" data-f="load" value="${esc(r.v.load)}" style="width:48px;border:0;background:transparent;text-align:center;font-weight:700" aria-label="${r.kind} ${r.n} load kg">kg`:""}</label>`).join("")}</div></div>`;
     });
     h += `</div>`;
   }
@@ -382,7 +382,7 @@ document.addEventListener("click", async e => {
     case "backup": await doBackup(); if (overlay.innerHTML && !overlay.querySelector("#restorebox")) closeOverlay(); break;
     case "dorestore": await doRestore(t.dataset.how||"merge"); break;
     case "cancelrestore": pendingRestore = null; if ($("#restorebox")) $("#restorebox").innerHTML = ""; break;
-    case "askdiscard": $("#discardbox").innerHTML = `<button class="btn danger" data-act="rquit" style="flex:1">Discard</button><button class="btn ghost" data-act="keepsum" style="flex:1">Keep</button>`; break;
+    case "askdiscard": $("#discardbox").innerHTML = `<button class="btn danger f1" data-act="rquit">Discard</button><button class="btn ghost f1" data-act="keepsum">Keep</button>`; break;
     case "keepsum": $("#discardbox").innerHTML = `<button class="btn ghost block" data-act="askdiscard">Discard session</button>`; break;
     default: if (await phaseAClick(a, t, e)) break; if (await phaseBClick(a, t)) break; if (await seasonClick(a, t)) break; if (await raceClick(a, t)) break; if (await rtrClick(a, t)) break; if (typeof phaseCClick==="function" && await phaseCClick(a, t)) break; for (const f of TEAM.clicks){ if (await f(a, t)) break; } break;
   }
