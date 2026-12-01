@@ -46,7 +46,7 @@ let failures = [];
     for (const r of ["wk", "4wk"]) await step(`progress ${r}`, () => app(r => { tab = "log"; logSub = "progress"; progRange = r; render(); }, r));
     await step("progress season", async () => { await app(() => { tab = "log"; logSub = "progress"; progRange = "season"; render(); }); const t = await page.textContent("main"); for (const w of ["DH-Bike Hours", "Streaks", "Benchmarks", "Race Season"]) if (!t.includes(w)) throw new Error(`${w} missing on Season`); });
     await step("log list", () => app(() => { tab = "log"; logSub = "log"; render(); }));
-    for (const r of ["coach", "trainer", "scout", "mech", "fuel", "psych"]) await step(`crew ${r}`, () => app(k => { tab = "team"; teamRole = k; render(); }, r));
+    for (const r of ["coach", "tm", "trainer", "scout", "mech", "fuel", "psych"]) await step(`crew ${r}`, () => app(k => { tab = "team"; teamRole = k; render(); }, r));
     await app(() => { tab = "today"; render(); });
     for (const [fn, ...args] of OPENERS) { await step(`sheet ${fn}(${args.map(a => JSON.stringify(a)).join(",")})`, () => app(([fn, args]) => {
       const t = new Date(); args = args.map(a => typeof a === "string" && a.startsWith("@D") ? ymd(addDays(t, Number(a.slice(2)))) : a);
@@ -113,6 +113,13 @@ let failures = [];
         openPreview("B"); if (!overlay.querySelector('[data-act="where"][data-v="gym"][aria-pressed="true"]')) throw new Error("Home / Gym switch missing");
         closeOverlay();
       } finally { await Store.setSettings({gym: false}); }
+    }));
+    await step("Team Manager page holds the jobs", () => app(async () => {
+      await Store.put("todos", {id:"t-tm-old", role:"coach", text:"Old Coach Job", savedAt:1});
+      try {
+        tab = "team"; teamRole = "tm"; render(); if (!view.textContent.includes("Old Coach Job")) throw new Error("job missing on Team Manager");
+        teamRole = "coach"; render(); if (view.textContent.includes("Old Coach Job")) throw new Error("job still on Head Coach");
+      } finally { Store.todos = Store.todos.filter(t => t.id !== "t-tm-old"); await Store.saveLocal(); teamRole = null; }
     }));
     await step("B race week: two sessions, none in the 3 days before", () => app(() => {
       const keep = Store.races, sun = ymd(addDays(START, 30*7+6)); Store.races = [{id:"b1", name:"B1", date:sun, days:1, pri:"B"}];

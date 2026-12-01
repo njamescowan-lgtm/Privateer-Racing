@@ -34,10 +34,12 @@ const ROLE_ICO = {
   scout:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
   mech:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8 6.2 21l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
   fuel:'<path d="M10 2h4v3l2 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8l2-3zM8 12h8"/>',
+  tm:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18"/>',
   psych:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'};
 const roleIco = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ROLE_ICO[k]}</svg>`;
 const ROLES = [
   {k:"coach", name:"Head Coach", sub:"Season, goals, races, recap"},
+  {k:"tm", name:"Team Manager", sub:"Licences, entries, travel, budget"},
   {k:"trainer", name:"Trainer", sub:"Workouts, load, skills, body and crashes"},
   {k:"scout", name:"Line Scout", sub:"Tracks, sections, practice runs"},
   {k:"mech", name:"Mechanic", sub:"Bikes, service, setup"},
@@ -659,19 +661,21 @@ function whyHtml(r){
 TEAM.brief.push(c => { const r = activeDebrief(); if (!r) return []; const acts = routedActions(r); if (!acts.length) return []; return [{p:4.9, role:acts[0].role, t:`From your ${raceShort(r)} debrief: ${acts[0].t}`}]; });
 
 /* ----- to-do lists per role (mechanic, nutritionist, trainer) ----- */
-const todosFor = role => (Store.todos||[]).filter(t=>t.role===role && !t.done).sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999") || (a.savedAt||0)-(b.savedAt||0));
+// Team Manager jobs saved before the page existed carry role "coach"
+const isRole = (t, role) => t.role===role || (role==="tm" && t.role==="coach");
+const todosFor = role => (Store.todos||[]).filter(t=>isRole(t, role) && !t.done).sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999") || (a.savedAt||0)-(b.savedAt||0));
 const dueSoon = role => todosFor(role).filter(t => t.due && daysTo(t.due) <= 14);
 const dueTag = t => t.due ? `<span class="due${daysTo(t.due)<0?" over":daysTo(t.due)<=14?" soon":""}">${esc(daysTo(t.due)<0?"Overdue":fmtD(parseYmd(t.due)))}</span>` : "";
 function todoCard(role, title){
-  const ts = todosFor(role); const done = (Store.todos||[]).filter(t=>t.role===role && t.done).length;
+  const ts = todosFor(role); const done = (Store.todos||[]).filter(t=>isRole(t, role) && t.done).length;
   return `<section class="card stack"><span class="label">${esc(title||"To do")}</span>
     ${ts.length?`<div>${ts.map(t=>`<button type="button" class="check" data-act="tododone" data-id="${esc(t.id)}" aria-pressed="false"><span class="box">✓</span><span class="grow">${esc(t.text)}</span>${dueTag(t)}</button>`).join("")}</div>`:`<div class="small muted">All clear${done?`. ${done} done so far`:""}.</div>`}
     <form class="row wrap todoadd g8" data-role="${role}"><input maxlength="100" placeholder="Add a job" aria-label="New job" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)"><input type="date" aria-label="Due date" style="width:150px;flex:none;border:1px solid var(--line);border-radius:10px;padding:10px 4px;background:var(--surface);color:var(--ink)"><button class="btn sm" type="submit">Add</button></form></section>`;
 }
 TEAM.home.mech.push({o:5, fn:c => todoCard("mech", "Jobs List")});
-TEAM.home.coach.push({o:4, fn:c => todoCard("coach", "Team Manager")});
-TEAM.status.coach.push(c => { const n = dueSoon("coach").length; return n ? {t:`${n} job${n>1?"s":""} due soon`, dot:true} : null; });
-TEAM.brief.push(c => ["coach","mech"].map(role => { const t = dueSoon(role)[0]; if (!t) return null; const d = daysTo(t.due);
+TEAM.home.tm.push({o:4, fn:c => todoCard("tm", "Jobs")});
+TEAM.status.tm.push(c => { const n = dueSoon("tm").length, all = todosFor("tm").length; return n ? {t:`${n} job${n>1?"s":""} due soon`, dot:true} : {t: all ? `${all} job${all>1?"s":""} on the list` : "No jobs"}; });
+TEAM.brief.push(c => ["tm","mech"].map(role => { const t = dueSoon(role)[0]; if (!t) return null; const d = daysTo(t.due);
   return {p:3, role, t:`${t.text}${d<0?" (overdue)":d===0?" (due today)":` (due ${fmtD(parseYmd(t.due))})`}.`, act:"role", k:role, btn:"List"}; }).filter(Boolean));
 TEAM.home.fuel.push({o:15, fn:c => todosFor("fuel").length ? todoCard("fuel") : ""});
 TEAM.home.trainer.push({o:7, fn:c => todosFor("trainer").length ? todoCard("trainer") : ""});
