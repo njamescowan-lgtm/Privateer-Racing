@@ -845,7 +845,7 @@ function renderToday(c){
     <div class="week3" style="grid-template-columns:repeat(${letters.length},1fr)">${letters.map(L => {
       const s = wkSessions.filter(x=>x.w===L).sort(byDate)[0];
       return `<button class="wtile ${s?"done":""}" data-act="preview" data-w="${L}"><span class="L">${ico(letterIco(L), 30)}</span><span class="t">${esc((L==="AC"?"A+C":L)+" · "+workoutDef(L,ctx).name)}</span>${s ? `<span class="st">✓ ${esc(DOW[parseYmd(s.date).getDay()])}</span>` : ""}</button>`;}).join("")}</div></section>`;
-  h += checkinRow(c) + waterRow(c) + eveningRow(c);
+  h += checkinRow(c) + waterRow(c) + vitRow(c) + noteRow(c) + eveningRow(c);
   h += commuteCard(c);
 
   h += `<details class="more"><summary>More this week</summary><div class="stack" style="margin-top:12px">${briefMore(c)}${commuteLoadCard(c)}`;
@@ -2492,6 +2492,15 @@ function waterRow(c){
   return `<div class="todayrow" style="cursor:default"><span class="grow" style="min-width:0"><b>${done?"✓ ":""}Water</b> <span class="muted">· ${L(ml)} of ${L(goal)} L</span><span style="display:block;height:6px;border-radius:3px;background:var(--surface2);margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100, ml/goal*100)}%;background:${done?"var(--good)":"var(--accent)"}"></i></span></span>
     ${ml?`<button class="btn sm ghost" data-act="water" data-d="-500" aria-label="Remove 500 ml" style="padding:8px 12px">−</button>`:""}<button class="btn sm primary" data-act="water" data-d="500">+500 ml</button></div>`;
 }
+function vitRow(c){
+  const on = !!(dailyFor(ymd(c.today))||{}).vit, n = habCount("vit", monWeek(0)), tg = habTarget("vit");
+  return `<div class="todayrow" style="cursor:default"><span class="grow"><b>${on?"✓ ":""}Vitamins</b> <span class="muted">· ${n}/${tg} this week</span></span><button class="btn sm ${on?"ghost":"primary"}" data-act="vittap">${on?"Taken":"Take"}</button></div>`;
+}
+function noteRow(c){
+  const d = dailyFor(ymd(c.today))||{}, ng = nigActive();
+  const txt = [d.note||"", ng.length ? `Niggles: ${ng.map(n=>`${n.area} ${nigPain(n)}/10`).join(", ")}` : ""].filter(Boolean).join(" · ");
+  return `<button class="todayrow" data-act="todaynote"><span class="grow" style="min-width:0"><b>${txt?"Note":"+ Note"}</b>${txt?` <span class="muted">· ${esc(txt)}</span>`:""}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
+}
 function checkinRow(c){
   const d = dailyFor(ymd(c.today));
   const chev = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
@@ -3986,16 +3995,11 @@ function habTile(k, t, on, days){
     const tg = sleepTargets();
     const timesHtml = () => { const hrs = sleepHours(st); return `<div class="row" style="gap:8px"><button type="button" class="btn ghost" data-sbt="bed" style="flex:1">${st.bed?`Bed ${esc(clock12(st.bed))}`:"Bedtime"}</button><button type="button" class="btn ghost" data-sbt="wake" style="flex:1">${st.wake?`Up ${esc(clock12(st.wake))}`:"Wake-up"}</button></div><div class="small muted">${hrs!=null?`<b>${hrs} h</b> asleep. `:""}</div>`; };
     sl.closest(".field").insertAdjacentHTML("beforebegin", `<div class="field"><label>Sleep: bedtime and wake-up</label><div id="sb-times" class="stack" style="gap:6px">${timesHtml()}</div></div>`);
-    const habs = HABITS.filter(x => x.k!=="water").map(x => habTile(x.k, x.t, !!st[x.k], days)).join("");
-    const dq = overlay.querySelector('[data-dq]'); const anchor = dq ? dq.closest(".field") : sl.closest(".field");
-    anchor.insertAdjacentHTML("beforebegin", `<div class="field"><label>Daily habit</label><div class="row wrap" id="sb-habs" style="gap:8px">${habs}</div></div>`);
+    { const nt = $("#dq-note"); if (nt) nt.closest(".field").style.display = "none"; const ng = overlay.querySelector('[data-act="dniggle"]'); if (ng) ng.closest(".row").style.display = "none"; }
     sl.closest(".field").style.display = "none"; // hours come from the times, not a second input
     const syncSleep = () => { const hrs = sleepHours(st); st.sleepH = hrs; $("#sb-times").innerHTML = timesHtml(); };
     $("#sb-times").addEventListener("click", e => { const b = e.target.closest("[data-sbt]"); if (!b) return; const k = b.dataset.sbt;
       timePop(k==="bed" ? "Bedtime last night" : "Woke up at", st[k] || last[k] || (k==="bed" ? tg.bed : tg.up), v => { st[k] = v; syncSleep(); }); });
-    $("#sb-habs").addEventListener("click", async e => { const b = e.target.closest("[data-hab]"); if (!b) return; const k = b.dataset.hab; st[k] = !st[k];
-      const ex = dailyFor(ds); try { await Store.put("daily", Object.assign({}, ex||{}, {id: ex ? ex.id : "d"+ds.replace(/-/g,""), date:ds, [k]:st[k], savedAt: ex ? ex.savedAt : Date.now()})); } catch(err){}
-      const h = HABITS.find(x=>x.k===k); b.outerHTML = habTile(k, h.t, st[k], days); });
   }; }
 
 /* ----- evening one-liner ----- */
@@ -4367,6 +4371,16 @@ TEAM.clicks.push(async (a, t) => {
 { const _r = render; render = (...a) => { const out = _r(...a); try { const hr = $("#hdrRace"), hl = Store.ready && headlineRace(), nr = Store.ready && nextRace(); const r = nr && hl && nr.id!==hl.id && daysTo(nr.date) <= 7 ? nr : (hl || nr); if (hr && r){ const d = daysTo(r.date); hr.innerHTML = `<span>${esc(raceShort(r))}</span><b>${d<=0?"Race day":d+" d"}</b>`; hr.hidden = false; } } catch(e){} return out; }; }
 
 
+TEAM.clicks.push(async (a, t) => {
+  const ds = todayKey(), ex = dailyFor(ds), put = o => Store.put("daily", Object.assign({}, ex||{}, {id: ex ? ex.id : "d"+ds.replace(/-/g,""), date:ds, savedAt: ex ? ex.savedAt : Date.now()}, o));
+  if (a==="vittap"){ await put({vit: !(ex||{}).vit}); return true; }
+  if (a==="todaynote"){ const ng = nigActive(); openSheet(`<div class="sheethead"><div><span class="label">${esc(fmtDow(parseYmd(ds)))}</span><h2 style="font-size:30px">Note</h2></div>${closeBtn}</div>
+      <div class="field"><label for="tn-note">Note</label><input id="tn-note" maxlength="120" value="${esc((ex||{}).note||"")}"></div>
+      <div class="row between small"><span class="muted">${ng.length?esc(ng.map(n=>`${n.area} ${nigPain(n)}/10`).join(", ")):""}</span><button type="button" class="linkbtn" data-act="todayniggle">${ng.length?"Update niggle":"Log a niggle"}</button></div>
+      <button class="btn primary block" data-act="todaynotesave">Save</button>`); return true; }
+  if (a==="todaynotesave"){ await put({note: $("#tn-note").value.trim()}); closeOverlay(); toast("Saved"); return true; }
+  if (a==="todayniggle"){ nigReturn = null; openNiggle(nigActive()[0] ? nigActive()[0].id : null); return true; }
+  return false; });
 TEAM.clicks.push(async (a, t) => { if (a!=="water") return false; const ds = todayKey(), ex = dailyFor(ds);
   const ml = Math.max(0, ((ex||{}).water||0) + Number(t.dataset.d));
   await Store.put("daily", Object.assign({}, ex||{}, {id: ex ? ex.id : "d"+ds.replace(/-/g,""), date:ds, water:ml, savedAt: ex ? ex.savedAt : Date.now()})); return true; });
