@@ -191,8 +191,9 @@ async function commuteSame(){
     return _ad(s); }; }
 function ptestCard(){
   const ts = Store.sessions.filter(s => s.w==="X" && s.act==="ptest" && s.watts).sort((a,b)=>a.date.localeCompare(b.date));
-  let h = `<section class="card stack"><div class="row between"><h3 class="t22">Power test</h3><button class="btn sm ghost" data-act="quicklog" data-w="ptest">+ Test</button></div><div class="small muted">Program weeks 7 and 14</div>`;
-  if (!ts.length) return h + `<div class="small muted">No tests yet. The first one is due in program week 7 (${esc(fmtD(addDays(START, PTEST_WKS[0]*7)))}).</div></section>`;
+  let h = `<section class="card stack"><div class="row between"><h3 class="t22">Power test</h3><button class="btn sm ghost" data-act="quicklog" data-w="ptest">+ Test</button></div>`;
+  { const nx = PTEST_WKS.map(w => addDays(START, w*7)).find(d => ymd(d) >= todayKey()); if (nx) h += `<div class="small muted">Next: ${esc(fmtD(nx))}</div>`; }
+  if (!ts.length) return h + `<div class="empty">No tests yet.</div></section>`;
   const first = ts[0].watts;
   h += ts.map(s => `<div class="row between small rule6"><span>${esc(fmtDow(parseYmd(s.date)))}${s.assist?` · ${esc(assistName(s.assist))}`:""}</span><b class="num">${s.watts} W${s!==ts[0]?` <span class="small" style="color:${s.watts>=first?"var(--good)":"var(--warn)"}">${s.watts>=first?"+":""}${s.watts-first}</span>`:""}</b></div>`).join("");
   return h + `</section>`;

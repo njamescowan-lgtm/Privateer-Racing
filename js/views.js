@@ -224,7 +224,7 @@ function parkDays(){ const from = ymd(START); return new Set(Store.sessions.filt
 const parkTarget = () => Number(Store.settings.parkTarget) || 15;
 function dhSeasonCard(){
   const pd = parkDays(), tg = parkTarget();
-  return `<section class="card stack"><span class="label">Season</span><div class="grid3">
+  return `<section class="card stack"><span class="label">DH Bike</span><div class="grid3">
     <div><div class="big">${dhHrs(dhMinutes(ymd(START)))}<span class="unit"> h</span></div><div class="small muted">DH-Bike Hours</div></div>
     <div><div class="big">${pd}<span class="unit">/${tg}</span></div><div class="small muted">Park Days</div></div>
     <div>${flagPole(Math.min(1, pd/tg))}</div></div></section>`;
@@ -232,14 +232,49 @@ function dhSeasonCard(){
 let progRange = lsGet("dh-prange", "wk");
 const loadWeeks = c => { let n = 0; for (let w=0; w<=c.wk; w++) if (Store.sessions.some(s => s.wk===w && sessLoad(s) > 0)) n++; return n; };
 function renderProgress(c){
-  let h = `<div class="row between"><h2 class="t28">Progress</h2><div class="seg" role="tablist" style="display:flex"><button data-act="prange" data-v="wk" aria-pressed="${progRange!=="4wk"}">Week</button><button data-act="prange" data-v="4wk" aria-pressed="${progRange==="4wk"}">4 Weeks</button></div></div>
-  ${progRange==="4wk" ? monthPictureCard() : weekCard(c)}
-  ${dhSeasonCard()}
-  ${weightCard()}
-  ${loadWeeks(c) >= 2 ? loadCard(c) : ""}
-  ${skillsCard(c)}`;
-
-  // benchmarks
+  const R = [["wk","Week"],["4wk","4 Weeks"],["season","Season"]];
+  let h = `<div class="row between wrap g8"><h2 class="t28">Progress</h2><div class="seg" role="tablist" style="display:flex">${R.map(([v,t])=>`<button data-act="prange" data-v="${v}" aria-pressed="${(progRange||"wk")===v}">${t}</button>`).join("")}</div></div>`;
+  if (progRange==="season") h += seasonView(c);
+  else h += `${progRange==="4wk" ? monthPictureCard() : weekCard(c)}${loadWeeks(c) >= 2 ? loadCard(c) : ""}`;
+  view.innerHTML = h;
+}
+/* Season view: the long goals, from today to the last race */
+function seasonView(c){
+  return raceRunCard(c) + phaseLineCard(c) + dhSeasonCard() + streaksCard(c) + weightCard() + benchCard() + (typeof ptestCard==="function" ? ptestCard() : "") + testsCard() + skillsCard(c) + strengthLogCard();
+}
+function raceRunCard(c){
+  const rs = racesSorted(); if (!rs.length) return `<section class="card row between"><h3 class="t22">Races</h3><button class="btn sm primary" data-act="races">Add</button></section>`;
+  const today = ymd(c.today), hl = rs.find(r => r.id===Store.settings.headline) || rs.filter(r=>r.pri==="A").pop() || rs[rs.length-1];
+  const d = daysTo(hl.date);
+  const t0 = parseYmd(today).getTime(), t1 = Math.max(parseYmd(hl.date).getTime(), t0+86400000);
+  const pos = ds => Math.max(0, Math.min(100, (parseYmd(ds).getTime()-t0)/(t1-t0)*100));
+  const marks = rs.filter(r => raceDay(r) >= today && r.date <= hl.date).map(r => `<span class="rmark ${r.pri==="A"?"a":"b"}" style="left:${pos(r.date)}%" title="${esc(r.name)}"></span>`).join("");
+  const rows = rs.filter(r => raceDay(r) >= today).map(r => { const n = daysTo(r.date); return `<div class="row between small"><span><b class="rtag ${r.pri==="A"?"a":"b"}">${r.pri==="A"?"A":"B"}</b> ${esc(r.name)}</span><span class="muted">${esc(fmtD(parseYmd(r.date)))} · ${n<=0?"Today":n<70?`${n} d`:`${Math.round(n/7)} wk`}</span></div>`; }).join("");
+  return `<section class="card stack"><div class="row between"><span class="label">${esc(hl.name)}</span><button class="btn sm ghost" data-act="races">Races</button></div>
+    <div class="big">${d<=0?"Race Day":d}<span class="unit">${d<=0?"":" days"}</span></div>
+    <div class="rline"><span class="rnow"></span>${marks}</div>${rows}</section>`;
+}
+function phaseLineCard(c){
+  const last = racesSorted().filter(r=>r.pri==="A").pop();
+  const endWk = last ? Math.max(19, Math.ceil((parseYmd(last.date) - START)/(7*86400000))) : 30;
+  const segs = [[0,6,"P1","var(--p1)"],[6,12,"P2","var(--p2)"],[12,18,"P3","var(--p3)"],[18,endWk,"Race Season","var(--pm)"]];
+  const pct = w => w/endWk*100, now = Math.min(c.wk+0.5, endWk);
+  const p = planAt(c.wk);
+  return `<section class="card stack"><div class="row between"><span class="label">Plan</span><span class="small muted">${esc(planLabel(p))}</span></div>
+    <div class="pline">${segs.map(([a,b,t,col])=>`<span style="left:${pct(a)}%;width:${pct(b)-pct(a)}%;background:${col}">${t}</span>`).join("")}<i style="left:${pct(now)}%"></i></div>
+    <div class="row between small muted"><span>${esc(fmtD(START))}</span><span>${last?esc(fmtD(parseYmd(last.date))):""}</span></div></section>`;
+}
+function streaksCard(c){
+  const run = f => { let n = 0; for (let w = f(c.wk) ? c.wk : c.wk-1; w >= 0 && f(w); w--) n++; return n; };
+  const flagWk = w => { const r = recapData(w); return r.target > 0 && r.strength >= r.target; };
+  let gt = 0, ft = 0; for (let w=0; w<=c.wk; w++){ if (rideDone(w)) gt++; if (flagWk(w)) ft++; }
+  return `<section class="card stack"><span class="label">Streaks</span><div class="grid2">
+    <div><div class="big">${run(rideDone)}<span class="unit"> wk</span></div><div class="small muted">Gravity Ride · ${gt}/${c.wk+1}</div></div>
+    <div class="row g8"><div class="grow0"><div class="big">${run(flagWk)}<span class="unit"> wk</span></div><div class="small muted">Black Flag Weeks · ${ft}/${c.wk+1}</div></div>${flagPole(Math.min(1, run(flagWk)/4), true)}</div>
+  </div></section>`;
+}
+function benchCard(){
+  let h = "";
   const bms = Store.benchmarks.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||""));
   h += `<section class="card stack"><div class="row between"><h3 class="t22">Benchmarks</h3><button class="btn sm primary" data-act="bench">Record</button></div>
     <div class="small muted">Test weeks: ${[0,5,11,17].map(w=>fmtD(addDays(START,w*7))).join(", ")}</div>`;
@@ -257,7 +292,10 @@ function renderProgress(c){
   }
   h += `</section>`;
 
-  h += testsCard();
+  return h;
+}
+function strengthLogCard(){
+  let h = "";
   // strength log for load moves
   const loadMoves = [];
   ["A","B","C"].forEach(L => W[L].st.forEach(st => st.p.forEach((mv,pi) => { if (pi>0) loadMoves.push({st:st.k, move:mv.move, load:mv.load, hold:mv.hold}); })));
@@ -272,7 +310,7 @@ function renderProgress(c){
     rows.push(`<div class="bmrow" style="grid-template-columns:1fr auto"><div class="nm">${esc(lm.move)}<small>${hist.length} session${hist.length>1?"s":""} · first ${esc(first.reps)}${first.load?` × ${esc(first.load)}kg`:""}</small></div><div class="v" style="font-size:20px">${esc(last.reps)}${last.load?`<span style="font-size:15px"> × ${esc(last.load)}kg</span>`:""}</div></div>`);
   });
   h += rows.length ? `<details class="card ref"><summary><b>Strength Log</b></summary><div class="bm" style="margin-top:8px">${rows.join("")}</div></details>` : "";
-  view.innerHTML = h;
+  return h;
 }
 function seasonGridCard(c){
   let h = "";
