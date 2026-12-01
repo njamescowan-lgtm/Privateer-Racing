@@ -463,7 +463,7 @@ function openEvidence(){ openSheet(`<div class="sheethead"><div><span class="lab
 
 /* ----- Nutritionist: protein, four feedings ----- */
 const PORTIONS = [["Chicken or turkey (palm)",30],["Fish or steak (palm)",28],["Protein shake",25],["Greek yogurt (cup)",20],["Cottage cheese (cup)",25],["3 eggs",18],["Tofu or tempeh (cup)",20],["Beans or lentils (cup)",15],["Milk (big glass)",10],["Jerky (bag)",15]];
-function proteinFactor(c){ const b = c.block; if (c.phase===2 || c.phase===3 || b==="build" || b==="spring") return 1.6; return 1.4; }
+function proteinFactor(c){ const b = c.block; if (c.phase===2 || c.phase===3 || b==="build" || b==="lighter" || b==="spring") return 1.6; return 1.4; }
 function proteinTarget(c){ const w = Number(Store.settings.weight); return w ? Math.round(w * proteinFactor(c) / 5) * 5 : null; }
 const foodFor = ds => (Store.food||[]).find(x=>x.date===ds) || null;
 const foodG = ds => ((foodFor(ds)||{}).items||[]).reduce((a,x)=>a+(x.g||0),0);
@@ -673,18 +673,24 @@ function whyHtml(r){
 TEAM.brief.push(c => { const r = activeDebrief(); if (!r) return []; const acts = routedActions(r); if (!acts.length) return []; return [{p:4.9, role:acts[0].role, t:`From your ${raceShort(r)} debrief: ${acts[0].t}`}]; });
 
 /* ----- to-do lists per role (mechanic, nutritionist, trainer) ----- */
-const todosFor = role => (Store.todos||[]).filter(t=>t.role===role && !t.done).sort((a,b)=>(a.savedAt||0)-(b.savedAt||0));
+const todosFor = role => (Store.todos||[]).filter(t=>t.role===role && !t.done).sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999") || (a.savedAt||0)-(b.savedAt||0));
+const dueSoon = role => todosFor(role).filter(t => t.due && daysTo(t.due) <= 14);
+const dueTag = t => t.due ? `<span class="due${daysTo(t.due)<0?" over":daysTo(t.due)<=14?" soon":""}">${esc(daysTo(t.due)<0?"Overdue":fmtD(parseYmd(t.due)))}</span>` : "";
 function todoCard(role, title){
   const ts = todosFor(role); const done = (Store.todos||[]).filter(t=>t.role===role && t.done).length;
   return `<section class="card stack"><span class="label">${esc(title||"To do")}</span>
-    ${ts.length?`<div>${ts.map(t=>`<button type="button" class="check" data-act="tododone" data-id="${esc(t.id)}" aria-pressed="false"><span class="box">✓</span><span>${esc(t.text)}</span></button>`).join("")}</div>`:`<div class="small muted">All clear${done?`. ${done} done so far`:""}.</div>`}
-    <form class="row todoadd" data-role="${role}" style="gap:8px"><input maxlength="100" placeholder="Add a job" aria-label="New to-do" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)"><button class="btn sm" type="submit">Add</button></form></section>`;
+    ${ts.length?`<div>${ts.map(t=>`<button type="button" class="check" data-act="tododone" data-id="${esc(t.id)}" aria-pressed="false"><span class="box">✓</span><span class="grow">${esc(t.text)}</span>${dueTag(t)}</button>`).join("")}</div>`:`<div class="small muted">All clear${done?`. ${done} done so far`:""}.</div>`}
+    <form class="row wrap todoadd" data-role="${role}" style="gap:8px"><input maxlength="100" placeholder="Add a job" aria-label="New job" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface)"><input type="date" aria-label="Due date" style="width:150px;flex:none;border:1px solid var(--line);border-radius:10px;padding:10px 4px;background:var(--surface);color:var(--ink)"><button class="btn sm" type="submit">Add</button></form></section>`;
 }
-TEAM.home.mech.push({o:5, fn:c => todoCard("mech", "Jobs list")});
+TEAM.home.mech.push({o:5, fn:c => todoCard("mech", "Jobs List")});
+TEAM.home.coach.push({o:4, fn:c => todoCard("coach", "Team Manager")});
+TEAM.status.coach.push(c => { const n = dueSoon("coach").length; return n ? {t:`${n} job${n>1?"s":""} due soon`, dot:true} : null; });
+TEAM.brief.push(c => ["coach","mech"].map(role => { const t = dueSoon(role)[0]; if (!t) return null; const d = daysTo(t.due);
+  return {p:3, role, t:`${t.text}${d<0?" (overdue)":d===0?" (due today)":` (due ${fmtD(parseYmd(t.due))})`}.`, act:"role", k:role, btn:"List"}; }).filter(Boolean));
 TEAM.home.fuel.push({o:15, fn:c => todosFor("fuel").length ? todoCard("fuel") : ""});
 TEAM.home.trainer.push({o:7, fn:c => todosFor("trainer").length ? todoCard("trainer") : ""});
 TEAM.status.mech.push(c => { const n = todosFor("mech").length; return n ? {t:`${n} job${n>1?"s":""} on the list`, dot:true} : null; });
-TEAM.brief.push(c => { const nr = nextRace(c.today); const n = todosFor("mech"); if (!n.length) return []; if (!(nr && daysTo(nr.date) <= 14)) return []; return [{p:3, role:"mech", t:`${n[0].text}${n.length>1?` (+${n.length-1} more)`:""}.`, act:"role", k:"mech", btn:"List"}]; });
+TEAM.brief.push(c => { const nr = nextRace(c.today); const n = todosFor("mech"); if (!n.length || dueSoon("mech").length) return []; if (!(nr && daysTo(nr.date) <= 14)) return []; return [{p:3, role:"mech", t:`${n[0].text}${n.length>1?` (+${n.length-1} more)`:""}.`, act:"role", k:"mech", btn:"List"}]; });
 
 /* ----- Line scout: track library across years, line choices ----- */
 const venueKey = v => String(v||"").trim().toLowerCase();
@@ -770,7 +776,7 @@ TEAM.clicks.push(team3Click);
 document.addEventListener("click", e => { const b = e.target.closest("[data-why]"); if (!b) return; b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed")!=="true")); });
 document.addEventListener("submit", async e => {
   const f = e.target;
-  if (f.classList.contains("todoadd")){ e.preventDefault(); const v = f.querySelector("input").value.trim(); if (!v) return; await Store.put("todos", {role:f.dataset.role, text:v, done:false, savedAt:Date.now()}); return; }
+  if (f.classList.contains("todoadd")){ e.preventDefault(); const v = f.querySelector("input").value.trim(); if (!v) return; const due = (f.querySelector('input[type="date"]')||{}).value || null; await Store.put("todos", {role:f.dataset.role, text:v, due, done:false, savedAt:Date.now()}); return; }
   if (f.id==="lineadd"){ e.preventDefault(); const fe = $("#ln-f").value.trim(); if (!fe){ toast("Name the feature."); return; } const k = f.dataset.k; const d = trackDoc(k); await trackSave(k, {lines:((d||{}).lines||[]).concat([{f:fe, a:$("#ln-a").value.trim(), b:$("#ln-b").value.trim(), pick:overlay._linePick||"A", cond:$("#ln-c").value.trim()}])}); openTrack(k); toast("Line saved"); return; }
   if (f.id==="trknew"){ e.preventDefault(); const n = $("#tk-n").value.trim(); if (!n) return; await Store.put("tracks", {key:venueKey(n), name:n, lines:[], notes:""}); openTrack(venueKey(n)); return; }
 });

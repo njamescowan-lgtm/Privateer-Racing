@@ -341,7 +341,7 @@ function openPreview(L){
   <div class="card"><div class="stack" style="gap:0">`;
   def.st.forEach((st,i) => {
     const mv = moveFor(st, ctx); const last = lastFor(st.k, mv.move);
-    h += `<div class="station"><span class="n">${i+1}</span><div><span class="label">${esc(st.label)}${mv.load && c.phase!==1?" · backpack":""}</span><h4>${esc(mv.move)}</h4><p>${esc(mv.detail)}</p>${mv.demo?`<p><a href="${esc(mv.demo)}" target="_blank" rel="noopener">Watch a demo</a></p>`:""}<span class="tgt">${esc(mv.target)}${pairs?(mv.uni&&mv.ps?` per set · ${mv.ps}s each side`:" per set"):c.phase===1?(mv.uni?` · ${Math.min(P1.work[c.week-1],mv.cap||999)}s each side`:` in ${P1.work[c.week-1]}s`):""}</span>${mv.limit && mv.limit.weeks.includes(c.week)?`<div class="last">Weeks 1–2: 2 sets only</div>`:""}${last?`<div class="last">Last time (${esc(fmtD(parseYmd(last.date)))}): <b>${esc(summarize(last.entries))}</b></div>`:""}</div></div>`;
+    h += `<div class="station"><span class="n">${i+1}</span><div><span class="label">${esc(st.label)}${mv.load && c.phase!==1?" · Backpack Or Dumbbells":""}</span><h4>${esc(mv.move)}</h4><p>${esc(mv.detail)}</p>${mv.demo?`<p><a href="${esc(mv.demo)}" target="_blank" rel="noopener">Watch a demo</a></p>`:""}<span class="tgt">${esc(mv.target)}${pairs?(mv.uni&&mv.ps?` per set · ${mv.ps}s each side`:" per set"):c.phase===1?(mv.uni?` · ${Math.min(P1.work[c.week-1],mv.cap||999)}s each side`:` in ${P1.work[c.week-1]}s`):""}</span>${mv.limit && mv.limit.weeks.includes(c.week)?`<div class="last">Weeks 1–2: 2 sets only</div>`:""}${last?`<div class="last">Last time (${esc(fmtD(parseYmd(last.date)))}): <b>${esc(summarize(last.entries))}</b></div>`:""}</div></div>`;
   });
   h += `</div></div>
   <div class="card"><span class="label">Finisher · 4 min</span><div style="font-weight:700;margin-top:2px">${esc(fin.title)}</div>${/ttack/.test(JSON.stringify(fin.steps))?`<div class="small" style="margin-top:4px"><a href="https://www.bikeradar.com/advice/skills/mtb-attack-position/" target="_blank" rel="noopener">How to hold the attack position</a>. Check it side-on in a mirror or a phone video.</div>`:""}${neckAfter?`<div class="small muted">Then neck isometrics, about 2 min: press and resist front, back, each side, 10s each, 2 rounds at half effort.</div>`:""}</div>
@@ -460,9 +460,14 @@ function basePlanned(d){
   const strDates = []; for (let i=0;i<7;i++){ const x = addDays(calWkStart, i); if (td.str.includes(x.getDay())) strDates.push(ymd(x)); }
   const letters = lettersOf(p);
   const idx = strDates.indexOf(ymd(d));
-  const nearRace = racesSorted().some(r => { const n = Math.round((parseYmd(r.date) - d)/86400000); return (n>=0 && n<=2) || (ymd(d)>=r.date && ymd(d)<=raceDay(r)); });
+  // no strength in the 48 hours before an A race, or the 3 days before a B race (race days included)
+  const clear = x => !racesSorted().some(r => { const n = Math.round((parseYmd(r.date) - x)/86400000); return (n>=0 && n<=(r.pri==="B"?3:2)) || (ymd(x)>=r.date && ymd(x)<=raceDay(r)); });
   const order = letters.length===3 ? [letters[0], letters[2], letters[1]] : letters; // A, C, B: legs on the no-commute Tuesday
-  if (idx>=0 && idx<order.length && !nearRace) items.push({L:order[idx], wk});
+  if (p.bRace){ // B race week: sessions on the clear days furthest apart (earliest and latest)
+    const days = Array.from({length:7}, (_,k) => addDays(calWkStart, k)).filter(clear);
+    const pick = order.length===1 ? days.slice(0,1) : days.length > 1 ? [days[0], days[days.length-1]] : days;
+    const i = pick.findIndex(x => ymd(x)===ymd(d)); if (i>=0 && order[i]) items.push({L:order[i], wk});
+  } else if (idx>=0 && idx<order.length && clear(d)) items.push({L:order[idx], wk});
   if (d.getDay()===td.skills && skillsFor(ctx)) items.push({L:"S", wk});
   if ((td.iv||[]).includes(d.getDay()) && (wk>=5)) items.push({L:"I", wk, opt:1});
   return items;

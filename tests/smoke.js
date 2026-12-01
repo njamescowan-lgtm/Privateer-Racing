@@ -80,6 +80,19 @@ let failures = [];
     }));
     await step("settings lists safety copies", () => app(async () => { openSettings(); await new Promise(r => setTimeout(r, 300)); if (!document.querySelector('#snaplist [data-act="snaprestore"]')) throw new Error("no copies listed"); closeOverlay(); }));
     if (process.env.SHOTS) for (const t of ["today", "cal", "team", "race", "log"]) { await page.click(`#tab-${t}`); await page.waitForTimeout(300); await page.screenshot({path: path.join(process.env.SHOTS, `${scheme}-${t}.png`), fullPage: true}); }
+    await step("season blocks: B races train through, 7-week A block", () => app(() => {
+      const keep = Store.races; const sun = w => ymd(addDays(START, w*7+6));
+      Store.races = [{id:"b1", name:"B1", date:sun(30), days:1, pri:"B"}, {id:"b2", name:"B2", date:sun(36), days:1, pri:"B"}, {id:"a1", name:"A1", date:sun(40), days:1, pri:"A"}];
+      const got = {}; for (let w=29; w<=41; w++) got[w] = seasonWeek(w).block; Store.races = keep;
+      const want = {30:"raceB", 31:"summer", 32:"summer", 33:"build", 34:"build", 35:"build", 36:"raceB", 37:"build", 38:"lighter", 39:"taper", 40:"race", 41:"recover"};
+      const bad = Object.entries(want).filter(([w, b]) => got[w] !== b); if (bad.length) throw new Error(JSON.stringify({bad, got}));
+    }));
+    await step("B race week: two sessions, none in the 3 days before", () => app(() => {
+      const keep = Store.races, sun = ymd(addDays(START, 30*7+6)); Store.races = [{id:"b1", name:"B1", date:sun, days:1, pri:"B"}];
+      const days = Array.from({length:7}, (_,i) => addDays(START, 30*7+i)); const items = days.map(d => basePlanned(d).filter(x => x.L!=="S" && x.L!=="I").map(x => x.L));
+      Store.races = keep;
+      if (items.flat().length !== 2 || items.slice(3).flat().length) throw new Error(JSON.stringify(items));
+    }));
     await step("data updates run once with a safety copy", async () => {
       await app(async () => { const d = {settings:{offset:0, weight:80}, savedAt:Date.now(), sessions:[{id:"m1", w:"X", act:"park", date:"2026-01-01", notes:"shuttle laps"}], bikes:[{id:"mb", name:"Sample DH", setup:{forkReb:7}}]};
         COLLS.forEach(cn => d[cn] = d[cn] || []); await IDB.set("kv", "data", d); lsSet("dh-data-v1", d); await IDB.set("kv", "snaps", []); });

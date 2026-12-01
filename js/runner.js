@@ -89,7 +89,7 @@ function buildSteps(L, ctx){
   }
   if (L==="I") return ivSteps(ctx.preset || "std");
   const def = workoutDef(L, ctx);
-  add({k:"rest", secs:10, name:"Get ready", cue:"Mat out"+(hasBar(ctx)?", pull-up bar up":"")+(ctx.phase!==1?", backpack loaded":""), sec:"Warm-up"});
+  add({k:"rest", secs:10, name:"Get ready", cue:"Mat out"+(hasBar(ctx)?", pull-up bar up":"")+(ctx.phase!==1?", backpack or dumbbells ready":""), sec:"Warm-up"});
   warmupList(hasBar(ctx)).forEach((w,i) => add({k:"work", secs:20, name:w[0], cue:w[1], sec:`Warm-up · ${i+1} of 9`}));
   add({k:"work", secs:120, name:BALL_CATCH[0], cue:BALL_CATCH[1], sec:"Warm-up · 9 of 9"});
   if (L==="A" && ctx.phase===3){ add({k:"rest", secs:5, name:"Neck isometrics next", sec:"Warm-up"}); neck("Warm-up · Neck"); }
@@ -256,7 +256,7 @@ function drawRunner(){
     else body += `<div class="countup"><span class="label">Set time</span><div id="rcount" class="num" role="timer">0:00</div></div>`;
     body += `<div class="rname">${esc(st.name)}</div><div class="rtarget">${esc(st.target)}</div>${st.timed?"":`<div class="rcue">${esc(st.cue)}</div>`}`;
     body += `<div class="logbox"><span class="label">${st.log.hold?"Seconds held":"Reps"}${st.log.side&&!st.log.hold?" per side":""}</span>${stepperHtml("reps", v.reps, st.log.hold?"s":"", st.log.hold?5:1)}
-      ${st.log.load?`<span class="label">Backpack load</span>${stepperHtml("load", v.load, "kg", 2.5)}`:""}
+      ${st.log.load?`<span class="label">Load: Backpack Or Dumbbells</span>${stepperHtml("load", v.load, "kg", 2.5)}`:""}
       ${st.log.hold&&!st.timed?`<button type="button" class="btn sm ghost" data-act="usetime">Use set time as seconds held</button>`:""}
       ${last?`<span class="small muted">Last time: ${esc(summarize(last.entries))}</span>`:""}</div>`;
   } else {
@@ -315,7 +315,7 @@ function drawSummary(){
   if (L==="S" && Store.bikes.filter(b=>!b.retired).length) h += `<div class="field"><label for="sum-bike">Bike (counts toward service hours)</label><select id="sum-bike"><option value="">None</option>${Store.bikes.filter(b=>!b.retired).map(b=>`<option value="${esc(b.id)}" ${run.bike===b.id?"selected":""}>${esc(b.name)}</option>`).join("")}</select></div>`;
   h += `<div class="stack"><span class="label">Effort, 1 (easy) to 10 (all out)</span><div class="rpe" role="group">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" data-act="sumrpe" data-v="${n}" aria-pressed="${run.rpe===n}">${n}</button>`).join("")}</div></div>`;
   h += `<div class="stack"><span class="label">How did it feel?</span><div class="feel" role="group">${FEEL.map(f=>`<button type="button" data-feel="${f.k}" aria-pressed="${run.feel===f.k}"><b>${f.t}</b>${f.d}</button>`).join("")}</div></div>
-  <div class="field"><label for="sum-notes">Notes</label><textarea id="sum-notes" placeholder="Backpack weight, which side was weaker, anything that hurt">${esc(run.notes||"")}</textarea></div>
+  <div class="field"><label for="sum-notes">Notes</label><textarea id="sum-notes" placeholder="Load, weaker side, anything that hurt">${esc(run.notes||"")}</textarea></div>
   <button class="btn primary block" data-act="savesession">Save to log</button>
   <div id="discardbox" class="row"><button class="btn ghost block" data-act="askdiscard">Discard session</button></div>`;
   openSheet(h);

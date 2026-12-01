@@ -9,19 +9,25 @@ function daysTo(ds){ return Math.round((parseYmd(ds) - new Date(new Date().getFu
 function seasonWeek(wk){
   const cw = wk - (Store.settings.offset||0);
   const rs = racesSorted().filter(r => r.date >= ymd(START));
-  const rw = r => calWkOf(raceDay(r));
-  if (!rs.length) return {block:"maint", title:"In-season maintenance", letters:["AC","B"], sets:2, note:"Two short sessions a week. Add your races and the plan builds toward them."};
-  const inWk = rs.filter(r => rw(r)===cw);
-  if (inWk.length){ const r = inWk[0]; return {block:"race", race:r, title:`Race week: ${r.name}`, letters:["AC"], sets:2, noJump:1, note:"One short session early in the week, no jumps, and nothing in the 48 hours before the race. Rehearse your race-day routine once on a ride."}; }
-  const next = rs.find(r => rw(r) > cw), nextA = rs.find(r => r.pri!=="B" && rw(r) > cw);
+  const rw = r => calWkOf(raceDay(r)), isA = r => r.pri!=="B";
+  if (!rs.length) return {block:"maint", title:"In-Season Maintenance", letters:["AC","B"], sets:2, note:"Two short sessions a week."};
+  const inWk = rs.filter(r => rw(r)===cw), inA = inWk.find(isA);
+  if (inA) return {block:"race", race:inA, title:`Race Week: ${inA.name}`, letters:["AC"], sets:2, noJump:1, note:"One short session early in the week, no jumps, and nothing in the 48 hours before the race. Rehearse your race-day routine once on a ride."};
+  if (inWk.length){ const r = inWk[0]; return {block:"raceB", race:r, bRace:1, title:`Race Week: ${r.name}`, letters:["AC","B"], sets:2, noJump:1, note:"Train through it: two short sessions, no jumps, nothing in the 3 days before race day."}; }
+  const next = rs.find(r => rw(r) > cw), nextA = rs.find(r => isA(r) && rw(r) > cw);
   const past = rs.filter(r => rw(r) < cw);
-  if (nextA && rw(nextA)-cw===1) return {block:"taper", race:nextA, title:`Taper for ${nextA.name}`, letters:["AC","B"], sets:2, noJump:1, note:"Two lighter sessions, no jumps. Keep rides short and sharp. Check your race info and kit list."};
-  const prev = rs.filter(r => rw(r)===cw-1);
-  if (prev.length) return {block:"recover", race:prev[0], title:"Recovery week", letters:["AC"], sets:2, noJump:1, note:`Easy week after ${prev[0].name}: one light session and easy rides. Write your debrief while it's fresh.`};
-  if (!past.length) return {block:"spring", race:next, title:"Spring build", letters:["AC","B"], sets:3, heavy:1, note:`Two sessions with the heavier Phase 3 moves, jumps included. Riding builds to 2 or 3 days a week, and a timed test run once a month.${next?` ${rw(next)-cw} weeks to ${next.name}.`:""}`};
-  if (nextA){ const lastWk = Math.max(...past.map(rw)); if (rw(nextA)-cw <= 5 && rw(nextA)-lastWk >= 5) return {block:"build", race:nextA, title:`Build for ${nextA.name}`, letters:["AC","B"], sets:3, heavy:1, note:`One more strength push with the Phase 3 moves, and plenty of steep, rough riding. ${rw(nextA)-cw} weeks to go.`}; }
-  if (next) return {block:"summer", race:next, title:"Race season", letters:["AC","B"], sets:2, note:`Between races: two short sessions to hold strength, plus park days. Next up: ${next.name}.`};
-  return {block:"off", title:"Season done", letters:["AC","B"], sets:2, note:"Racing's done for the year. Two short sessions a week hold your strength until the next off-season."};
+  const out = nextA ? rw(nextA)-cw : null;
+  if (out===1) return {block:"taper", race:nextA, title:`Taper for ${nextA.name}`, letters:["AC","B"], sets:2, noJump:1, note:"Two lighter sessions, no jumps. Keep rides short and sharp. Check your race info and kit list."};
+  const prevA = rs.filter(r => isA(r) && rw(r)===cw-1);
+  if (prevA.length) return {block:"recover", race:prevA[0], title:"Recovery Week", letters:["AC"], sets:2, noJump:1, note:`Easy week after ${prevA[0].name}: one light session and easy rides. Write your debrief while it's fresh.`};
+  // A block: the 7 weeks before an A race. B races inside it are part of the run-in.
+  if (nextA && out <= 7){ const lastA = past.filter(isA).map(rw); const gap = lastA.length ? rw(nextA) - Math.max(...lastA) : 99;
+    if (gap >= 7){
+      if (out===2) return {block:"lighter", race:nextA, title:`Sharpen for ${nextA.name}`, letters:["AC","B"], sets:2, heavy:1, note:"Phase 3 moves, 2 sets. Fresh legs for the taper."};
+      return {block:"build", race:nextA, title:`Build for ${nextA.name}`, letters:["AC","B"], sets:3, heavy:1, note:`Phase 3 moves, 3 sets, and plenty of steep, rough riding. ${out} weeks to go.`}; } }
+  if (!past.length) return {block:"spring", race:next, title:"Spring Build", letters:["AC","B"], sets:3, heavy:1, note:`Two sessions with the heavier Phase 3 moves, jumps included. Riding builds to 2 or 3 days a week, and a timed test run once a month.${next?` ${rw(next)-cw} weeks to ${next.name}.`:""}`};
+  if (next) return {block:"summer", race:next, title:"Race Season", letters:["AC","B"], sets:2, note:`Between races: two short sessions to hold strength, plus park days. Next up: ${next.name}.`};
+  return {block:"off", title:"Season Done", letters:["AC","B"], sets:2, note:"Two short sessions a week hold your strength until the next off-season."};
 }
 function ctxOf(p){ return {phase:p.phase, week:p.week, deload:p.deload, wk:p.wk, heavy:!!p.heavy, noJump:!!p.noJump, msets:p.sets||2, block:p.block}; }
 function lettersOf(p){ return p.phase==="M" ? (p.letters || ["AC","B"]) : ["A","B","C"]; }
@@ -64,8 +70,8 @@ function ivSuggest(c){
   if (c.phase===1 || c.phase===2) return "sim4";
   if (c.phase===3) return c.week%2 ? "sim5" : "sim4"; // build from 4 to 5 minutes in spring
   const cw = c.wk - (Store.settings.offset||0); const r = c.race || nextRace();
-  if (["race","recover"].includes(c.block)) return "starts";
-  if (cw%2){ if (r && Number(r.runMin)>=6) return "sim6"; return ["spring","build","taper"].includes(c.block) || (r && Number(r.runMin)>=5) ? "sim5" : "sim4"; }
+  if (["race","raceB","recover"].includes(c.block)) return "starts";
+  if (cw%2){ if (r && Number(r.runMin)>=6) return "sim6"; return ["spring","build","lighter","taper"].includes(c.block) || (r && Number(r.runMin)>=5) ? "sim5" : "sim4"; }
   return cw%4===0 ? "bursts" : "starts";
 }
 let ivSel = null;

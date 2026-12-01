@@ -5,7 +5,7 @@ const PHASES = {1:"Foundation", 2:"Strength", 3:"Power and race endurance", M:"I
 const P1 = {work:[30,35,40,40,45,30], rest:[30,25,20,20,15,30], rounds:[3,3,3,3,3,2],
   notes:["Learn the moves, perfect form","","","Add the harder variation of one move if 40s felt easy","Hardest week of the phase","Deload: no jumps. Retest your benchmarks"]};
 const PAIRS = {sets:[2,3,3,3,3,2],
-  notes:["New moves, moderate effort","","Add 2 to 5 kg to the backpack on loaded moves","Add another 2 to 5 kg, or go to a harder variation","Hardest week of the phase. 3 to 4 sets","Deload: 2 sets, lighter backpack, no jumps. Retest your benchmarks"]};
+  notes:["New moves, moderate effort","","Add 2 to 5 kg (backpack or dumbbells) on loaded moves","Add another 2 to 5 kg, or go to a harder variation","Hardest week of the phase. 3 to 4 sets","Deload: 2 sets, lighter backpack, no jumps. Retest your benchmarks"]};
 
 const WARMUP = [
   ["Cat-cow","Slow, full range through the spine"],
@@ -130,7 +130,7 @@ const VISION_DRILLS = [
   SK("Slalom, Eyes Two Cones Ahead","5 or 6 cones about 4 paces apart. Look two cones ahead, never at the cone you're passing","6 runs"),
   SK("Spot the Landing","Tennis ball on the landing of a curb or small drop, a cone 5 m past it. Eyes on the ball before take-off, then up to the cone as you land","10 reps")];
 function skillsFor(ctx){
-  if (ctx.phase==="M"){ if (!["spring","summer","build"].includes(ctx.block)) return null; const cw = (ctx.wk||0) - (Store.settings.offset||0); return {where:SEASON_SKILLS.where, drills:SEASON_SKILLS.blocks[Math.floor(cw/2)%3], vision:VISION_DRILLS[Math.floor(cw/2)%3], starts:1, season:1}; }
+  if (ctx.phase==="M"){ if (!["spring","summer","build","lighter","raceB"].includes(ctx.block)) return null; const cw = (ctx.wk||0) - (Store.settings.offset||0); return {where:SEASON_SKILLS.where, drills:SEASON_SKILLS.blocks[Math.floor(cw/2)%3], vision:VISION_DRILLS[Math.floor(cw/2)%3], starts:1, season:1}; }
   const ph = SKILLS[ctx.phase], bi = Math.floor((ctx.week-1)/2); return {where:ph.where, drills:ph.blocks[bi], vision:VISION_DRILLS[bi%3], starts: ctx.phase===3 ? 1 : 0};
 }
 const SKILLS_DEF = {name:"Skills session", blurb:"On the bike, 30 to 45 min, on a non-strength day (Sat or Sun). Ride it fresh."};
