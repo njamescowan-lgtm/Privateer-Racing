@@ -1,7 +1,7 @@
 /* Layout: phone-first app shell. Sticky header, one scrolling view, bottom tab bar; a full-screen runner takes over during a session. */
 :root{
-  /* Desert Run: retro off-road stripes (red, flame, orange, gold). Race white by day, black at night. */
-  --bg:#FFFFFF; --surface:#F3EFE8; --surface2:#E7E1D6; --ink:#141414; --muted:#5F5A52; --line:#DCD4C6;
+  /* Desert Run: retro off-road stripes (red, flame, orange, gold). Warm sand by day, black at night. */
+  --bg:#F6F1E8; --surface:#EDE5D8; --surface2:#E1D8C9; --ink:#141414; --muted:#5F5A52; --line:#D6CBBA;
   --accent:#F28C1E; --accent-ink:#141414; --rest:#2C6E8F; --good:#9A6A00; --warn:#B8400F; --danger:#D52B1E;
   --p1:#A87A00; --p2:#C25E0A; --p3:#D52B1E; --pm:#5F5A52;
   --s1:#D52B1E; --s2:#E9531F; --s3:#F28C1E; --s4:#F6C02A; --g1:#93B544; --g2:#3E9A4B;
