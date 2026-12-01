@@ -72,33 +72,6 @@ document.addEventListener("change", e => {
   r.readAsText(e.target.files[0]);
   e.target.value = "";
 });
-function mergeData(b){
-  let added = 0, updated = 0;
-  (b.setups||[]).forEach(x => { if (!x.bike && x.bikeMatch){ const re = new RegExp(x.bikeMatch, "i"); const bk = (Store.bikes||[]).concat(b.bikes||[]).find(k => !k.retired && re.test([k.name,k.make,k.model,k.nickname].filter(Boolean).join(" "))); if (bk) x.bike = bk.id; } });
-  b.setups = (b.setups||[]).filter(x => x.bike || !x.bikeMatch);
-  COLLS.forEach(cn => {
-    const mine = new Map((Store[cn]||[]).map(x=>[x.id, x]));
-    const nat = {races: r => `${(r.name||"").toLowerCase()}|${r.date}`, rgoals: g => (g.name||"").toLowerCase()}[cn]; // same race or goal under a different id is not added twice
-    const have = nat ? new Set([...mine.values()].map(nat)) : null;
-    (b[cn]||[]).forEach(x => { const m0 = mine.get(x.id); if (!m0 && have && have.has(nat(x))) return; if (!m0){ mine.set(x.id, x); added++; } else if ((x.updatedAt||x.savedAt||0) > (m0.updatedAt||m0.savedAt||0)){ mine.set(x.id, x); updated++; } });
-    Store[cn] = [...mine.values()];
-  });
-  Store.settings = Object.assign({offset:0}, b.settings||{}, Store.settings); // the phone's settings win
-  return {added, updated};
-}
-/* Bundled data updates: shipped with a release in data/updates.json, each merged once (by id) after a safety copy */
-async function applyBundledUpdates(){
-  let list = [];
-  try { const r = await fetch("data/updates.json", {cache:"no-cache"}); if (!r.ok) return; list = await r.json(); } catch(e){ return; }
-  const done = new Set(Store.settings.bundled||[]);
-  const todo = (Array.isArray(list) ? list : []).filter(u => u && u.id && u.data && !done.has(u.id));
-  if (!todo.length) return;
-  if (hasAnyData() && !(await safetyCopy("Before Update"))) return;
-  let added = 0, updated = 0;
-  for (const u of todo){ const r = mergeData(u.data); added += r.added; updated += r.updated; done.add(u.id); }
-  await Store.setSettings({bundled:[...done]}); await Store.saveLocal(); render();
-  toast(`Update Merged: ${added} added, ${updated} updated`);
-}
 async function doRestore(how){
   if (!pendingRestore) return;
   const b = pendingRestore; let added = 0, updated = 0;
@@ -106,7 +79,16 @@ async function doRestore(how){
   if (how==="replace"){
     COLLS.forEach(cn => Store[cn] = b[cn]||[]); Store.settings = Object.assign({offset:0}, b.settings||{});
   } else {
-    ({added, updated} = mergeData(b));
+    (b.setups||[]).forEach(x => { if (!x.bike && x.bikeMatch){ const re = new RegExp(x.bikeMatch, "i"); const bk = (Store.bikes||[]).concat(b.bikes||[]).find(k => !k.retired && re.test([k.name,k.make,k.model,k.nickname].filter(Boolean).join(" "))); if (bk) x.bike = bk.id; } });
+    b.setups = (b.setups||[]).filter(x => x.bike || !x.bikeMatch);
+    COLLS.forEach(cn => {
+      const mine = new Map((Store[cn]||[]).map(x=>[x.id, x]));
+      const nat = {races: r => `${(r.name||"").toLowerCase()}|${r.date}`, rgoals: g => (g.name||"").toLowerCase()}[cn]; // same race or goal under a different id is not added twice
+      const have = nat ? new Set([...mine.values()].map(nat)) : null;
+      (b[cn]||[]).forEach(x => { const m0 = mine.get(x.id); if (!m0 && have && have.has(nat(x))) return; if (!m0){ mine.set(x.id, x); added++; } else if ((x.updatedAt||x.savedAt||0) > (m0.updatedAt||m0.savedAt||0)){ mine.set(x.id, x); updated++; } });
+      Store[cn] = [...mine.values()];
+    });
+    Store.settings = Object.assign({offset:0}, b.settings||{}, Store.settings); // the phone's settings win
   }
   try { const have = new Set(await IDB.keys("photos")); for (const [id, url] of Object.entries(b.photos||{})){ if (how==="replace" || !have.has(id)) await IDB.set("photos", id, await (await fetch(url)).blob()); } } catch(e){ console.warn("photo restore", e); }
   await Store.saveLocal(); pendingRestore = null; const box = $("#restorebox"); if (box) box.innerHTML = ""; closeOverlay(); render();
