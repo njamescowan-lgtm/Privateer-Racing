@@ -217,11 +217,12 @@ function briefSplit(t, label){
   // Big hero title = the first short sentence; the rest becomes the one-line sub.
   const m = String(t||"").match(/^([^.:!?]+[.!?])\s+([\s\S]*)$/);
   if (m && m[1].split(/\s+/).length <= 6) return {title:m[1], sub:m[2]};
+  if (/^[^.:!?]+[.!?]$/.test(String(t||"").trim()) && String(t).split(/\s+/).length <= 6) return {title:String(t).trim(), sub:""};
   return {title:(label||"Today")+".", sub:t||""};
 }
 function briefRest(c){
   const items = briefItems(c); const nextIt = items.find(x => x.next);
-  const rest = items.filter(x => x!==nextIt && !(nextIt && nextIt.next.act==="mobility" && /^Rest day\./.test(x.t)));
+  const rest = items.filter(x => x!==nextIt && !(nextIt && nextIt.next.act==="mobility" && /^Rest day\./i.test(x.t)));
   return {nextIt, rest};
 }
 function briefCard(c){
@@ -550,7 +551,7 @@ TEAM.brief.push(c => {
   const ts = todaysSession(c); const yPark = Store.sessions.some(s => s.w==="X" && LAP_TYPES.includes(s.act) && s.date===ymd(addDays(c.today,-1)) && (s.dur||0) >= 3*3600);
   const doneMob = Store.sessions.some(s => s.w==="X" && s.act==="mobility" && s.date===ymd(c.today));
   if (doneMob || activeRtr() || raceSoon(c.today)) return [];
-  if (ts.kind==="rest" || (yPark && ts.kind!=="str")) return [{p:2.1, role:"trainer", t: yPark ? "Long lift or shuttle day yesterday. Ten minutes of mobility helps tomorrow's legs and forearms." : "Rest day. If you feel like it, 10 minutes of mobility: a small win with a big payoff on the bike.", next:{act:"mobility", label:"Start 10-min mobility"}}];
+  if (ts.kind==="rest" || (yPark && ts.kind!=="str")) return [{p:2.1, role:"trainer", t: yPark ? "Long lift or shuttle day yesterday. Ten minutes of mobility helps tomorrow's legs and forearms." : "Rest Day.", next:{act:"mobility", label:"Start 10-min mobility"}}];
   return [];
 });
 

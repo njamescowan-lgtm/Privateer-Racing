@@ -27,7 +27,7 @@ function m(move, detail, target, f){ return Object.assign({move, detail, target}
 const SLS_FIN = [["n2","Single-leg squat to couch, left leg","Stand on one leg in front of the couch, other leg held forward. Sit back slowly until you touch the couch, then stand up without the other foot touching down. Knee tracks over toes. Stop 2 reps short of failure","1 set · controlled reps"],["r",10],["n2","Single-leg squat to couch, right leg","Other leg now. Stand on one leg in front of the couch, other leg held forward. Sit back slowly until you touch the couch, then stand up without the other foot touching down. Knee tracks over toes. Stop 2 reps short of failure","1 set · controlled reps"],["r",20]];
 const BALL_CATCH = ["Tennis-ball reaction catches","Throw a tennis ball at a wall and catch it. Mix up height, speed and hand"];
 const W = {
-  A:{name:"Legs and landing", blurb:"Single-leg strength, knee control and absorbing impacts.",
+  A:{name:"Legs And Landing", blurb:"Single-leg strength, knee control and absorbing impacts.",
     st:[
       {k:"A1", label:"Single-leg squat", p:[
         m("Split squat","3s down","6–8 per side",{side:1,uni:1}),
@@ -46,10 +46,10 @@ const W = {
         m("Dead bug, 3s hold","Hold 3s at full extension","6 per side",{side:1}),
         m("Hanging knee raise","From the pull-up bar, slow, no swing","6–8")]}],
     fin:[
-      {title:"Attack-position hold, 3 × 40s", steps:[["rounds",3,[["w",40,"Attack-position hold","Feet about shoulder-width, weight through the balls and mid-foot, heels dropped. Hips back (a hinge, not a squat), knees slightly bent, flat back, core braced. Chest low and forward, hands on invisible bars, elbows out. Eyes 3 to 4 m ahead. Heavy feet, light hands"],["r",20]]]]},
-      {title:"Single-leg squats + attack hold with pulses, 2 × 50s", steps:SLS_FIN.concat([["rounds",2,[["w",50,"Attack hold with pulses","Attack position (hips back, flat back, elbows out, heavy feet, light hands), with small up-down pulses like a rough trail"],["r",20]]]])},
-      {title:"Single-leg squats, then race-run circuit", steps:SLS_FIN.concat([["w",40,"Attack-position hold","Feet about shoulder-width, weight through the balls and mid-foot, heels dropped. Hips back (a hinge, not a squat), knees slightly bent, flat back, core braced. Chest low and forward, hands on invisible bars, elbows out. Eyes 3 to 4 m ahead. Heavy feet, light hands"],["n",10,"Snap-downs","Snap arms down, drop fast, land on the balls of your feet, freeze 2s"],["w",40,"Attack-position hold","Breathe, stay low"],["n","6/side","Lateral bounds to stick","Land soft, knee over toes"],["w",40,"Attack-position hold","Last section. Stay loose"]])}]},
-  B:{name:"Upper body and grip", blurb:"Arm and shoulder strength to absorb hits, hold the bars and push the bike around.",
+      {title:"Attack-Position Hold, 3 × 40s", steps:[["rounds",3,[["w",40,"Attack-position hold","Feet about shoulder-width, weight through the balls and mid-foot, heels dropped. Hips back (a hinge, not a squat), knees slightly bent, flat back, core braced. Chest low and forward, hands on invisible bars, elbows out. Eyes 3 to 4 m ahead. Heavy feet, light hands"],["r",20]]]]},
+      {title:"Single-Leg Squats + Attack Hold With Pulses, 2 × 50s", steps:SLS_FIN.concat([["rounds",2,[["w",50,"Attack hold with pulses","Attack position (hips back, flat back, elbows out, heavy feet, light hands), with small up-down pulses like a rough trail"],["r",20]]]])},
+      {title:"Single-Leg Squats, Then Race-Run Circuit", steps:SLS_FIN.concat([["w",40,"Attack-position hold","Feet about shoulder-width, weight through the balls and mid-foot, heels dropped. Hips back (a hinge, not a squat), knees slightly bent, flat back, core braced. Chest low and forward, hands on invisible bars, elbows out. Eyes 3 to 4 m ahead. Heavy feet, light hands"],["n",10,"Snap-downs","Snap arms down, drop fast, land on the balls of your feet, freeze 2s"],["w",40,"Attack-position hold","Breathe, stay low"],["n","6/side","Lateral bounds to stick","Land soft, knee over toes"],["w",40,"Attack-position hold","Last section. Stay loose"]])}]},
+  B:{name:"Upper Body And Grip", blurb:"Arm and shoulder strength to absorb hits, hold the bars and push the bike around.",
     st:[
       {k:"B1", label:"Push", p:[
         m("Incline push-up","Hands on couch, 3s down","8–12"),
@@ -68,10 +68,10 @@ const W = {
         m("Plank with arm reach","Alternate arms, 2s hold","6 per side",{side:1}),
         m("Push-up to side-plank rotation","Rotate to a side plank at the top","5 per side",{side:1})]}],
     fin:[
-      {title:"Dead hang + fingertip plank, 3 rounds", steps:[["rounds",3,[["w",20,"Dead hang","Pull-up bar, full grip"],["w",20,"Fingertip plank","On spread fingertips, knees down if needed"],["r",20]]]]},
-      {title:"Dead hang + push-up bottom hold, 3 rounds", steps:[["rounds",3,[["w",30,"Dead hang","Pull-up bar, full grip"],["w",15,"Push-up bottom hold","Chest 2cm off the floor"],["r",15]]]]},
-      {title:"Hang, plyo push-ups, bear crawl, 3 rounds", steps:[["rounds",3,[["w",30,"Dead hang, active shoulders","Shoulders pulled down, away from ears"],["w",15,"Plyo push-ups","Push hard so your hands leave the floor, land soft with elbows bent"],["w",15,"Bear crawl","Knees 2cm off the floor"],["r",20]]]]}]},
-  C:{name:"Posterior chain", blurb:"Hamstrings, glutes and back for the hip hinge in the attack position, plus side-to-side stability.",
+      {title:"Dead Hang + Fingertip Plank, 3 Rounds", steps:[["rounds",3,[["w",20,"Dead hang","Pull-up bar, full grip"],["w",20,"Fingertip plank","On spread fingertips, knees down if needed"],["r",20]]]]},
+      {title:"Dead Hang + Push-Up Bottom Hold, 3 Rounds", steps:[["rounds",3,[["w",30,"Dead hang","Pull-up bar, full grip"],["w",15,"Push-up bottom hold","Chest 2cm off the floor"],["r",15]]]]},
+      {title:"Hang, Plyo Push-Ups, Bear Crawl, 3 Rounds", steps:[["rounds",3,[["w",30,"Dead hang, active shoulders","Shoulders pulled down, away from ears"],["w",15,"Plyo push-ups","Push hard so your hands leave the floor, land soft with elbows bent"],["w",15,"Bear crawl","Knees 2cm off the floor"],["r",20]]]]}]},
+  C:{name:"Posterior Chain", blurb:"Hamstrings, glutes and back for the hip hinge in the attack position, plus side-to-side stability.",
     st:[
       {k:"C1", label:"Hinge", p:[
         m("Single-leg RDL","Hand on chair for balance. Flat back, hips go back","6–8 per side",{side:1,uni:1}),
@@ -90,14 +90,14 @@ const W = {
         m("Side plank with top-leg raise","Hips stacked and high. Raise the top leg slowly, lower with control","8–10 raises per side",{side:1,uni:1,ps:30}),
         m("Copenhagen plank","Top leg on couch, lift your hips","15–20s per side",{side:1,hold:1,uni:1,ps:20})]}],
     fin:[
-      {title:"Bear hold + reverse lunge, 2 rounds, then neck", steps:[["rounds",2,[["w",30,"Bear hold","Knees 2cm off the floor, back flat"],["w",30,"Reverse lunge","Alternate legs, controlled"]]]]},
-      {title:"Bear crawl + attack hold, 2 rounds, then neck", steps:[["rounds",2,[["w",30,"Bear crawl","Knees low, back flat"],["w",30,"Attack-position hold","Feet about shoulder-width, weight through the balls and mid-foot, heels dropped. Hips back (a hinge, not a squat), knees slightly bent, flat back, core braced. Chest low and forward, hands on invisible bars, elbows out. Eyes 3 to 4 m ahead. Heavy feet, light hands"]]]]},
-      {title:"Race-run circuit, done once", steps:[["w",40,"Attack-position hold","Feet about shoulder-width, weight through the balls and mid-foot, heels dropped. Hips back (a hinge, not a squat), knees slightly bent, flat back, core braced. Chest low and forward, hands on invisible bars, elbows out. Eyes 3 to 4 m ahead. Heavy feet, light hands"],["n",5,"Broad jumps to stick","Jump far, land quiet, stick it"],["w",40,"Bear crawl","Knees low, back flat"],["n","6/side","Skater hops","Stick each landing"],["w",40,"Attack-position hold","Last section. Stay loose"]]}]}
+      {title:"Bear Hold + Reverse Lunge, 2 Rounds, Then Neck", steps:[["rounds",2,[["w",30,"Bear hold","Knees 2cm off the floor, back flat"],["w",30,"Reverse lunge","Alternate legs, controlled"]]]]},
+      {title:"Bear Crawl + Attack Hold, 2 Rounds, Then Neck", steps:[["rounds",2,[["w",30,"Bear crawl","Knees low, back flat"],["w",30,"Attack-position hold","Feet about shoulder-width, weight through the balls and mid-foot, heels dropped. Hips back (a hinge, not a squat), knees slightly bent, flat back, core braced. Chest low and forward, hands on invisible bars, elbows out. Eyes 3 to 4 m ahead. Heavy feet, light hands"]]]]},
+      {title:"Race-Run Circuit, Done Once", steps:[["w",40,"Attack-position hold","Feet about shoulder-width, weight through the balls and mid-foot, heels dropped. Hips back (a hinge, not a squat), knees slightly bent, flat back, core braced. Chest low and forward, hands on invisible bars, elbows out. Eyes 3 to 4 m ahead. Heavy feet, light hands"],["n",5,"Broad jumps to stick","Jump far, land quiet, stick it"],["w",40,"Bear crawl","Knees low, back flat"],["n","6/side","Skater hops","Stick each landing"],["w",40,"Attack-position hold","Last section. Stay loose"]]}]}
 };
 const MAINT = {
-  AC:{name:"Legs and posterior chain", blurb:"In-season: A and C stations mixed, Phase 2 moves, 2 sets.",
+  AC:{name:"Legs And Posterior Chain", blurb:"In-season: A and C stations mixed, Phase 2 moves, 2 sets.",
       st:[W.A.st[0],W.C.st[0],W.A.st[2],W.C.st[2]], fin:{title:W.A.fin[1].title+", then hanging leg raises", steps:W.A.fin[1].steps.concat([["n2","Hanging straight-leg raises","From the bar, legs straight, raise to hip height, 2s pause at the top, lower slowly. No swing","6–8 reps"]])}},
-  B:{name:"Upper body and grip", blurb:"In-season: Phase 2 moves, 2 sets.", st:W.B.st, fin:W.B.fin[1]}
+  B:{name:"Upper Body And Grip", blurb:"In-season: Phase 2 moves, 2 sets.", st:W.B.st, fin:W.B.fin[1]}
 };
 // Weekly on-bike skills session: two drills per 2-week block.
 const SK = (name, detail, target) => ({name, detail, target});
@@ -133,20 +133,20 @@ function skillsFor(ctx){
   if (ctx.phase==="M"){ if (!["spring","summer","build","lighter","raceB"].includes(ctx.block)) return null; const cw = (ctx.wk||0) - (Store.settings.offset||0); return {where:SEASON_SKILLS.where, drills:SEASON_SKILLS.blocks[Math.floor(cw/2)%3], vision:VISION_DRILLS[Math.floor(cw/2)%3], starts:1, season:1}; }
   const ph = SKILLS[ctx.phase], bi = Math.floor((ctx.week-1)/2); return {where:ph.where, drills:ph.blocks[bi], vision:VISION_DRILLS[bi%3], starts: ctx.phase===3 ? 1 : 0};
 }
-const SKILLS_DEF = {name:"Skills session", blurb:"On the bike, 30 to 45 min, on a non-strength day (Sat or Sun). Ride it fresh."};
+const SKILLS_DEF = {name:"Skills Session", blurb:"On the bike, 30 to 45 min, on a non-strength day (Sat or Sun). Ride it fresh."};
 const ivClimb = () => Store.settings.ivClimb || "your solo interval climb";
-const INTERVALS = {name:"Interval commute", get blurb(){ return `One commute a week from program week 6: race-sim efforts on ${ivClimb()} in Eco or Off. Never go hard with a passenger on board.`; }};
+const INTERVALS = {name:"Interval Commute", get blurb(){ return `One commute a week from program week 6: race-sim efforts on ${ivClimb()} in Eco or Off. Never go hard with a passenger on board.`; }};
 const IV_SAFE = "Never go hard with a passenger on board. Standing-start sprints are for the bike park or trails, not traffic.";
 
 const BENCH = [
-  {k:"pushups",name:"Max push-ups",sub:"Chest to fist height",unit:"reps"},
-  {k:"pullups",name:"Max pull-ups",sub:"Clean reps, assisted counts",unit:"reps",bar:1},
-  {k:"hang",name:"Dead hang",sub:"Max time",unit:"s",timed:1,bar:1},
-  {k:"broad",name:"Broad jump",sub:"Best of 3, stick the landing",unit:"cm"},
-  {k:"attack",name:"Attack-position hold",sub:"Time until form breaks",unit:"s",timed:1},
-  {k:"bridge",name:"Single-leg glute bridge",sub:"Max reps, weaker side",unit:"reps"},
-  {k:"plank",name:"Side plank",sub:"Max time, weaker side",unit:"s",timed:1},
-  {k:"slsqL",name:"Single-leg squat to couch, left",sub:"Max controlled reps",unit:"reps"},
-  {k:"slsqR",name:"Single-leg squat to couch, right",sub:"Max controlled reps",unit:"reps"}];
+  {k:"pushups",name:"Max Push-Ups",sub:"Chest to fist height",unit:"reps"},
+  {k:"pullups",name:"Max Pull-Ups",sub:"Clean reps, assisted counts",unit:"reps",bar:1},
+  {k:"hang",name:"Dead Hang",sub:"Max time",unit:"s",timed:1,bar:1},
+  {k:"broad",name:"Broad Jump",sub:"Best of 3, stick the landing",unit:"cm"},
+  {k:"attack",name:"Attack-Position Hold",sub:"Time until form breaks",unit:"s",timed:1},
+  {k:"bridge",name:"Single-Leg Glute Bridge",sub:"Max reps, weaker side",unit:"reps"},
+  {k:"plank",name:"Side Plank",sub:"Max time, weaker side",unit:"s",timed:1},
+  {k:"slsqL",name:"Single-Leg Squat To Couch, Left",sub:"Max controlled reps",unit:"reps"},
+  {k:"slsqR",name:"Single-Leg Squat To Couch, Right",sub:"Max controlled reps",unit:"reps"}];
 function legGap(){ const b = Store.benchmarks.filter(x=>x.slsqL!=null && x.slsqL!=="" && x.slsqR!=null && x.slsqR!=="").sort((a,b)=>(a.date||"").localeCompare(b.date||"")).pop(); if (!b) return null; const L = Number(b.slsqL), R = Number(b.slsqR), hi = Math.max(L,R); if (!hi) return null; const gap = Math.abs(L-R)/hi*100; return gap > 20 ? {gap:Math.round(gap), weak: L<R ? "left" : "right", L, R} : null; }
 

@@ -222,7 +222,7 @@ function dhMinutes(from, to){ const rb = mainBike(); if (!rb) return 0; return S
 const dhHrs = m => (Math.round(m/6)/10).toFixed(1);
 function parkDays(){ const from = ymd(START); return new Set(Store.sessions.filter(s => s.w==="X" && ["park","shuttle"].includes(s.act) && s.date>=from).map(s=>s.date)).size; }
 const parkTarget = () => Number(Store.settings.parkTarget) || 15;
-function seasonCard(){
+function dhSeasonCard(){
   const pd = parkDays(), tg = parkTarget();
   return `<section class="card stack"><span class="label">Season</span><div class="grid3">
     <div><div class="big">${dhHrs(dhMinutes(ymd(START)))}<span class="unit"> h</span></div><div class="small muted">DH-Bike Hours</div></div>
@@ -234,7 +234,7 @@ const loadWeeks = c => { let n = 0; for (let w=0; w<=c.wk; w++) if (Store.sessio
 function renderProgress(c){
   let h = `<div class="row between"><h2 class="t28">Progress</h2><div class="seg" role="tablist" style="display:flex"><button data-act="prange" data-v="wk" aria-pressed="${progRange!=="4wk"}">Week</button><button data-act="prange" data-v="4wk" aria-pressed="${progRange==="4wk"}">4 Weeks</button></div></div>
   ${progRange==="4wk" ? monthPictureCard() : weekCard(c)}
-  ${seasonCard()}
+  ${dhSeasonCard()}
   ${weightCard()}
   ${loadWeeks(c) >= 2 ? loadCard(c) : ""}
   ${skillsCard(c)}`;

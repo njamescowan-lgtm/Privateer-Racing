@@ -18,6 +18,8 @@ const OPENERS = [
   ["openReset"], ["openBreath", "box"], ["openSetupTest", "t-b1"], ["openLinePlan"], ["openRtr"], ["openMove", "A", "@D+1"]
 ];
 let failures = [];
+// a function defined in two files silently replaces the first one, so names must be unique
+{ const seen = {}; for (const f of fs.readdirSync(path.join(__dirname, "../js"))) for (const m of fs.readFileSync(path.join(__dirname, "../js", f), "utf8").matchAll(/^(?:async )?function ([\w$]+)/gm)) { if (seen[m[1]]) failures.push(`${m[1]} defined in ${seen[m[1]]} and ${f}`); seen[m[1]] = f; } }
 (async () => {
   await new Promise(r => server.listen(0, r));
   const url = `http://localhost:${server.address().port}/index.html`;
@@ -41,7 +43,7 @@ let failures = [];
     await page.reload(); await page.waitForFunction(() => window.PR_EVAL && window.PR_EVAL("Store.ready"));
     await step("boot", async () => { const n = await app(() => Store.sessions.length); if (n < 3) throw new Error("sample data did not persist"); });
     for (const t of ["today", "cal", "team", "race", "log"]) await step(`tab ${t}`, () => page.click(`#tab-${t}`));
-    await step("progress", () => app(() => { tab = "log"; logSub = "progress"; render(); }));
+    await step("progress", async () => { await app(() => { tab = "log"; logSub = "progress"; render(); }); if (!(await page.textContent("main")).includes("DH-Bike Hours")) throw new Error("Season card missing on Progress"); });
     await step("log list", () => app(() => { tab = "log"; logSub = "log"; render(); }));
     for (const r of ["coach", "trainer", "scout", "mech", "fuel", "psych"]) await step(`crew ${r}`, () => app(k => { tab = "team"; teamRole = k; render(); }, r));
     await app(() => { tab = "today"; render(); });
