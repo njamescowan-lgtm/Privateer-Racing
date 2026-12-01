@@ -393,6 +393,8 @@ main>div>h2,main>.row>h2{text-transform:uppercase}
 .stripes i:nth-child(3){top:12px;right:12px;border-color:var(--s2);border-top-right-radius:16px}
 .stripes i:nth-child(4){top:18px;right:18px;border-color:var(--s1);border-top-right-radius:10px}
 .wtile.done{background:var(--s4);color:#141414}
+.cirow{position:relative;overflow:hidden;min-height:68px;padding:38px 48px 16px 20px}.cirow.done{padding:12px 16px 12px 20px}.cirow>*:not(.stripes){position:relative}.cirow b{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:.02em}
+.cirow.done{background:var(--s4);color:#141414}
 .wtile.done .t,.wtile.done .st{color:#141414}
 .season i.p1{background:color-mix(in srgb,var(--s4) 35%,var(--surface2))}
 .season i.p2{background:color-mix(in srgb,var(--s3) 35%,var(--surface2))}
@@ -845,7 +847,7 @@ function renderToday(c){
     <div class="week3" style="grid-template-columns:repeat(${letters.length},1fr)">${letters.map(L => {
       const s = wkSessions.filter(x=>x.w===L).sort(byDate)[0];
       return `<button class="wtile ${s?"done":""}" data-act="preview" data-w="${L}"><span class="L">${ico(letterIco(L), 30)}</span><span class="t">${esc((L==="AC"?"A+C":L)+" · "+workoutDef(L,ctx).name)}</span>${s ? `<span class="st">✓ ${esc(DOW[parseYmd(s.date).getDay()])}</span>` : ""}</button>`;}).join("")}</div></section>`;
-  h += checkinRow(c) + waterRow(c) + vitRow(c) + noteRow(c) + eveningRow(c);
+  h += checkinRow(c) + waterRow(c) + vitRow(c) + noteRow(c);
   h += commuteCard(c);
 
   h += `<details class="more"><summary>More this week</summary><div class="stack" style="margin-top:12px">${briefMore(c)}${commuteLoadCard(c)}`;
@@ -2304,7 +2306,7 @@ function openDaily(ds, preset){
   const st = Object.assign({sleepH: ex.sleepH ?? null}, ex, preset||{});
   const qs = DAILY_Q.concat(TEAM.daily);
   const scale = q => `<div class="field"><label>${esc(q.t)}</label><div class="scale" data-dq="${q.k}">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-pressed="${st[q.k]===n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>${esc(q.lo)}</span><span>${esc(q.hi)}</span></div></div>`;
-  openSheet(`<div class="sheethead"><div><span class="label">Check-in · ${esc(fmtDow(parseYmd(ds)))}</span><h2 style="font-size:30px">Morning check-in</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead"><div><span class="label">Check-in · ${esc(fmtDow(parseYmd(ds)))}</span><h2 style="font-size:30px">Daily Check-In</h2></div>${closeBtn}</div>
     
     <div class="field"><label>Sleep last night (hours)</label><div class="daychips" id="dq-sleep">${SLEEP_OPTS.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${st.sleepH===v}">${l}</button>`).join("")}</div>${!ex.date && last.sleepH?`<div class="small muted">Last time: ${esc(last.sleepH)} h</div>`:""}</div>
     ${qs.map(scale).join("")}
@@ -2504,8 +2506,8 @@ function noteRow(c){
 function checkinRow(c){
   const d = dailyFor(ymd(c.today));
   const chev = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
-  return d ? `<button class="todayrow" data-act="daily"><span class="grow"><b>Checked in</b> <span class="muted">· ${esc(dailyLine(d)||"saved")}</span></span>${chev}</button>`
-           : `<button class="todayrow" data-act="daily"><span class="grow"><b>Check-in</b></span>${chev}</button>`;
+  const done = !!(d && (d.energy || d.sore || d.stress || d.mood || d.bed || d.wake));
+  return `<button class="todayrow cirow ${done?"done":""}" data-act="daily">${done?"":`<span class="stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`}<span class="grow"><b>${done?"✓ ":""}Daily Check-In</b></span>${chev}</button>`;
 }
 
 /* ----- Team tab and role homes ----- */
@@ -4384,6 +4386,18 @@ TEAM.clicks.push(async (a, t) => {
 TEAM.clicks.push(async (a, t) => { if (a!=="water") return false; const ds = todayKey(), ex = dailyFor(ds);
   const ml = Math.max(0, ((ex||{}).water||0) + Number(t.dataset.d));
   await Store.put("daily", Object.assign({}, ex||{}, {id: ex ? ex.id : "d"+ds.replace(/-/g,""), date:ds, water:ml, savedAt: ex ? ex.savedAt : Date.now()})); return true; });
+/* ----- Daily Check-In: evening section (mood tonight, grateful for), editable any time that day ----- */
+{ const _ode = openDaily; openDaily = (ds, preset) => { _ode(ds, preset); ds = ds || todayKey(); const st = overlay._daily || {}; const ex = dailyFor(ds) || {};
+    const btn = overlay.querySelector('[data-act="savedaily"]'); if (!btn) return;
+    if (st.moodPM == null && ex.moodPM != null) st.moodPM = ex.moodPM;
+    btn.insertAdjacentHTML("beforebegin", `<div id="dq-eve" class="stack" style="gap:12px;border-top:1px solid var(--line);padding-top:14px"><span class="label">Evening</span>
+      <div class="field"><label>Mood Tonight</label><div class="scale" id="dq-pm">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-pressed="${st.moodPM===n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>Low</span><span>Great</span></div></div>
+      <div class="field"><label for="dq-g">Grateful For</label><input id="dq-g" maxlength="120" value="${esc(st.grateful ?? ex.grateful ?? "")}"></div></div>`);
+    const g = $("#dq-pm"); tintScale(g, "mood");
+    g.addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = Number(b.dataset.v); st.moodPM = st.moodPM===v ? null : v; g.querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(Number(x.dataset.v)===st.moodPM))); });
+  }; }
+{ const _sde = saveDaily; saveDaily = async ds => { const st = overlay._daily; const gi = $("#dq-g"); if (st && gi) st.grateful = gi.value.trim(); return _sde(ds); }; }
+openEvening = ds => { openDaily(ds); const e = $("#dq-eve"); if (e) e.scrollIntoView({block:"start"}); };
 /* ----- Settings sheet (gear) and the season grid on the Plan tab ----- */
 TEAM.clicks.push(async (a) => { if (a==="settings"){ openSettings(); return true; } return false; });
 { const _rcal = renderCal; renderCal = c => { _rcal(c); view.insertAdjacentHTML("beforeend", seasonGridCard(c)); }; }
