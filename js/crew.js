@@ -357,38 +357,42 @@ const MIND_TYPES = [
   {k:"imagery", t:"Imagery", min:8}, {k:"sim", t:"Race sim", min:5}, {k:"journal", t:"Journal", min:5}];
 const mindType = k => MIND_TYPES.find(m=>m.k===k) || {t:k, min:5};
 const mindGoal = () => Store.settings.mindGoal || 4;
-const MIND_IDEAS = ["3 minutes of box breathing", "a 10-minute Happier session", "imagery: ride your first three turns at race speed", "journal one thing that went well on the bike this week", "imagery: the hardest section you know, ridden clean", "a physiological sigh, 5 rounds, then 5 minutes of quiet", "imagery: the start gate, beep to first pedal strokes", "journal: what you'll say to yourself in the gate"];
 function mindWeek(c){ return (Store.mind||[]).filter(wkRange(c)); }
+// only meditation counts toward the weekly goal (Meditation and Happier sessions); breathing and the rest are logged but don't count
+const MED_TYPES = ["med","happier"], isMed = x => MED_TYPES.includes(x.type);
+const MED_IDEAS = ["a 10-minute Happier session", "10 minutes of quiet sitting, counting breaths", "a body scan before bed", "10 minutes: notice sounds, then thoughts, then let go"];
+function medWeek(c){ return mindWeek(c).filter(isMed); }
 function mindStreak(c){ // weeks in a row at goal; the current week never breaks it
-  let n = 0; for (let w=0; w<52; w++){ const st = addDays(c.weekStart, -7*w); const a = ymd(st), b = ymd(addDays(st,6)); const k = (Store.mind||[]).filter(x=>x.date>=a && x.date<=b).length; if (k >= mindGoal()) n++; else if (w===0) continue; else break; } return n; }
+  let n = 0; for (let w=0; w<52; w++){ const st = addDays(c.weekStart, -7*w); const a = ymd(st), b = ymd(addDays(st,6)); const k = (Store.mind||[]).filter(x=>isMed(x) && x.date>=a && x.date<=b).length; if (k >= mindGoal()) n++; else if (w===0) continue; else break; } return n; }
 async function mindLog(k, min, note, quiet){
   const c = current(); try { await Store.put("mind", {date:todayKey(), type:k, min:Number(min)||mindType(k).min, note:note||"", savedAt:Date.now()}); } catch(e){ toast("Couldn't save. Try again."); return; }
-  const n = mindWeek(c).length, g = mindGoal();
+  const n = medWeek(c).length, g = mindGoal();
+  if (!MED_TYPES.includes(k)){ toast(`${mindType(k).t} logged`); return; }
   if (!quiet) toast(n===g ? `Goal hit: ${n} of ${g} this week` : n>g ? `${n} this week. Bonus round.` : `Logged · ${n} of ${g} this week`);
   else toast(`${mindType(k).t} logged · ${n} of ${g} this week`);
 }
 function mindCard(c){
-  const ws = mindWeek(c), g = mindGoal(), n = ws.length, st = mindStreak(c);
+  const ws = mindWeek(c), g = mindGoal(), n = ws.filter(isMed).length, st = mindStreak(c);
   const dots = Array.from({length:Math.max(g, n)}, (_,i) => `<i class="${i<n?"on":""}"></i>`).join("");
-  const idea = MIND_IDEAS[(dayIdx(new Date())+70) % MIND_IDEAS.length];
-  return `<section class="card stack"><div class="row between"><span class="label">Mind sessions this week</span><span class="small muted">${st?`🔥 ${st} week${st>1?"s":""} at goal`:"Goal: "+g+" a week"}</span></div>
+  const idea = MED_IDEAS[(dayIdx(new Date())+70) % MED_IDEAS.length];
+  return `<section class="card stack"><div class="row between"><span class="label">Meditation This Week</span><span class="small muted">${st?`🔥 ${st} week${st>1?"s":""} at goal`:"Goal: "+g+" a week"}</span></div>
     <div class="mdots" aria-label="${n} of ${g}">${dots}</div>
     <div class="small">${n>=g?"<b>Goal hit.</b> Anything more is a bonus.":`Idea for today: ${esc(idea)}.`}</div>
     <span class="label" style="margin-top:4px">One tap to log</span>
     <div class="mgrid">${MIND_TYPES.map(m=>`<button class="btn sm ghost" data-act="mindlog" data-k="${m.k}">${esc(m.t)}<span class="small muted" style="font-family:var(--body);text-transform:none;letter-spacing:0;font-weight:500">${m.min}m</span></button>`).join("")}</div>
-    ${ws.length?`<details class="ref"><summary>This week (${ws.length})</summary>${ws.slice().sort(byDate).map(x=>`<div class="row between small" style="border-top:1px solid var(--line);padding-block:6px"><span>${esc(fmtDow(parseYmd(x.date)))} · ${esc(mindType(x.type).t)} · ${esc(x.min)} min</span><button class="linkbtn" data-act="minddel" data-id="${esc(x.id)}">Remove</button></div>`).join("")}</details>`:""}
-    <div class="row between small"><span class="muted">Weekly goal</span><span class="row g6">${[2,3,4,5,6].map(v=>`<button class="chip" data-act="mindgoal" data-v="${v}" aria-pressed="${v===g}" style="${v===g?"background:var(--accent);color:var(--accent-ink);border-color:var(--accent)":""}">${v}</button>`).join("")}</span></div>
+    ${ws.length?`<details class="ref"><summary>Logged This Week (${ws.length})</summary>${ws.slice().sort(byDate).map(x=>`<div class="row between small" style="border-top:1px solid var(--line);padding-block:6px"><span>${esc(fmtDow(parseYmd(x.date)))} · ${esc(mindType(x.type).t)} · ${esc(x.min)} min</span><button class="linkbtn" data-act="minddel" data-id="${esc(x.id)}">Remove</button></div>`).join("")}</details>`:""}
+    <div class="row between small"><span class="muted">Meditation Goal</span><span class="row g6">${[2,3,4,5,6].map(v=>`<button class="chip" data-act="mindgoal" data-v="${v}" aria-pressed="${v===g}" style="${v===g?"background:var(--accent);color:var(--accent-ink);border-color:var(--accent)":""}">${v}</button>`).join("")}</span></div>
     </section>`;
 }
 TEAM.home.psych.push({o:10, fn:c => mindCard(c)});
 TEAM.status.psych.length = 0;
-TEAM.status.psych.push(c => { const n = mindWeek(c).length, g = mindGoal(); const dow = c.today.getDay(); const late = [0,1].includes(dow); return {t:`Mind ${n} of ${g} this week${mindStreak(c)?` · 🔥 ${mindStreak(c)}`:""}`, dot: late && n < g}; });
+TEAM.status.psych.push(c => { const n = medWeek(c).length, g = mindGoal(); const dow = c.today.getDay(); const late = [0,1].includes(dow); return {t:`Meditation ${n} of ${g} this week${mindStreak(c)?` · 🔥 ${mindStreak(c)}`:""}`, dot: late && n < g}; });
 TEAM.brief.push(c => {
-  if (c.before) return []; const n = mindWeek(c).length, g = mindGoal(); if (n >= g) return [];
+  if (c.before) return []; const n = medWeek(c).length, g = mindGoal(); if (n >= g) return [];
   const daysIn = Math.round((c.today - c.weekStart)/86400000) + 1; const pace = Math.floor(g * daysIn / 7);
   if (n >= pace && daysIn < 6) return [];
-  const idea = MIND_IDEAS[(dayIdx(c.today)+70) % MIND_IDEAS.length];
-  return [{p:4.2, role:"psych", t:`${n} of ${g} mind sessions this week. Tonight: ${idea}.`, act:"role", k:"psych", btn:"Log one"}];
+  const idea = MED_IDEAS[(dayIdx(c.today)+70) % MED_IDEAS.length];
+  return [{p:4.2, role:"psych", t:`${n} of ${g} meditations this week. Tonight: ${idea}.`, act:"role", k:"psych", btn:"Log one"}];
 });
 
 /* ----- Sports psych: cue words, rotating ----- */

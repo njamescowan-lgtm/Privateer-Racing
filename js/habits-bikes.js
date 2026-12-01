@@ -70,7 +70,7 @@ function habTile(k, t, on, days){
 const moodCol = v => scaleCol("mood", v);
 function habitGrid(days){
   const rows = HABITS.map(h => ({t:h.s, k:h.k, done: days.map(ds => habDone(dailyFor(ds), h.k)), tg: habTarget(h.k), adj:1}))
-    .concat([{t:"Mind", done: days.map(ds => (Store.mind||[]).some(m=>m.date===ds)), tg: mindGoal()},
+    .concat([{t:"Meditation", done: days.map(ds => (Store.mind||[]).some(m=>m.date===ds && isMed(m))), tg: mindGoal()},
              {t:"Strength", done: days.map(ds => Store.sessions.some(s=>s.date===ds && isStrength(s))), tg: lettersOf(current()).length},
              {t:"Ride", done: days.map(ds => Store.sessions.some(s=>s.date===ds && (s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act))))), tg: 1}]);
   const onTrack = rows.filter(r => r.done.filter(Boolean).length >= r.tg).length;
@@ -262,7 +262,7 @@ const goalCell = met => met ? "var(--g2)" : "var(--accent)";
 function habitGridN(days){
   const n = days.length, f = n/7, cell = n<=7 ? 22 : 12;
   const rows = HABITS.map(h => ({t:h.s, done: days.map(ds => habDone(dailyFor(ds), h.k)), tg: habTarget(h.k)}))
-    .concat([{t:"Mind", done: days.map(ds => (Store.mind||[]).some(m=>m.date===ds)), tg: mindGoal()},
+    .concat([{t:"Meditation", done: days.map(ds => (Store.mind||[]).some(m=>m.date===ds && isMed(m))), tg: mindGoal()},
              {t:"Strength", done: days.map(ds => Store.sessions.some(s=>s.date===ds && isStrength(s))), tg: lettersOf(current()).length},
              {t:"Ride", done: days.map(ds => Store.sessions.some(s=>s.date===ds && (s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act))))), tg: 1}]);
   const T = r => Math.round(r.tg*f);

@@ -152,6 +152,17 @@ let failures = [];
         if (!doneElsewhere(it, ymd(addDays(START, 1))) || doneElsewhere(it, ymd(START))) throw new Error("done workout should show on the day it was logged");
       } finally { Store.sessions = keep; await Store.saveLocal(); }
     }));
+    await step("only meditation counts toward the Meditation habit", () => app(async () => {
+      const keep = (Store.mind||[]).slice(), t = todayKey();
+      try {
+        Store.mind = [{id:"m1", date:t, type:"breath", min:3}, {id:"m2", date:t, type:"imagery", min:8}];
+        const c = current();
+        if (medWeek(c).length !== 0) throw new Error("breathing counted as meditation");
+        Store.mind.push({id:"m3", date:t, type:"happier", min:10});
+        if (medWeek(c).length !== 1) throw new Error("Happier session should count");
+        const g = habitGrid(monWeek(0)); if (!g.includes(">Meditation<") || g.includes(">Mind<")) throw new Error("Habits row should read Meditation");
+      } finally { Store.mind = keep; await Store.saveLocal(); }
+    }));
     await step("habit targets live in Settings, not on the Progress card", async () => {
       await app(() => { tab = "log"; logSub = "progress"; render(); });
       if (await page.$('[data-act="habtg"]')) throw new Error("target steppers still on Progress");

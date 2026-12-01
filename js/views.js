@@ -493,7 +493,7 @@ function openActivity(o){
     <form id="actform" class="stack">
       ${ex ? "" : actTiles(sel)}<div class="field" ${ex ? "" : "hidden"}><label for="ac-type">What Did You Do?</label><select id="ac-type">
         <optgroup label="Riding and other training">${ACT_TYPES.map(a=>`<option value="${a.k}" ${a.k===sel?"selected":""}>${esc(a.name)}</option>`).join("")}</optgroup>
-        <optgroup label="Mind (counts toward your weekly mind target)">${MIND_TYPES.filter(m=>m.k!=="reset").map(m=>`<option value="mind:${m.k}">${esc(m.t)}</option>`).join("")}</optgroup>
+        <optgroup label="Mind">${MIND_TYPES.filter(m=>m.k!=="reset").map(m=>`<option value="mind:${m.k}">${esc(m.t)}</option>`).join("")}</optgroup>
         <optgroup label="Program session done without the timer">${progOpts.map(x=>`<option value="${x}" ${x===sel?"selected":""}>${esc(optLabel(x))}</option>`).join("")}</optgroup></select></div>
       <div class="grid2"><div class="field"><label for="ac-date">Date</label><input id="ac-date" type="date" value="${esc(ex?ex.date:(o.date||ymd(new Date())))}" max="${ymd(addDays(new Date(), 1))}"></div>
         <div class="field"><label for="ac-dur">Minutes</label><input id="ac-dur" type="number" inputmode="numeric" min="0" step="5" value="${ex&&ex.dur?Math.round(ex.dur/60):""}" placeholder="e.g. 90"></div></div>
@@ -527,7 +527,7 @@ function openActivity(o){
   overlay.querySelectorAll("[data-cond]").forEach(b => b.addEventListener("click", () => { st.cond = st.cond===b.dataset.cond ? null : b.dataset.cond; overlay.querySelectorAll("[data-cond]").forEach(x=>x.setAttribute("aria-pressed", String(x.dataset.cond===st.cond))); }));
   $("#actform").addEventListener("submit", async e => {
     e.preventDefault();
-    if (typeSel.value.startsWith("mind:")){ const k = typeSel.value.slice(5); const date = $("#ac-date").value || ymd(new Date()); try { await Store.put("mind", {date, type:k, min:Number($("#ac-dur").value)||mindType(k).min, note:$("#ac-notes").value.trim(), savedAt:Date.now()}); closeOverlay(); toast("Mind session logged"); } catch(err){ toast("Couldn't save. Try again."); } return; }
+    if (typeSel.value.startsWith("mind:")){ const k = typeSel.value.slice(5); const date = $("#ac-date").value || ymd(new Date()); try { await Store.put("mind", {date, type:k, min:Number($("#ac-dur").value)||mindType(k).min, note:$("#ac-notes").value.trim(), savedAt:Date.now()}); closeOverlay(); toast(`${mindType(k).t} logged`); } catch(err){ toast("Couldn't save. Try again."); } return; }
     const v = typeSel.value, date = $("#ac-date").value || ymd(new Date());
     const wk = Math.max(0, Math.floor(dayIdx(parseYmd(date))/7) + (Store.settings.offset||0));
     const isAct = ACT_TYPES.some(a=>a.k===v);
