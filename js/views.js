@@ -208,7 +208,8 @@ function weekCard(c){
   const arrow = (d, dis, path) => `<button class="iconbtn" data-act="recapwk" data-d="${d}" aria-label="${d<0?"Previous":"Next"} week" ${dis?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="${path}"/></svg></button>`;
   return `<section class="card stack recap g14"><div class="row between">${arrow(-1, wk<=0, "M15 6l-6 6 6 6")}
     <div class="tc"><span class="label">Week</span><div class="fw7">${esc(planLabel(r.p))} · ${esc(fmtD(r.start))}</div></div>${arrow(1, wk>=c.wk, "M9 6l6 6-6 6")}</div>
-    <div class="grid3"><div><div class="big">${r.strength}<span class="unit">/${r.target}</span></div><div class="small muted">strength</div></div><div><div class="big">${r.skills+r.rides}</div><div class="small muted">rides and skills</div></div><div><div class="big">${r.mins>=60?`${Math.floor(r.mins/60)}h${pad(r.mins%60)}`:r.mins+"m"}</div><div class="small muted">training time</div></div></div>
+    <div class="grid3"><div><div class="big">${r.strength}<span class="unit">/${r.target}</span></div><div class="small muted">Strength</div></div><div><div class="big">${r.skills+r.rides}</div><div class="small muted">Rides and Skills</div></div><div><div class="big">${hmText(r.mins)}</div><div class="small muted">Training Time</div></div></div>
+    ${commuteRow(r)}
     ${r.load||r.iv||r.other||streak||dhMinutes(days[0], days[6]) ? `<div class="row wrap small g6">${dhMinutes(days[0], days[6])?`<span class="chip">DH-Bike ${dhHrs(dhMinutes(days[0], days[6]))} h</span>`:""}${r.load?`<span class="chip">Load ${r.load}</span>`:""}${r.iv?`<span class="chip">${r.iv} interval${r.iv>1?"s":""}</span>`:""}${r.other?`<span class="chip">${r.other} other</span>`:""}${streak?`<span class="chip">${streak}-week streak</span>`:""}</div>`:""}
     ${r.bms.length ? `<div class="small"><b>Benchmarks tested this week.</b></div>`:""}
     ${weekFlags(c)}
