@@ -79,7 +79,7 @@ function habitGrid(days){
   return `<div class="stack g6"><div class="row between small"><b>Habits</b><span class="muted">${onTrack} of ${rows.length} on track · ${logged} day${logged===1?"":"s"} logged</span></div>
     <div style="display:grid;grid-template-columns:minmax(0,1fr) repeat(7,22px) 56px;gap:4px;align-items:center;font-size:13px">
       <span></span>${days.map(ds=>`<span class="muted tc">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}<span></span>
-      ${rows.map(r => { const n = r.done.filter(Boolean).length; return `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.t)}</span>${r.done.map(x=>`<i style="display:block;width:22px;height:22px;border-radius:5px;background:${x?goalCell(n>=r.tg):"var(--surface2)"}"></i>`).join("")}${goalTag(n, r.tg)}`; }).join("")}
+      ${rows.map(r => { const n = r.done.filter(Boolean).length; return `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.t)}</span>${r.done.map((x,i)=>{ const st = `display:block;width:22px;height:22px;border-radius:5px;background:${x?goalCell(n>=r.tg):"var(--surface2)"}`; return r.k && days[i] <= todayKey() ? `<button type="button" class="habcell" data-act="habday" data-k="${r.k}" data-d="${days[i]}" aria-pressed="${x}" aria-label="${esc(r.t)} ${esc(fmtDow(parseYmd(days[i])))}" style="${st};border:0;padding:0"></button>` : `<i style="${st}"></i>`; }).join("")}${goalTag(n, r.tg)}`; }).join("")}
     </div>
 </div>`;
 }
@@ -395,6 +395,10 @@ TEAM.clicks.push(async (a, t) => {
 TEAM.clicks.push(async (a, t) => {
   const ds = todayKey(), ex = dailyFor(ds), put = o => Store.put("daily", Object.assign({}, ex||{}, {id: ex ? ex.id : "d"+ds.replace(/-/g,""), date:ds, savedAt: ex ? ex.savedAt : Date.now()}, o));
   if (a==="vittap"){ await put({vit: !(ex||{}).vit}); return true; }
+  if (a==="habday"){ const d = t.dataset.d; if (!d || d > ds) return true; const e = dailyFor(d), o = Object.assign({}, e||{}, {id: e ? e.id : "d"+d.replace(/-/g,""), date:d, savedAt: e ? e.savedAt : Date.now()});
+    if (t.dataset.k==="vit") o.vit = !o.vit;
+    else if (t.dataset.k==="water"){ if (habDone(o, "water")){ o.water = o.waterPrev || 0; delete o.waterPrev; } else { o.waterPrev = o.water || 0; o.water = waterGoal(d); } }
+    await Store.put("daily", o); return true; }
   if (a==="todaynote"){ const ng = nigActive(); openSheet(`<div class="sheethead"><div><span class="label">${esc(fmtDow(parseYmd(ds)))}</span><h2 class="t30">Note</h2></div>${closeBtn}</div>
       <div class="field"><label for="tn-note">Note</label><input id="tn-note" maxlength="120" value="${esc((ex||{}).note||"")}"></div>
       <div class="row between small"><span class="muted">${ng.length?esc(ng.map(n=>`${n.area} ${nigPain(n)}/10`).join(", ")):""}</span><button type="button" class="linkbtn" data-act="todayniggle">${ng.length?"Update niggle":"Log a niggle"}</button></div>
