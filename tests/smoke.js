@@ -180,6 +180,24 @@ let failures = [];
       const mc = await app(() => mindCard.toString()); if (mc.includes("mindgoal")) throw new Error("meditation goal chips should live in Settings only");
       if (r[0] !== 6 || r[1] !== 3500) throw new Error(`targets not saved ${r}`);
     });
+    await step("tap a Vitamins or Water square on Progress › Week to log a past day", async () => {
+      await app(() => { tab = "log"; logSub = "progress"; progRange = "wk"; render(); });
+      const d = await app(() => { const w = monWeek(0); const t = todayKey(); return w[0] < t ? w[0] : t; });
+      const keep = await app(d => JSON.stringify(dailyFor(d) || null), d);
+      const before = await app(d => !!(dailyFor(d)||{}).vit, d);
+      await page.click(`[data-act="habday"][data-k="vit"][data-d="${d}"]`); await page.waitForTimeout(150);
+      const after = await app(d => !!(dailyFor(d)||{}).vit, d);
+      await page.click(`[data-act="habday"][data-k="water"][data-d="${d}"]`); await page.waitForTimeout(150);
+      const w1 = await app(d => habDone(dailyFor(d), "water"), d);
+      await page.click(`[data-act="habday"][data-k="water"][data-d="${d}"]`); await page.waitForTimeout(150);
+      const w2 = await app(d => habDone(dailyFor(d), "water"), d);
+      const future = await app(() => { const t = todayKey(); return monWeek(0).filter(x => x > t).length; });
+      const fcells = await page.$$eval('[data-act="habday"]', b => b.length);
+      await app(async ([d, k]) => { const o = JSON.parse(k); if (o) await Store.put("daily", o); else { const e = dailyFor(d); if (e) await Store.del("daily", e.id); } }, [d, keep]);
+      if (after === before) throw new Error("vitamins did not toggle");
+      if (w1 === w2) throw new Error("water did not toggle");
+      if (fcells !== (7 - future) * 2) throw new Error(`future days should not be tappable (${fcells})`);
+    });
     await step("Workout player: rep moves wait for Done, Done logs reps and weight and moves on", async () => {
       await app(async () => { await Store.setSettings({gym:true}); });
       const r = await app(() => { const c = Object.assign({}, ctxOf("B"), {phase:1, week:1}); const st = buildSteps("B", c);
