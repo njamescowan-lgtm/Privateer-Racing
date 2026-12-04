@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "dh-v66"; // keep in step with VERSION in sw.js
+const APP_VERSION = "dh-v67"; // keep in step with VERSION in sw.js
 /* ============ Helpers ============ */
 const $ = (s, r=document) => r.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -63,7 +63,8 @@ function workoutDef(L, ctx){
   const d = MAINT[L]; if (!d) return W[L] || MAINT.B;
   return Object.assign({}, d, {blurb: `${ctx.heavy ? "Phase 3 moves" : "Phase 2 moves"}, ${ctx.msets||2} sets${ctx.noJump ? ", no jumps" : ""}.`});
 }
-function finFor(L, ctx){
+function finFor(L, ctx){ const f = finBase(L, ctx); return ctx.gym ? gymFin(f) : f; }
+function finBase(L, ctx){
   if (ctx.gym && L==="B") return GYM_FIN_B;
   if (ctx.gym && ctx.phase==="M" && L==="AC") return GYM_FIN_AC();
   if (ctx.phase==="M") return MAINT[L].fin;

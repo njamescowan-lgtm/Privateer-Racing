@@ -8,8 +8,11 @@ function recapData(wk){
   const skills = ss.filter(s=>s.w==="S").length;
   const iv = ss.filter(s=>s.w==="I").length;
   const rides = ss.filter(s=>s.w==="X" && RIDE_TYPES.includes(s.act));
-  const other = ss.filter(s=>s.w==="X" && !RIDE_TYPES.includes(s.act));
-  const mins = Math.round(ss.reduce((a,s)=>a+(s.dur||0),0)/60);
+  const other = ss.filter(s=>s.w==="X" && !RIDE_TYPES.includes(s.act) && s.act!=="commute");
+  const isCom = s => s.w==="X" && s.act==="commute"; // commutes are base miles, not training time; they still count in load
+  const coms = ss.filter(isCom);
+  const mins = Math.round(ss.filter(s=>!isCom(s)).reduce((a,s)=>a+(s.dur||0),0)/60);
+  const comMins = Math.round(coms.reduce((a,s)=>a+(s.dur||0),0)/60);
   const rideMins = Math.round(rides.concat(ss.filter(s=>s.w==="S")).reduce((a,s)=>a+(s.dur||0),0)/60);
   const hurt = ss.some(s=>s.feel==="pain");
   const hard = ss.filter(s=>s.feel==="hard").length;
@@ -17,8 +20,10 @@ function recapData(wk){
   const start = addDays(START, (wk-(Store.settings.offset||0))*7);
   const bms = Store.benchmarks.filter(b=>b.wk===wk);
   const load = ss.reduce((a,s)=>a+sessLoad(s),0);
-  return {wk, p, strength:strength.length, target, skills, iv, rides:rides.length, other:other.length, mins, rideMins, hurt, hard, ck, notes, start, bms, load};
+  return {wk, p, strength:strength.length, target, skills, iv, rides:rides.length, other:other.length, mins, com:coms.length, comMins, rideMins, hurt, hard, ck, notes, start, bms, load};
 }
+const hmText = m => m>=60 ? `${Math.floor(m/60)}h${pad(m%60)}` : m+"m";
+const commuteRow = r => r.com ? `<div class="row between small"><b>Commute</b><span class="muted">${hmText(r.comMins)} · ${r.com} Ride${r.com>1?"s":""}</span></div>` : "";
 function adviceFor(r, c){
   // Program weeks run Monday to Sunday: the current week is only "over" on its last day (Sunday), never before the start.
   const weekOver = !c.before && (r.wk < c.wk || (c.today.getDay()===0 && r.wk===c.wk));
@@ -38,7 +43,8 @@ function recapCard(wk, c){
   return `<section class="card stack recap"><div class="row between"><button class="iconbtn" data-act="recapwk" data-d="-1" aria-label="Previous week" ${wk<=0?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
     <div class="tc"><span class="label">Week recap</span><div class="fw7">${esc(planLabel(r.p))} · ${esc(fmtD(r.start))}</div></div>
     <button class="iconbtn" data-act="recapwk" data-d="1" aria-label="Next week" ${wk>=c.wk?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></div>
-    <div class="grid3"><div><div class="big">${r.strength}<span class="unit">/${r.target}</span></div><div class="small muted">strength</div></div><div><div class="big">${r.skills+r.rides}</div><div class="small muted">rides and skills</div></div><div><div class="big">${r.mins>=60?`${Math.floor(r.mins/60)}h${pad(r.mins%60)}`:r.mins+"m"}</div><div class="small muted">training time</div></div></div>
+    <div class="grid3"><div><div class="big">${r.strength}<span class="unit">/${r.target}</span></div><div class="small muted">Strength</div></div><div><div class="big">${r.skills+r.rides}</div><div class="small muted">Rides and Skills</div></div><div><div class="big">${hmText(r.mins)}</div><div class="small muted">Training Time</div></div></div>
+    ${commuteRow(r)}
     ${r.load ? `<div class="small muted">Training load ${r.load}</div>` : ""}
     ${r.iv||r.other ? `<div class="small muted">${[r.iv?`${r.iv} interval session${r.iv>1?"s":""}`:"", r.other?`${r.other} other workout${r.other>1?"s":""}`:""].filter(Boolean).join(" · ")}</div>`:""}
     ${r.bms.length ? `<div class="small"><b>Benchmarks tested this week.</b> See the trends below.</div>`:""}

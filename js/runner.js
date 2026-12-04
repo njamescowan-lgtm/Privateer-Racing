@@ -89,7 +89,7 @@ function buildSteps(L, ctx){
   }
   if (L==="I") return ivSteps(ctx.preset || "std");
   const def = workoutDef(L, ctx);
-  add({k:"rest", secs:10, name:"Get ready", cue: ctx.gym ? "Dumbbells, kettlebells and a bench ready" : "Mat out"+(hasBar(ctx)?", pull-up bar up":"")+(ctx.phase!==1?", backpack or dumbbells ready":""), sec:"Warm-up"});
+  add({k:"rest", secs:10, name:"Get ready", cue: ctx.gym ? "Dumbbells, med balls and a bench ready" : "Mat out"+(hasBar(ctx)?", pull-up bar up":"")+(ctx.phase!==1?", backpack or dumbbells ready":""), sec:"Warm-up"});
   warmupList(hasBar(ctx), ctx.gym).forEach((w,i) => add({k:"work", secs:20, name:w[0], cue:w[1], sec:`Warm-up · ${i+1} of 9`}));
   add({k:"work", secs:120, name:BALL_CATCH[0], cue:BALL_CATCH[1], sec:"Warm-up · 9 of 9"});
   if (L==="A" && ctx.phase===3){ add({k:"rest", secs:5, name:"Neck isometrics next", sec:"Warm-up"}); neck("Warm-up · Neck"); }

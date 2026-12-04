@@ -288,7 +288,13 @@ function sleepChartN(days){
 }
 function monthPictureCard(){
   const days = lastNDays(28);
-  return `<section class="card stack g14"><span class="label">Last 4 weeks · ${esc(fmtD(parseYmd(days[0])))} to today</span>${habitGridN(days)}${sleepChartN(days)}${checkinStrips(days)}${weightRowN(days)}${visionRowN(days)}<div class="row between small"><b>DH-Bike Hours</b><span class="muted">${dhHrs(dhMinutes(days[0]))} h</span></div></section>`;
+  return `<section class="card stack g14"><span class="label">Last 4 weeks · ${esc(fmtD(parseYmd(days[0])))} to today</span>${habitGridN(days)}${sleepChartN(days)}${checkinStrips(days)}${weightRowN(days)}${visionRowN(days)}${timeRowsN(days)}<div class="row between small"><b>DH-Bike Hours</b><span class="muted">${dhHrs(dhMinutes(days[0]))} h</span></div></section>`;
+}
+function timeRowsN(days){
+  const ss = Store.sessions.filter(s => s.date >= days[0] && s.date <= days[days.length-1]);
+  const isCom = s => s.w==="X" && s.act==="commute", coms = ss.filter(isCom);
+  const m = a => Math.round(a.reduce((t,s)=>t+(s.dur||0),0)/60);
+  return `<div class="row between small"><b>Training Time</b><span class="muted">${hmText(m(ss.filter(s=>!isCom(s))))}</span></div>${commuteRow({com:coms.length, comMins:m(coms)})}`;
 }
 function visionRowN(days){
   const from = days[0], rides = Store.sessions.filter(s => s.date >= from);
