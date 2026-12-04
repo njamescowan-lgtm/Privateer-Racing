@@ -5,7 +5,7 @@ const HABITS = [
   {k:"water", t:"Water", s:"Water", def:6}];
 const RIDE_DEF = 1;
 document.head.insertAdjacentHTML("beforeend", `<style>.habtile{flex:1 1 30%;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-align:left;font:inherit;font-size:15px;line-height:1.2}.habtile span{font-size:13px;color:var(--muted)}.habtile[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}</style>`);
-const habTarget = k => { const h = HABITS.find(x=>x.k===k); const v = (Store.settings.habitTargets||{})[k]; return v!=null ? v : (h ? h.def : k==="ride" ? RIDE_DEF : 0); };
+const habTarget = k => { const h = HABITS.find(x=>x.k===k); const v = (Store.settings.habitTargets||{})[k]; return v!=null ? v : (h ? h.def : k==="ride" ? RIDE_DEF : k==="str" ? lettersOf(current()).length : 0); };
 const sleepTargets = () => Object.assign({up:"06:30", bed:"23:00"}, Store.settings.sleepTargets||{});
 const hm2m = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t||""); return m ? Number(m[1])*60+Number(m[2]) : null; };
 const m2hm = m => `${String(Math.floor(m/60)%24).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
@@ -72,7 +72,7 @@ const moodCol = v => scaleCol("mood", v);
 function habitGrid(days){
   const rows = HABITS.map(h => ({t:h.s, k:h.k, done: days.map(ds => habDone(dailyFor(ds), h.k)), tg: habTarget(h.k), adj:1}))
     .concat([{t:"Meditation", done: days.map(ds => (Store.mind||[]).some(m=>m.date===ds && isMed(m))), tg: mindGoal()},
-             {t:"Strength", done: days.map(ds => Store.sessions.some(s=>s.date===ds && isStrength(s))), tg: lettersOf(current()).length},
+             {t:"Strength", done: days.map(ds => Store.sessions.some(s=>s.date===ds && isStrength(s))), tg: habTarget("str")},
              {t:"Ride", done: days.map(ds => Store.sessions.some(s=>s.date===ds && (s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act))))), tg: habTarget("ride")}]);
   const onTrack = rows.filter(r => r.done.filter(Boolean).length >= r.tg).length;
   const logged = days.filter(ds => dailyFor(ds)).length;
@@ -264,7 +264,7 @@ function habitGridN(days){
   const n = days.length, f = n/7, cell = n<=7 ? 22 : 12;
   const rows = HABITS.map(h => ({t:h.s, done: days.map(ds => habDone(dailyFor(ds), h.k)), tg: habTarget(h.k)}))
     .concat([{t:"Meditation", done: days.map(ds => (Store.mind||[]).some(m=>m.date===ds && isMed(m))), tg: mindGoal()},
-             {t:"Strength", done: days.map(ds => Store.sessions.some(s=>s.date===ds && isStrength(s))), tg: lettersOf(current()).length},
+             {t:"Strength", done: days.map(ds => Store.sessions.some(s=>s.date===ds && isStrength(s))), tg: habTarget("str")},
              {t:"Ride", done: days.map(ds => Store.sessions.some(s=>s.date===ds && (s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act))))), tg: habTarget("ride")}]);
   const T = r => Math.round(r.tg*f);
   const onTrack = rows.filter(r => r.done.filter(Boolean).length >= T(r)).length;

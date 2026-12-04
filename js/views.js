@@ -352,6 +352,7 @@ function seasonGridCard(c){
 const TG_ROWS = [
   {g:"Days a Week", k:"vit", t:"Vitamins", step:1, min:1, max:7},
   {g:"Days a Week", k:"water", t:"Water", step:1, min:1, max:7},
+  {g:"Days a Week", k:"str", t:"Strength", step:1, min:1, max:7},
   {g:"Days a Week", k:"med", t:"Meditation", step:1, min:1, max:7},
   {g:"Days a Week", k:"ride", t:"Ride", step:1, min:1, max:7},
   {g:"Amounts", k:"wt", t:"Race Weight", u:"kg", step:0.5, min:40, max:150},
