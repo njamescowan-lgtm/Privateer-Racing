@@ -103,9 +103,9 @@ const GYM = {
   A2:[m("Dumbbell glute bridge","Dumbbell on your hips, 2s squeeze at the top","12–15",{load:1}),
       m("Single-leg hip thrust","Shoulders on a bench, dumbbell on your hips","8–10 per side",{side:1,load:1,uni:1}),
       m("Dumbbell hip thrust","Shoulders on a bench, heavy dumbbell on your hips, 2s squeeze","6–8",{load:1})],
-  A3:[null,
-      m("Med ball slam to stick","Slam hard, drop into attack position and stick 2s","6",{load:1}),
-      null],
+  A3:[m("Goblet drop squat to stick","Light dumbbell at the chest. Drop fast into a half squat, freeze 2s, stand tall","6–8",{load:1}),
+      m("Med ball slam to stick","Slam hard, drop into a half squat and stick 2s","6",{load:1}),
+      m("Bench step-off landing / lateral bound","Step off a bench, land soft in a half squat, stick 2s (4–5). Alternate sets with lateral bound to stick, 4 per side","4–5",{jump:1})],
   A4:[m("Dead bug with dumbbell","Light dumbbell held above the chest, low back pressed down","6 per side",{side:1}),
       m("Dead bug, 3s hold","Dumbbell held above the chest, hold 3s at full extension","6 per side",{side:1}),
       m("Bench reverse crunch","Lie on a bench, hold the end behind your head, curl knees to chest, slow, no swing","8–10")],
@@ -137,6 +137,21 @@ const GYM = {
 const GYM_FIN_B = {title:"Farmer Carry + Heavy Dumbbell Hold, 3 Rounds", steps:[["rounds",3,[["w",30,"Dumbbell farmer carry","Heavy dumbbells, walk tall, about 30 m"],["w",30,KB_HOLD[0],KB_HOLD[1]],["r",30]]]]};
 const GYM_FIN_AC = () => ({title:W.A.fin[1].title+", then bench reverse crunches", steps:W.A.fin[1].steps.concat([["n2","Bench reverse crunches","Lie on a bench, hold the end behind your head, curl knees to chest, 2s pause, lower slowly. No swing","8–10 reps"]])});
 const atGym = () => Store.settings.gym === true;
+// Gym finishers: swap moves that look odd in a public gym for normal gym moves that train the same thing.
+const GYM_STEP = {
+  "Attack-position hold":["Dumbbell RDL hold","Dumbbells in hand, hinge until they sit just below the knees. Knees soft, flat back, heavy feet. Hold"],
+  "Attack hold with pulses":["Dumbbell RDL hold with pulses","Dumbbells just below the knees, flat back, small up-down pulses"],
+  "Snap-downs":["Goblet drop squats","Light dumbbell at the chest, drop fast into a half squat, freeze 2s"]};
+function gymStep(st){
+  if (!Array.isArray(st)) return st;
+  if (st[0]==="rounds") return [st[0], st[1], st[2].map(gymStep)];
+  const ni = st[0]==="n2" ? 1 : 2, sw = GYM_STEP[st[ni]], out = st.slice();
+  if (sw){ out[ni] = sw[0]; if (st[ni]!=="Attack-position hold" || /^Feet about/.test(st[ni+1]||"")) out[ni+1] = sw[1]; }
+  if (typeof out[ni+1]==="string") out[ni+1] = out[ni+1].replace(/\bcouch\b/g, "bench");
+  if (typeof out[ni]==="string") out[ni] = out[ni].replace(/\bcouch\b/g, "bench");
+  return out;
+}
+const gymFin = f => Object.assign({}, f, {title: f.title.replace(/Attack[- ]Position Hold|Attack Hold/g, "Dumbbell RDL Hold"), steps: f.steps.map(gymStep)});
 const MAINT = {
   AC:{name:"Legs and Posterior Chain", blurb:"In-season: A and C stations mixed, Phase 2 moves, 2 sets.",
       st:[W.A.st[0],W.C.st[0],W.A.st[2],W.C.st[2]], fin:{title:W.A.fin[1].title+", then hanging leg raises", steps:W.A.fin[1].steps.concat([["n2","Hanging straight-leg raises","From the bar, legs straight, raise to hip height, 2s pause at the top, lower slowly. No swing","6–8 reps"]])}},
