@@ -337,6 +337,7 @@ TEAM.clicks.push(async (a, t) => {
   if (a !== "tgstep") return false;
   const r = TG_ROWS.find(x => x.k===t.dataset.k); if (!r) return true;
   const cur = tgVal(r.k), d = Number(t.dataset.d) * r.step;
+  if (r.clock){ const v = m2hm(((Math.round(hm2m(cur)/r.step)*r.step + d) % 1440 + 1440) % 1440); await tgSet(r.k, v); const o = document.getElementById(`tg-${r.k}`); if (o) o.innerHTML = tgOut(r, v); return true; }
   let v = cur==null ? Math.round((Number(Store.settings.weight)||80)*2)/2 : cur + d;
   v = Math.min(r.max, Math.max(r.min, Math.round(v/r.step)*r.step)); v = Math.round(v*100)/100;
   await tgSet(r.k, v); const o = document.getElementById(`tg-${r.k}`); if (o) o.innerHTML = tgOut(r, v);

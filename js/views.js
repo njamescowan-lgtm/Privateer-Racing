@@ -350,17 +350,20 @@ function seasonGridCard(c){
 }
 /* Targets: one list, a stepper on the right of each row, saved on every tap */
 const TG_ROWS = [
+  {g:"", k:"wt", t:"Race Weight", u:"kg", step:0.5, min:40, max:150},
+  {g:"", k:"waterL", t:"Daily Water", u:"L", step:0.25, min:1, max:8},
+  {g:"", k:"bed", t:"Bedtime", clock:1, step:15},
+  {g:"", k:"up", t:"Wake Time", clock:1, step:15},
   {g:"Days a Week", k:"vit", t:"Vitamins", step:1, min:1, max:7},
   {g:"Days a Week", k:"water", t:"Water", step:1, min:1, max:7},
   {g:"Days a Week", k:"str", t:"Strength", step:1, min:1, max:7},
   {g:"Days a Week", k:"med", t:"Meditation", step:1, min:1, max:7},
   {g:"Days a Week", k:"ride", t:"Ride", step:1, min:1, max:7},
-  {g:"Amounts", k:"wt", t:"Race Weight", u:"kg", step:0.5, min:40, max:150},
-  {g:"Amounts", k:"waterL", t:"Daily Water", u:"L", step:0.25, min:1, max:8},
   {g:"Season", k:"park", t:"Park Days", step:1, min:1, max:200}];
 function tgVal(k){
   if (k==="wt") return Store.settings.wtGoal!=null && Store.settings.wtGoal!=="" ? Number(Store.settings.wtGoal) : null;
   if (k==="park") return parkTarget();
+  if (k==="bed" || k==="up") return sleepTargets()[k];
   if (k==="med") return mindGoal();
   if (k==="waterL") return (Number(Store.settings.waterGoal)||3000)/1000;
   return habTarget(k);
@@ -368,15 +371,16 @@ function tgVal(k){
 async function tgSet(k, v){
   if (k==="wt") return Store.setSettings({wtGoal: v});
   if (k==="park") return Store.setSettings({parkTarget: v});
+  if (k==="bed" || k==="up") return Store.setSettings({sleepTargets: Object.assign({}, Store.settings.sleepTargets||{}, {[k]: v})});
   if (k==="med") return Store.setSettings({mindGoal: v});
   if (k==="waterL") return Store.setSettings({waterGoal: Math.round(v*1000)});
   return Store.setSettings({habitTargets: Object.assign({}, Store.settings.habitTargets||{}, {[k]: v})});
 }
-const tgOut = (r, v) => v==null ? "–" : `${esc(String(v))}${r.u?`<small> ${esc(r.u)}</small>`:""}`;
+const tgOut = (r, v) => v==null ? "–" : r.clock ? clock12(v).replace(/ (am|pm)$/, "<small> $1</small>") : `${esc(String(v))}${r.u?`<small> ${esc(r.u)}</small>`:""}`;
 function targetsList(){
-  let h = "", g = "";
+  let h = "", g = null;
   TG_ROWS.forEach(r => {
-    if (r.g !== g){ h += `${g?"</div>":""}<span class="label">${esc(r.g)}</span><div class="tglist">`; g = r.g; }
+    if (r.g !== g){ h += `${g!=null?"</div>":""}${r.g?`<span class="label">${esc(r.g)}</span>`:""}<div class="tglist">`; g = r.g; }
     const sub = r.k==="park" ? ` <small class="muted">${parkDays()} done</small>` : "";
     h += `<div class="tgrow"><span>${esc(r.t)}${sub}</span><div class="tgstep"><button type="button" data-act="tgstep" data-k="${r.k}" data-d="-1" aria-label="Lower ${esc(r.t)}">−</button><output id="tg-${r.k}" class="num">${tgOut(r, tgVal(r.k))}</output><button type="button" data-act="tgstep" data-k="${r.k}" data-d="1" aria-label="Raise ${esc(r.t)}">+</button></div></div>`;
   });
