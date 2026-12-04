@@ -333,16 +333,15 @@ async function teamClick(a, t){
   return false;
 }
 TEAM.clicks.push(teamClick);
-document.addEventListener("submit", async e => {
-  if (e.target.id !== "tgform") return; e.preventDefault();
-  const g = Number($("#wt-goal").value), p = Number($("#pk-goal").value), patch = {};
-  if ($("#wt-goal").value){ if (!(g >= 40 && g <= 150)){ toast("Enter a race weight in kg."); return; } patch.wtGoal = Math.round(g*10)/10; }
-  if ($("#pk-goal").value){ if (!(p >= 1 && p <= 200)){ toast("Enter a number of park days."); return; } patch.parkTarget = Math.round(p); }
-  const ht = Object.assign({}, Store.settings.habitTargets||{}); let bad = false;
-  document.querySelectorAll("#tgform [data-hab]").forEach(i => { const v = Number(i.value); if (!i.value) return; if (!(v >= 1 && v <= 7)) bad = true; else ht[i.dataset.hab] = Math.round(v); });
-  if (bad){ toast("Enter 1 to 7 days a week."); return; } patch.habitTargets = ht;
-  const wl = Number($("#water-goal").value); if ($("#water-goal").value){ if (!(wl >= 1 && wl <= 8)){ toast("Enter daily water in litres."); return; } patch.waterGoal = Math.round(wl*4)*250; }
-  await Store.setSettings(patch); toast("Targets saved");
+TEAM.clicks.push(async (a, t) => {
+  if (a !== "tgstep") return false;
+  const r = TG_ROWS.find(x => x.k===t.dataset.k); if (!r) return true;
+  const cur = tgVal(r.k), d = Number(t.dataset.d) * r.step;
+  if (r.clock){ const v = m2hm(((Math.round(hm2m(cur)/r.step)*r.step + d) % 1440 + 1440) % 1440); await tgSet(r.k, v); const o = document.getElementById(`tg-${r.k}`); if (o) o.innerHTML = tgOut(r, v); return true; }
+  let v = cur==null ? Math.round((Number(Store.settings.weight)||80)*2)/2 : cur + d;
+  v = Math.min(r.max, Math.max(r.min, Math.round(v/r.step)*r.step)); v = Math.round(v*100)/100;
+  await tgSet(r.k, v); const o = document.getElementById(`tg-${r.k}`); if (o) o.innerHTML = tgOut(r, v);
+  return true;
 });
 TEAM.brief.push(c => { if (c.before || c.today.getDay()!==0) return []; const has = Store.checkins.some(x=>x.wk===c.wk); return has ? [] : [{p:4.8, role:"coach", t:"Last day of the training week. Your week in one screen.", act:"checkin", wk:c.wk, btn:"See recap"}]; });
 
@@ -381,7 +380,6 @@ function mindCard(c){
     <span class="label" style="margin-top:4px">One tap to log</span>
     <div class="mgrid">${MIND_TYPES.map(m=>`<button class="btn sm ghost" data-act="mindlog" data-k="${m.k}">${esc(m.t)}<span class="small muted" style="font-family:var(--body);text-transform:none;letter-spacing:0;font-weight:500">${m.min}m</span></button>`).join("")}</div>
     ${ws.length?`<details class="ref"><summary>Logged This Week (${ws.length})</summary>${ws.slice().sort(byDate).map(x=>`<div class="row between small" style="border-top:1px solid var(--line);padding-block:6px"><span>${esc(fmtDow(parseYmd(x.date)))} · ${esc(mindType(x.type).t)} · ${esc(x.min)} min</span><button class="linkbtn" data-act="minddel" data-id="${esc(x.id)}">Remove</button></div>`).join("")}</details>`:""}
-    <div class="row between small"><span class="muted">Meditation Goal</span><span class="row g6">${[2,3,4,5,6].map(v=>`<button class="chip" data-act="mindgoal" data-v="${v}" aria-pressed="${v===g}" style="${v===g?"background:var(--accent);color:var(--accent-ink);border-color:var(--accent)":""}">${v}</button>`).join("")}</span></div>
     </section>`;
 }
 TEAM.home.psych.push({o:10, fn:c => mindCard(c)});
@@ -571,7 +569,6 @@ async function team2Click(a, t){
   switch(a){
     case "mindlog": await mindLog(t.dataset.k); return true;
     case "minddel": await Store.del("mind", t.dataset.id); return true;
-    case "mindgoal": await Store.setSettings({mindGoal:Number(t.dataset.v)}); return true;
     case "cuerm": { const cs = myCues().filter(x=>x!==t.dataset.t); await Store.setSettings({cues:cs}); return true; }
     case "cueadd": { const cs = myCues(); if (!cs.includes(t.dataset.t)) await Store.setSettings({cues:cs.concat([t.dataset.t])}); toast("Cue added"); return true; }
     case "evrm": { const ev = (Store.settings.evidence||[]).slice(); ev.splice(Number(t.dataset.i),1); await Store.setSettings({evidence:ev}); if (overlay.innerHTML) openEvidence(); return true; }

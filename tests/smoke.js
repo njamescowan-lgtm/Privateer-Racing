@@ -171,9 +171,13 @@ let failures = [];
       await app(() => { tab = "log"; logSub = "progress"; render(); });
       if (await page.$('[data-act="habtg"]')) throw new Error("target steppers still on Progress");
       await app(() => openSettings());
-      await page.fill("#hab-vit", "6"); await page.fill("#water-goal", "3.5"); await page.click('#tgform button[type="submit"]'); await page.waitForTimeout(150);
-      const r = await app(() => [habTarget("vit"), Store.settings.waterGoal]);
-      await app(async () => { const ht = Object.assign({}, Store.settings.habitTargets); delete ht.vit; await Store.setSettings({habitTargets: ht, waterGoal: 3000}); closeOverlay(); });
+      if (await page.$("#tgform")) throw new Error("Save form should be gone");
+      const tap = async (k, d, n) => { for (let i=0;i<n;i++) await page.click(`[data-act="tgstep"][data-k="${k}"][data-d="${d}"]`); };
+      const v0 = await app(() => habTarget("vit")); await tap("vit", 1, 6 - v0); await tap("waterL", 1, 2); await tap("med", -1, 1); await tap("ride", 1, 1); const s0 = await app(() => habTarget("str")); await tap("str", 1, 1); await tap("bed", -1, 2); await tap("up", 1, 1);
+      const r = await app(() => [habTarget("vit"), Store.settings.waterGoal, mindGoal(), habTarget("ride"), document.getElementById("tg-vit").textContent, habTarget("str"), habitGrid(monWeek(0)).includes(">Strength<"), sleepTargets().bed, sleepTargets().up]);
+      await app(async () => { const ht = Object.assign({}, Store.settings.habitTargets); delete ht.vit; delete ht.ride; delete ht.str; await Store.setSettings({sleepTargets: {}, habitTargets: ht, waterGoal: 3000, mindGoal: 4}); closeOverlay(); });
+      if (r[2] !== 3 || r[3] !== 2 || r[4] !== "6" || r[5] !== Math.min(7, s0 + 1) || !r[6] || r[7] !== "22:30" || r[8] !== "06:45") throw new Error(`steppers ${r}`);
+      const mc = await app(() => mindCard.toString()); if (mc.includes("mindgoal")) throw new Error("meditation goal chips should live in Settings only");
       if (r[0] !== 6 || r[1] !== 3500) throw new Error(`targets not saved ${r}`);
     });
     await step("Workout player: rep moves wait for Done, Done logs reps and weight and moves on", async () => {
