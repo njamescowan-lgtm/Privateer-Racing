@@ -348,16 +348,44 @@ function seasonGridCard(c){
 
   return h;
 }
+/* Targets: one list, a stepper on the right of each row, saved on every tap */
+const TG_ROWS = [
+  {g:"Days a Week", k:"vit", t:"Vitamins", step:1, min:1, max:7},
+  {g:"Days a Week", k:"water", t:"Water", step:1, min:1, max:7},
+  {g:"Days a Week", k:"med", t:"Meditation", step:1, min:1, max:7},
+  {g:"Days a Week", k:"ride", t:"Ride", step:1, min:1, max:7},
+  {g:"Amounts", k:"wt", t:"Race Weight", u:"kg", step:0.5, min:40, max:150},
+  {g:"Amounts", k:"waterL", t:"Daily Water", u:"L", step:0.25, min:1, max:8},
+  {g:"Season", k:"park", t:"Park Days", step:1, min:1, max:200}];
+function tgVal(k){
+  if (k==="wt") return Store.settings.wtGoal!=null && Store.settings.wtGoal!=="" ? Number(Store.settings.wtGoal) : null;
+  if (k==="park") return parkTarget();
+  if (k==="med") return mindGoal();
+  if (k==="waterL") return (Number(Store.settings.waterGoal)||3000)/1000;
+  return habTarget(k);
+}
+async function tgSet(k, v){
+  if (k==="wt") return Store.setSettings({wtGoal: v});
+  if (k==="park") return Store.setSettings({parkTarget: v});
+  if (k==="med") return Store.setSettings({mindGoal: v});
+  if (k==="waterL") return Store.setSettings({waterGoal: Math.round(v*1000)});
+  return Store.setSettings({habitTargets: Object.assign({}, Store.settings.habitTargets||{}, {[k]: v})});
+}
+const tgOut = (r, v) => v==null ? "–" : `${esc(String(v))}${r.u?`<small> ${esc(r.u)}</small>`:""}`;
+function targetsList(){
+  let h = "", g = "";
+  TG_ROWS.forEach(r => {
+    if (r.g !== g){ h += `${g?"</div>":""}<span class="label">${esc(r.g)}</span><div class="tglist">`; g = r.g; }
+    const sub = r.k==="park" ? ` <small class="muted">${parkDays()} done</small>` : "";
+    h += `<div class="tgrow"><span>${esc(r.t)}${sub}</span><div class="tgstep"><button type="button" data-act="tgstep" data-k="${r.k}" data-d="-1" aria-label="Lower ${esc(r.t)}">−</button><output id="tg-${r.k}" class="num">${tgOut(r, tgVal(r.k))}</output><button type="button" data-act="tgstep" data-k="${r.k}" data-d="1" aria-label="Raise ${esc(r.t)}">+</button></div></div>`;
+  });
+  return h + "</div>";
+}
 function settingsHtml(){
   let h = "";
   h += `<section class="card stack"><h3 class="t22">Backup</h3><div class="small muted">${Store.settings.lastBackup?`Last backup: ${esc(fmtDow(new Date(Store.settings.lastBackup)))}`:"No backup yet"}</div>
     <div class="row wrap"><button class="btn sm primary" data-act="backup">Save backup file</button><label class="btn sm ghost" for="restore-file">Restore from file</label><input id="restore-file" type="file" accept=".txt,.json,text/plain,application/json" hidden></div><div id="restorebox"></div></section>
-    <section class="card stack"><h3 class="t22">Targets</h3><form id="tgform" class="stack" style="gap:10px"><div class="grid2">
-      <div class="field compact"><label for="wt-goal">Race Weight (kg)</label><input id="wt-goal" type="number" inputmode="decimal" step="0.1" min="40" max="150" value="${esc(Store.settings.wtGoal??"")}"></div>
-      <div class="field compact"><label for="pk-goal">Park Days</label><input id="pk-goal" type="number" inputmode="numeric" min="1" max="200" value="${esc(Store.settings.parkTarget??15)}"></div>
-      ${HABITS.map(hb=>`<div class="field compact"><label for="hab-${hb.k}">${esc(hb.t)} (Days a Week)</label><input id="hab-${hb.k}" data-hab="${hb.k}" type="number" inputmode="numeric" min="1" max="7" value="${esc(habTarget(hb.k))}"></div>`).join("")}
-      <div class="field compact"><label for="water-goal">Daily Water (L)</label><input id="water-goal" type="number" inputmode="decimal" step="0.25" min="1" max="8" value="${esc((Number(Store.settings.waterGoal)||3000)/1000)}"></div></div>
-      <button class="btn sm self-start" type="submit">Save</button></form></section>
+    <section class="card stack"><h3 class="t22">Targets</h3>${targetsList()}</section>
     <section class="card stack"><h3 class="t22">Safety Copies</h3><div id="snaplist" class="stack g6"></div></section>`;
   h += exportCard();
   h += `<div class="small muted tc">Version ${esc(APP_VERSION.replace(/^dh-v/,""))}</div>`;
