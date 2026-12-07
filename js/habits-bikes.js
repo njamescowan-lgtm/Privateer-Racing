@@ -5,8 +5,9 @@ const HABITS = [
   {k:"water", t:"Water", s:"Water", def:6}];
 const RIDE_DEF = 1;
 document.head.insertAdjacentHTML("beforeend", `<style>.habtile{flex:1 1 30%;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-align:left;font:inherit;font-size:15px;line-height:1.2}.habtile span{font-size:13px;color:var(--muted)}.habtile[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}</style>`);
-const habTarget = k => { const h = HABITS.find(x=>x.k===k); const v = (Store.settings.habitTargets||{})[k]; return v!=null ? v : (h ? h.def : k==="ride" ? RIDE_DEF : k==="str" ? lettersOf(current()).length : 0); };
-const sleepTargets = () => Object.assign({up:"06:30", bed:"23:00"}, Store.settings.sleepTargets||{});
+const habTarget = k => { const h = HABITS.find(x=>x.k===k); const v = (Store.settings.habitTargets||{})[k]; return v!=null ? v : (h ? h.def : k==="ride" ? RIDE_DEF : k==="str" ? lettersOf(current()).length : k==="lights" ? LIGHTS_DEF : 0); };
+const LIGHTS_DEF = 5;
+const sleepTargets = () => Object.assign({up:"06:30", bed:"23:30"}, Store.settings.sleepTargets||{});
 const hm2m = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t||""); return m ? Number(m[1])*60+Number(m[2]) : null; };
 const m2hm = m => `${String(Math.floor(m/60)%24).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
 const clock12 = t => { const m = hm2m(t); if (m==null) return ""; const h = Math.floor(m/60), mm = m%60; return `${((h+11)%12)+1}:${String(mm).padStart(2,"0")} ${h<12?"am":"pm"}`; };
@@ -24,6 +25,9 @@ function isRestDay(ds){
 function waterGoal(ds){
   if (isRestDay(ds)) return Number(Store.settings.waterRest) || 2500;
   const base = Number(Store.settings.waterGoal) || 3000; const hrs = Store.sessions.filter(s => s.date===ds && isTrainSess(s)).reduce((a,s)=>a+(s.dur||0),0)/3600; return base + Math.round(hrs*2)*250; }
+/* Lights Out: the check-in bedtime at or before the Bedtime target (times after midnight are late) */
+const nightMin = m => m < 12*60 ? m + 1440 : m;
+function lightsOut(ds){ const d = dailyFor(ds), b = hm2m(d && d.bed); return b!=null && nightMin(b) <= nightMin(hm2m(sleepTargets().bed)); }
 function habCount(k, days){ return days.filter(ds => habDone(dailyFor(ds), k)).length; }
 
 /* ----- custom time popup (no native picker) ----- */
@@ -80,7 +84,8 @@ function habTile(k, t, on, days){
 const moodCol = v => scaleCol("mood", v);
 function habitGrid(days){
   const rows = HABITS.map(h => ({t:h.s, k:h.k, done: days.map(ds => habDone(dailyFor(ds), h.k)), tg: habTarget(h.k), adj:1}))
-    .concat([{t:"Meditation", done: days.map(ds => (Store.mind||[]).some(m=>m.date===ds && isMed(m))), tg: mindGoal()},
+    .concat([{t:"Lights Out", done: days.map(lightsOut), tg: habTarget("lights")},
+             {t:"Meditation", done: days.map(ds => (Store.mind||[]).some(m=>m.date===ds && isMed(m))), tg: mindGoal()},
              {t:"Strength", done: days.map(ds => Store.sessions.some(s=>s.date===ds && isStrength(s))), tg: habTarget("str")},
              {t:"Ride", done: days.map(ds => Store.sessions.some(s=>s.date===ds && (s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act))))), tg: habTarget("ride")}]);
   const onTrack = rows.filter(r => r.done.filter(Boolean).length >= r.tg).length;
@@ -272,7 +277,8 @@ const goalCell = met => met ? "var(--g2)" : "var(--accent)";
 function habitGridN(days){
   const n = days.length, f = n/7, cell = n<=7 ? 22 : 12, wide = n > 7;
   const rows = HABITS.map(h => ({t:h.s, on: ds => habDone(dailyFor(ds), h.k), tg: habTarget(h.k)}))
-    .concat([{t:"Meditation", on: ds => (Store.mind||[]).some(m=>m.date===ds && isMed(m)), tg: mindGoal()},
+    .concat([{t:"Lights Out", on: lightsOut, tg: habTarget("lights")},
+             {t:"Meditation", on: ds => (Store.mind||[]).some(m=>m.date===ds && isMed(m)), tg: mindGoal()},
              {t:"Strength", on: ds => Store.sessions.some(s=>s.date===ds && isStrength(s)), tg: habTarget("str")},
              {t:"Ride", on: ds => Store.sessions.some(s=>s.date===ds && (s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act)))), tg: habTarget("ride")}]);
   rows.forEach(r => r.done = days.map(r.on));
