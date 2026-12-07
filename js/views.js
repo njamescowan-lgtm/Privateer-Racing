@@ -353,6 +353,7 @@ function seasonGridCard(c){
 const TG_ROWS = [
   {g:"", k:"wt", t:"Race Weight", u:"kg", step:0.5, min:40, max:150},
   {g:"", k:"waterL", t:"Daily Water", u:"L", step:0.25, min:1, max:8},
+  {g:"", k:"waterRestL", t:"Rest Day Water", u:"L", step:0.25, min:1, max:8},
   {g:"", k:"bed", t:"Bedtime", clock:1, step:15},
   {g:"", k:"up", t:"Wake Time", clock:1, step:15},
   {g:"Days a Week", k:"vit", t:"Vitamins", step:1, min:1, max:7},
@@ -367,6 +368,7 @@ function tgVal(k){
   if (k==="bed" || k==="up") return sleepTargets()[k];
   if (k==="med") return mindGoal();
   if (k==="waterL") return (Number(Store.settings.waterGoal)||3000)/1000;
+  if (k==="waterRestL") return (Number(Store.settings.waterRest)||2500)/1000;
   return habTarget(k);
 }
 async function tgSet(k, v){
@@ -375,6 +377,7 @@ async function tgSet(k, v){
   if (k==="bed" || k==="up") return Store.setSettings({sleepTargets: Object.assign({}, Store.settings.sleepTargets||{}, {[k]: v})});
   if (k==="med") return Store.setSettings({mindGoal: v});
   if (k==="waterL") return Store.setSettings({waterGoal: Math.round(v*1000)});
+  if (k==="waterRestL") return Store.setSettings({waterRest: Math.round(v*1000)});
   return Store.setSettings({habitTargets: Object.assign({}, Store.settings.habitTargets||{}, {[k]: v})});
 }
 const tgOut = (r, v) => v==null ? "–" : r.clock ? clock12(v).replace(/ (am|pm)$/, "<small> $1</small>") : `${esc(String(v))}${r.u?`<small> ${esc(r.u)}</small>`:""}`;

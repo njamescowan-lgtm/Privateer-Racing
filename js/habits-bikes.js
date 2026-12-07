@@ -13,8 +13,17 @@ const clock12 = t => { const m = hm2m(t); if (m==null) return ""; const h = Math
 function sleepHours(d){ if (!d) return null; const b = hm2m(d.bed), w = hm2m(d.wake); if (b==null || w==null) return null; let x = w - b; if (x <= 0) x += 1440; return x > 16*60 ? null : Math.round(x/6)/10; }
 const monWeek = (off) => { const t = new Date(); const d0 = new Date(t.getFullYear(), t.getMonth(), t.getDate()); const mon = addDays(d0, -((d0.getDay()+6)%7) + 7*(off||0)); return Array.from({length:7}, (_,i)=>ymd(addDays(mon,i))); };
 const habDone = (d, k) => k==="water" ? !!(d && d.water >= waterGoal(d.date)) : !!(d && d[k]);
-/* water: 3 L base, plus about 500 ml per hour of training that day (commutes excluded) */
-function waterGoal(ds){ const base = Number(Store.settings.waterGoal) || 3000; const hrs = Store.sessions.filter(s => s.date===ds && !(s.w==="X" && s.act==="commute")).reduce((a,s)=>a+(s.dur||0),0)/3600; return base + Math.round(hrs*2)*250; }
+/* water: base on training days plus about 500 ml per hour of training (commutes excluded); rest-day target when nothing is planned or logged */
+const isTrainSess = s => !(s.w==="X" && s.act==="commute");
+function isRestDay(ds){
+  if (Store.sessions.some(s => s.date===ds && isTrainSess(s))) return false;
+  const d = parseYmd(ds);
+  if (plannedFor(d).some(it => !it.opt && !doneElsewhere(it, ds))) return false;
+  return !extraPlans(ds).some(x => x.act!=="commute");
+}
+function waterGoal(ds){
+  if (isRestDay(ds)) return Number(Store.settings.waterRest) || 2500;
+  const base = Number(Store.settings.waterGoal) || 3000; const hrs = Store.sessions.filter(s => s.date===ds && isTrainSess(s)).reduce((a,s)=>a+(s.dur||0),0)/3600; return base + Math.round(hrs*2)*250; }
 function habCount(k, days){ return days.filter(ds => habDone(dailyFor(ds), k)).length; }
 
 /* ----- custom time popup (no native picker) ----- */

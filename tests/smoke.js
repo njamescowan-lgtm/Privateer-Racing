@@ -180,6 +180,13 @@ let failures = [];
       const mc = await app(() => mindCard.toString()); if (mc.includes("mindgoal")) throw new Error("meditation goal chips should live in Settings only");
       if (r[0] !== 6 || r[1] !== 3500) throw new Error(`targets not saved ${r}`);
     });
+    await step("rest days use the Rest Day Water target", async () => {
+      const r = await app(() => { const days = Array.from({length:21}, (_,i) => ymd(addDays(new Date(), i))); const rest = days.find(isRestDay), train = days.find(k => plannedFor(parseYmd(k)).some(it => !it.opt)); return [rest, train, rest && waterGoal(rest), train && waterGoal(train)]; });
+      if (!r[0] || !r[1] || r[2] !== 2500 || r[3] < 3000) throw new Error(`water goals ${r}`);
+      await app(() => openSettings()); await page.click('[data-act="tgstep"][data-k="waterRestL"][data-d="-1"]');
+      const g = await app(k => waterGoal(k), r[0]); await app(async () => { await Store.setSettings({waterRest: 2500}); closeOverlay(); });
+      if (g !== 2250) throw new Error(`rest day stepper ${g}`);
+    });
     await step("tap a Vitamins or Water square on Progress › Week to log a past day", async () => {
       await app(() => { tab = "log"; logSub = "progress"; progRange = "wk"; render(); });
       const d = await app(() => { const w = monWeek(0); const t = todayKey(); return w[0] < t ? w[0] : t; });
