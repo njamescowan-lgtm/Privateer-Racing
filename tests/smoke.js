@@ -167,6 +167,15 @@ let failures = [];
         const g = habitGrid(monWeek(0)); if (!g.includes(">Meditation<") || g.includes(">Mind<")) throw new Error("Habits row should read Meditation");
       } finally { Store.mind = keep; await Store.saveLocal(); }
     }));
+    await step("Lights Out comes from the check-in bedtime", async () => {
+      const r = await app(async () => {
+        const days = monWeek(0), keep = (Store.daily||[]).slice();
+        Store.daily = keep.filter(d => !days.includes(d.date)).concat([{id:"lt1", date:days[0], bed:"23:30"}, {id:"lt2", date:days[1], bed:"00:30"}, {id:"lt3", date:days[2], bed:"21:45"}, {id:"lt4", date:days[3], bed:"23:45"}]);
+        const out = [lightsOut(days[0]), lightsOut(days[1]), lightsOut(days[2]), lightsOut(days[3]), habTarget("lights"), habitGrid(days).includes(">Lights Out<"), habitGridN(lastNDays(28)).includes(">Lights Out<")];
+        Store.daily = keep; return out;
+      });
+      if (r.join() !== "true,false,true,false,5,true,true") throw new Error(`lights out ${r}`);
+    });
     await step("habit targets live in Settings, not on the Progress card", async () => {
       await app(() => { tab = "log"; logSub = "progress"; render(); });
       if (await page.$('[data-act="habtg"]')) throw new Error("target steppers still on Progress");
@@ -176,7 +185,7 @@ let failures = [];
       const v0 = await app(() => habTarget("vit")); await tap("vit", 1, 6 - v0); await tap("waterL", 1, 2); await tap("med", -1, 1); await tap("ride", 1, 1); const s0 = await app(() => habTarget("str")); await tap("str", 1, 1); await tap("bed", -1, 2); await tap("up", 1, 1);
       const r = await app(() => [habTarget("vit"), Store.settings.waterGoal, mindGoal(), habTarget("ride"), document.getElementById("tg-vit").textContent, habTarget("str"), habitGrid(monWeek(0)).includes(">Strength<"), sleepTargets().bed, sleepTargets().up]);
       await app(async () => { const ht = Object.assign({}, Store.settings.habitTargets); delete ht.vit; delete ht.ride; delete ht.str; await Store.setSettings({sleepTargets: {}, habitTargets: ht, waterGoal: 3000, mindGoal: 4}); closeOverlay(); });
-      if (r[2] !== 3 || r[3] !== 2 || r[4] !== "6" || r[5] !== Math.min(7, s0 + 1) || !r[6] || r[7] !== "22:30" || r[8] !== "06:45") throw new Error(`steppers ${r}`);
+      if (r[2] !== 3 || r[3] !== 2 || r[4] !== "6" || r[5] !== Math.min(7, s0 + 1) || !r[6] || r[7] !== "23:00" || r[8] !== "06:45") throw new Error(`steppers ${r}`);
       const mc = await app(() => mindCard.toString()); if (mc.includes("mindgoal")) throw new Error("meditation goal chips should live in Settings only");
       if (r[0] !== 6 || r[1] !== 3500) throw new Error(`targets not saved ${r}`);
     });

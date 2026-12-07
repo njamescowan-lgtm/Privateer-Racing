@@ -358,6 +358,7 @@ const TG_ROWS = [
   {g:"", k:"up", t:"Wake Time", clock:1, step:15},
   {g:"Days a Week", k:"vit", t:"Vitamins", step:1, min:1, max:7},
   {g:"Days a Week", k:"water", t:"Water", step:1, min:1, max:7},
+  {g:"Days a Week", k:"lights", t:"Lights Out", step:1, min:1, max:7},
   {g:"Days a Week", k:"str", t:"Strength", step:1, min:1, max:7},
   {g:"Days a Week", k:"med", t:"Meditation", step:1, min:1, max:7},
   {g:"Days a Week", k:"ride", t:"Ride", step:1, min:1, max:7},
