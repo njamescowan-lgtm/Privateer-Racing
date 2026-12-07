@@ -10,7 +10,9 @@ function openDaily(ds, preset){
   const st = Object.assign({sleepH: ex.sleepH ?? null}, ex, preset||{});
   const qs = DAILY_Q.concat(TEAM.daily);
   const scale = q => `<div class="field"><label>${esc(q.t)}</label><div class="scale" data-dq="${q.k}">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-pressed="${st[q.k]===n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>${esc(q.lo)}</span><span>${esc(q.hi)}</span></div></div>`;
-  openSheet(`<div class="sheethead"><div><span class="label">Check-in · ${esc(fmtDow(parseYmd(ds)))}</span><h2 class="t30">Daily Check-In</h2></div>${closeBtn}</div>
+  const today = todayKey(), dPrev = ymd(addDays(parseYmd(ds), -1)), dNext = ymd(addDays(parseYmd(ds), 1)), oldest = ymd(addDays(parseYmd(today), -7));
+  const dayBtn = (d, dis, lbl, path) => `<button type="button" class="iconbtn" data-act="daily" data-d="${d}" aria-label="${lbl}" ${dis?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></button>`;
+  openSheet(`<div class="sheethead"><div><div class="dqnav">${dayBtn(dPrev, ds<=oldest, "Previous day", "M15 6l-6 6 6 6")}<span class="label">${esc(fmtDow(parseYmd(ds)))}</span>${dayBtn(dNext, ds>=today, "Next day", "M9 6l6 6-6 6")}</div><h2 class="t30">Daily Check-In</h2>${ds<today?`<button type="button" class="linkbtn small dqtoday" data-act="daily" data-d="${today}">Back To Today</button>`:""}</div>${closeBtn}</div>
     
     <div class="field"><label>Sleep last night (hours)</label><div class="daychips" id="dq-sleep">${SLEEP_OPTS.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${st.sleepH===v}">${l}</button>`).join("")}</div>${!ex.date && last.sleepH?`<div class="small muted">Last time: ${esc(last.sleepH)} h</div>`:""}</div>
     ${qs.map(scale).join("")}
