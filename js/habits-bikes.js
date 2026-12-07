@@ -261,16 +261,25 @@ const FLAG_SVG = `<svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="t
 const goalTag = (n, tg) => n >= tg ? `<span class="goalflag" title="Goal reached">${FLAG_SVG}${n}/${tg}</span>` : `<span class="num" style="text-align:right">${n}/${tg}</span>`;
 const goalCell = met => met ? "var(--g2)" : "var(--accent)";
 function habitGridN(days){
-  const n = days.length, f = n/7, cell = n<=7 ? 22 : 12;
-  const rows = HABITS.map(h => ({t:h.s, done: days.map(ds => habDone(dailyFor(ds), h.k)), tg: habTarget(h.k)}))
-    .concat([{t:"Meditation", done: days.map(ds => (Store.mind||[]).some(m=>m.date===ds && isMed(m))), tg: mindGoal()},
-             {t:"Strength", done: days.map(ds => Store.sessions.some(s=>s.date===ds && isStrength(s))), tg: habTarget("str")},
-             {t:"Ride", done: days.map(ds => Store.sessions.some(s=>s.date===ds && (s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act))))), tg: habTarget("ride")}]);
+  const n = days.length, f = n/7, cell = n<=7 ? 22 : 12, wide = n > 7;
+  const rows = HABITS.map(h => ({t:h.s, on: ds => habDone(dailyFor(ds), h.k), tg: habTarget(h.k)}))
+    .concat([{t:"Meditation", on: ds => (Store.mind||[]).some(m=>m.date===ds && isMed(m)), tg: mindGoal()},
+             {t:"Strength", on: ds => Store.sessions.some(s=>s.date===ds && isStrength(s)), tg: habTarget("str")},
+             {t:"Ride", on: ds => Store.sessions.some(s=>s.date===ds && (s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act)))), tg: habTarget("ride")}]);
+  rows.forEach(r => r.done = days.map(r.on));
   const T = r => Math.round(r.tg*f);
   const onTrack = rows.filter(r => r.done.filter(Boolean).length >= T(r)).length;
+  // Mon-Sun weeks across the range: a week whose count reaches the weekly target gets a green band
+  const mon = ds => { const d = parseYmd(ds); return ymd(addDays(d, -((d.getDay()+6)%7))); };
+  const weeks = []; days.forEach((ds,i) => { const m = mon(ds); if (!weeks.length || weeks[weeks.length-1].m !== m) weeks.push({m, a:i, b:i}); else weeks[weeks.length-1].b = i; });
+  const head = wide ? days.map((ds,i)=>`<span class="muted" style="grid-row:1;grid-column:${i+2};font-size:10px;white-space:nowrap;overflow:visible">${(parseYmd(ds).getDay()===1)?esc(fmtD(parseYmd(ds)).replace(/^\w+ /,"")):""}</span>`).join("") : dayHeader(days);
   return `<div class="stack g6"><div class="row between small"><b>Habits</b><span class="muted">${onTrack} of ${rows.length} on target</span></div>
-    <div style="display:grid;grid-template-columns:72px repeat(${n},minmax(0,1fr)) 56px;gap:${n<=7?4:2}px;align-items:center;font-size:13px"><span></span>${dayHeader(days)}<span></span>
-    ${rows.map(r => { const c = r.done.filter(Boolean).length, tg = T(r); return `<span>${esc(r.t)}</span>${r.done.map(x=>`<i style="display:block;height:${cell}px;border-radius:${n<=7?5:3}px;background:${x?goalCell(c>=tg):"var(--surface2)"}"></i>`).join("")}${goalTag(c, tg)}`; }).join("")}</div></div>`;
+    <div style="display:grid;grid-template-columns:72px repeat(${n},minmax(0,1fr)) 56px;gap:${n<=7?"4px":"6px 2px"};align-items:center;font-size:13px"><span${wide?' style="grid-row:1;grid-column:1"':""}></span>${head}<span${wide?` style="grid-row:1;grid-column:${n+2}"`:""}></span>
+    ${rows.map((r,ri) => { const c = r.done.filter(Boolean).length, tg = T(r), R = ri+2;
+      if (!wide) return `<span>${esc(r.t)}</span>${r.done.map(x=>`<i style="display:block;height:${cell}px;border-radius:5px;background:${x?goalCell(c>=tg):"var(--surface2)"}"></i>`).join("")}${goalTag(c, tg)}`;
+      const met = weeks.map(w => Array.from({length:7}, (_,k) => r.on(ymd(addDays(parseYmd(w.m), k)))).filter(Boolean).length >= r.tg);
+      const wkOf = i => weeks.findIndex(w => i >= w.a && i <= w.b);
+      return `<span style="grid-row:${R};grid-column:1">${esc(r.t)}</span>${weeks.map((w,wi) => met[wi] ? `<span class="wkmet" style="grid-row:${R};grid-column:${w.a+2} / ${w.b+3}"></span>` : "").join("")}${r.done.map((x,i)=>`<i style="grid-row:${R};grid-column:${i+2};position:relative;display:block;height:${cell}px;border-radius:3px;background:${x?goalCell(c>=tg || met[wkOf(i)]):"var(--surface2)"}"></i>`).join("")}<span style="grid-row:${R};grid-column:${n+2};justify-self:end">${goalTag(c, tg)}</span>`; }).join("")}</div></div>`;
 }
 function sleepChartN(days){
   if (days.length <= 7) return sleepChart(days);
