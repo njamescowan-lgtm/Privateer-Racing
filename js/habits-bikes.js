@@ -113,8 +113,9 @@ function sleepChart(days){
     svg += `<text x="${padL+i*cw+cw/2}" y="${H-4}" text-anchor="middle" font-size="10" fill="var(--muted)">${"MTWTFSS"[(parseYmd(days[i]).getDay()+6)%7]}</text>`;
     if (!n) return; const y1 = y(n.b), y2 = y(n.w);
     svg += `<rect x="${x.toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(2,y2-y1).toFixed(1)}" rx="4" fill="var(--rest)"><title>${esc(fmtDow(parseYmd(n.ds)))}: ${n.hrs} h</title></rect><text x="${(x+bw/2).toFixed(1)}" y="${(y1-4).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink)">${n.hrs}</text>`; });
+  days.forEach((ds,i) => { if (ds <= todayKey()) svg += `<rect class="daytap" data-act="daily" data-d="${ds}" x="${(padL+i*cw).toFixed(1)}" y="0" width="${cw.toFixed(1)}" height="${H}" fill="transparent"><title>${esc(fmtDow(parseYmd(ds)))}${nights[i]?`: ${nights[i].hrs} h`:""}</title></rect>`; });
   return `<div class="stack g6"><div class="row between small"><b>Sleep</b><span class="muted">${avg?`${avg} h average · `:""}${got.length} night${got.length===1?"":"s"} logged</span></div>
-    ${got.length ? `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bedtime to wake-up each night this week" style="width:100%;height:auto">${svg}</svg>` : `<div class="small muted">No nights logged.</div>`}</div>`;
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bedtime to wake-up each night this week" style="width:100%;height:auto">${svg}</svg></div>`;
 }
 TEAM.status.psych.push(c => { const days = monWeek(0); const g = days.map(ds => (dailyFor(ds)||{}).grateful).filter(Boolean).length; return g ? {t:`${g} grateful line${g>1?"s":""} this week`} : null; });
 TEAM.clicks.push(async (a, t) => {
@@ -267,7 +268,7 @@ function checkinStrips(days){
   const n = days.length, cell = n<=7 ? 22 : 12;
   const grid = `display:grid;grid-template-columns:72px repeat(${n},minmax(0,1fr));gap:${n<=7?4:2}px;align-items:center;font-size:13px`;
   const rows = CHECKIN_ROWS.map(([k,t]) => { const vals = days.map(ds => (dailyFor(ds)||{})[k]||null); const got = vals.filter(Boolean); const avg = got.length ? Math.round(got.reduce((a,b)=>a+b,0)/got.length) : null;
-    return `<span style="white-space:nowrap;display:flex;align-items:center;gap:5px"><i title="Average" style="display:block;flex:none;width:8px;height:8px;border-radius:50%;background:${scaleCol(k, avg)}"></i>${esc(t)}</span>${vals.map((v,i)=>`<i title="${esc(fmtDow(parseYmd(days[i])))}: ${v||"not logged"}" style="display:block;height:${cell}px;border-radius:${n<=7?5:3}px;background:${scaleCol(k, v)}"></i>`).join("")}`; }).join("");
+    return `<span style="white-space:nowrap;display:flex;align-items:center;gap:5px"><i title="Average" style="display:block;flex:none;width:8px;height:8px;border-radius:50%;background:${scaleCol(k, avg)}"></i>${esc(t)}</span>${vals.map((v,i)=>{ const st = `display:block;height:${cell}px;border-radius:${n<=7?5:3}px;background:${scaleCol(k, v)}`, ttl = `${esc(fmtDow(parseYmd(days[i])))}: ${v||"not logged"}`; return n<=7 && days[i] <= todayKey() ? `<button type="button" class="daytap" data-act="daily" data-d="${days[i]}" aria-label="${ttl}" style="${st};border:0;padding:0;width:100%"></button>` : `<i title="${ttl}" style="${st}"></i>`; }).join("")}`; }).join("");
   return `<div class="stack g6"><div class="row between small"><b>Check-in</b></div><div style="${grid}"><span></span>${dayHeader(days)}${rows}</div></div>`;
 }
 // Goal reached: the row's squares turn green and the black flag goes up on the count
