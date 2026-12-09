@@ -67,10 +67,12 @@ let failures = [];
       await page.click(".dqtoday");
       if ((await page.getAttribute('[data-act="savedaily"]', "data-d")) !== t) throw new Error("Back To Today should open today");
       await app(() => { closeOverlay(); tab = "log"; logSub = "progress"; progRange = "wk"; progWk = null; render(); });
-      await page.click(`.recap button.daytap[data-d="${t}"]`);
+      if (await page.$(".recap .daytap")) throw new Error("check-in results should be on Life, not Progress");
+      await app(() => { tab = "life"; lifeRange = "wk"; render(); });
+      await page.click(`main button.daytap[data-d="${t}"]`);
       if ((await page.getAttribute('[data-act="savedaily"]', "data-d")) !== t) throw new Error("tap on Week check-in row should open that day");
       await app(() => closeOverlay());
-      await page.click(`.recap rect.daytap[data-d="${t}"]`);
+      await page.click(`main rect.daytap[data-d="${t}"]`);
       if ((await page.getAttribute('[data-act="savedaily"]', "data-d")) !== t) throw new Error("tap on Week sleep chart should open that day");
       await app(() => closeOverlay());
     });
@@ -272,9 +274,9 @@ let failures = [];
       await app(() => doBackup()); await page.waitForTimeout(1200); page.off("download", on);
       if (!got.some(n => n.startsWith("dh-tracker-backup-")) || !got.some(n => n.startsWith("privateer-life-backup-"))) throw new Error(`downloads ${got}`);
     });
-    await step("Evening: Mood Tonight goes to the race data, Grateful For stays in Life", async () => {
+    await step("Check-In evening: Mood Tonight goes to the race data, Grateful For stays in Life", async () => {
       const r = await app(async () => { const t = todayKey(), ex = JSON.stringify(dailyFor(t) || null), keepN = JSON.parse(JSON.stringify(Life.notes));
-        try { openEvening(t); overlay._eve.moodPM = 4; $("#ev-g").value = "quiet zebra"; await saveEvening(t);
+        try { openDaily(t); overlay._daily.moodPM = 4; $("#dq-g").value = "quiet zebra"; await saveDaily(t);
           return [(dailyFor(t)||{}).moodPM, lifeNote(t).grateful, (dailyFor(t)||{}).grateful === undefined]; }
         finally { const o = JSON.parse(ex); if (o) await Store.put("daily", o); else { const e = dailyFor(t); if (e) await Store.del("daily", e.id, {quiet:true}); } Life.notes = keepN; await Life.save(); } });
       if (r.join() !== "4,quiet zebra,true") throw new Error(`evening ${r}`);

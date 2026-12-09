@@ -311,7 +311,7 @@ function sleepChartN(days){
 }
 function monthPictureCard(){
   const days = lastNDays(28);
-  return `<section class="card stack g14"><span class="label">Last 4 weeks · ${esc(fmtD(parseYmd(days[0])))} to today</span>${habitGridN(days)}${sleepChartN(days)}${checkinStrips(days)}${weightRowN(days)}${visionRowN(days)}${timeRowsN(days)}<div class="row between small"><b>DH-Bike Hours</b><span class="muted">${dhHrs(dhMinutes(days[0]))} h</span></div></section>`;
+  return `<section class="card stack g14"><span class="label">Last 4 weeks · ${esc(fmtD(parseYmd(days[0])))} to today</span>${habitGridN(days)}${visionRowN(days)}${timeRowsN(days)}<div class="row between small"><b>DH-Bike Hours</b><span class="muted">${dhHrs(dhMinutes(days[0]))} h</span></div></section>`;
 }
 function timeRowsN(days){
   const ss = Store.sessions.filter(s => s.date >= days[0] && s.date <= days[days.length-1]);
@@ -438,6 +438,22 @@ TEAM.clicks.push(async (a, t) => {
 TEAM.clicks.push(async (a, t) => { if (a!=="water") return false; const ds = todayKey(), ex = dailyFor(ds), before = (ex||{}).water || 0;
   const ml = Math.max(0, before + Number(t.dataset.d||0)), save = v => { const cur = dailyFor(ds); return Store.put("daily", Object.assign({}, cur||{}, {id: cur ? cur.id : "d"+ds.replace(/-/g,""), date:ds, water:v, savedAt: cur ? cur.savedAt : Date.now()})); };
   await save(ml); toast(`${+(ml/1000).toFixed(2)} L`, {undo: () => save(before)}); return true; });
+/* ----- Daily Check-In: evening section (mood tonight, grateful for), editable any time that day.
+   Mood Tonight is saved with the check-in; Grateful For goes to the Life store only. ----- */
+{ const _ode = openDaily; openDaily = (ds, preset) => { _ode(ds, preset); ds = ds || todayKey(); const st = overlay._daily || {}; const ex = dailyFor(ds) || {};
+    const btn = overlay.querySelector('[data-act="savedaily"]'); if (!btn) return;
+    if (st.moodPM == null && ex.moodPM != null) st.moodPM = ex.moodPM;
+    btn.insertAdjacentHTML("beforebegin", `<div id="dq-eve" class="stack" style="gap:12px;border-top:1px solid var(--line);padding-top:14px"><span class="label">Evening</span>
+      <div class="field"><label>Mood Tonight</label><div class="scale" id="dq-pm">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-pressed="${st.moodPM===n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>Low</span><span>Great</span></div></div>
+      <div class="field"><label for="dq-g">Grateful For</label><input id="dq-g" maxlength="120" value="${esc(lifeNote(ds).grateful || "")}"></div></div>`);
+    const g = $("#dq-pm"); tintScale(g, "mood");
+    g.addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = Number(b.dataset.v); st.moodPM = st.moodPM===v ? null : v; g.querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(Number(x.dataset.v)===st.moodPM))); });
+  }; }
+{ const _sde = saveDaily; saveDaily = async ds => { const st = overlay._daily; const gi = $("#dq-g");
+    if (st) delete st.grateful;
+    if (gi){ const v = gi.value.trim(), n = Object.assign({}, Life.notes[ds]); if (v) n.grateful = v; else delete n.grateful; if (Object.keys(n).length) Life.notes[ds] = n; else delete Life.notes[ds]; try { await Life.save(); } catch(e){} }
+    return _sde(ds); }; }
+function openEvening(ds){ openDaily(ds); const e = $("#dq-eve"); if (e) e.scrollIntoView({block:"start"}); }
 /* ----- Daily Check-In: Race Plate layout (big date plate, Bed / Wake / Weight row, flat list, word for the chosen value) ----- */
 const DQ_WORDS = Object.assign({mood:["low","meh","okay","good","great"]}, SCALE_WORDS);
 const dqWord = (k, v) => v ? (DQ_WORDS[k] || DQ_WORDS.mood)[v-1] : "";
