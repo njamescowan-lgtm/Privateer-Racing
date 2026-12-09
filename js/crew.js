@@ -256,7 +256,7 @@ function checkinRow(c){
   const d = dailyFor(ymd(c.today));
   const chev = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
   const am = !!(d && (d.energy || d.sore || d.stress || d.mood || d.bed || d.wake));
-  const pm = !!(d && (d.moodPM || d.grateful));
+  const pm = !!(d && d.moodPM) || !!lifeNote(ymd(c.today)).grateful;
   const half = (side, on) => `<span class="cihalf ${side}${on?" on":""}"><i></i></span>`;
   return `<button class="todayrow cirow${am&&pm?" done":""}" data-act="daily"><span class="ciarc" aria-hidden="true">${half("l",am)}${half("r",pm)}<span class="cihz"></span></span><span class="grow"><b>Daily Check-In</b><span class="cipips"><em class="${am?"on":""}">AM</em><em class="${pm?"on":""}">PM</em></span></span>${chev}</button>`;
 }
@@ -378,7 +378,7 @@ function mindCard(c){
     <div class="mdots" aria-label="${n} of ${g}">${dots}</div>
     <div class="small">${n>=g?"<b>Goal hit.</b> Anything more is a bonus.":`Idea for today: ${esc(idea)}.`}</div>
     <span class="label" style="margin-top:4px">One tap to log</span>
-    <div class="mgrid">${MIND_TYPES.map(m=>`<button class="btn sm ghost" data-act="mindlog" data-k="${m.k}">${esc(m.t)}<span class="small muted" style="font-family:var(--body);text-transform:none;letter-spacing:0;font-weight:500">${m.min}m</span></button>`).join("")}</div>
+    <div class="mgrid">${MIND_TYPES.filter(m => !MED_TYPES.includes(m.k)).map(m=>`<button class="btn sm ghost" data-act="mindlog" data-k="${m.k}">${esc(m.t)}<span class="small muted" style="font-family:var(--body);text-transform:none;letter-spacing:0;font-weight:500">${m.min}m</span></button>`).join("")}</div>
     ${ws.length?`<details class="ref"><summary>Logged This Week (${ws.length})</summary>${ws.slice().sort(byDate).map(x=>`<div class="row between small" style="border-top:1px solid var(--line);padding-block:6px"><span>${esc(fmtDow(parseYmd(x.date)))} · ${esc(mindType(x.type).t)} · ${esc(x.min)} min</span><button class="linkbtn" data-act="minddel" data-id="${esc(x.id)}">Remove</button></div>`).join("")}</details>`:""}
     </section>`;
 }
@@ -390,7 +390,7 @@ TEAM.brief.push(c => {
   const daysIn = Math.round((c.today - c.weekStart)/86400000) + 1; const pace = Math.floor(g * daysIn / 7);
   if (n >= pace && daysIn < 6) return [];
   const idea = MED_IDEAS[(dayIdx(c.today)+70) % MED_IDEAS.length];
-  return [{p:4.2, role:"psych", t:`${n} of ${g} meditations this week. Tonight: ${idea}.`, act:"role", k:"psych", btn:"Log one"}];
+  return [{p:4.2, role:"psych", t:`${n} of ${g} meditations this week. Tonight: ${idea}.`, act:"lifetab", btn:"Log one"}];
 });
 
 /* ----- Sports psych: cue words, rotating ----- */

@@ -78,22 +78,25 @@ function habTile(k, t, on, days){
       timePop(k==="bed" ? "Bedtime last night" : "Woke up at", st[k] || last[k] || (k==="bed" ? tg.bed : tg.up), v => { st[k] = v; syncSleep(); }); });
   }; }
 
-{ const _ev = evidence; evidence = () => _ev().concat((Store.daily||[]).filter(d => d.grateful && d.date >= ymd(addDays(new Date(), -30))).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(d => ({t:`Grateful (${fmtD(parseYmd(d.date))}): ${d.grateful}`}))); }
 
 /* ----- weekly picture: habit grid, sleep chart, mood strips (Log → Progress) ----- */
 const moodCol = v => scaleCol("mood", v);
-function habitGrid(days){
-  const rows = HABITS.map(h => ({t:h.s, k:h.k, done: days.map(ds => habDone(dailyFor(ds), h.k)), tg: habTarget(h.k), adj:1}))
-    .concat([{t:"Lights Out", done: days.map(lightsOut), tg: habTarget("lights")},
-             {t:"Meditation", done: days.map(ds => (Store.mind||[]).some(m=>m.date===ds && isMed(m))), tg: mindGoal()},
-             {t:"Strength", done: days.map(ds => Store.sessions.some(s=>s.date===ds && isStrength(s))), tg: habTarget("str")},
-             {t:"Ride", done: days.map(ds => Store.sessions.some(s=>s.date===ds && (s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act))))), tg: habTarget("ride")}]);
+function habitRows(kind){
+  if (kind==="life") return HABITS.map(h => ({t:h.s, k:h.k, on: ds => habDone(dailyFor(ds), h.k), tg: habTarget(h.k)}))
+    .concat([{t:"Lights Out", on: lightsOut, tg: habTarget("lights")},
+             {t:"Meditation", on: ds => (Store.mind||[]).some(m=>m.date===ds && isMed(m)), tg: mindGoal()}],
+            Life.habits.map(h => ({t:h.t, k:h.k, act:"lifeday", on: ds => lifeDone(ds, h.k), tg: h.tg})));
+  return [{t:"Strength", on: ds => Store.sessions.some(s=>s.date===ds && isStrength(s)), tg: habTarget("str")},
+          {t:"Ride", on: ds => Store.sessions.some(s=>s.date===ds && (s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act)))), tg: habTarget("ride")}];
+}
+function habitGrid(days, kind){
+  const rows = habitRows(kind); rows.forEach(r => r.done = days.map(r.on));
   const onTrack = rows.filter(r => r.done.filter(Boolean).length >= r.tg).length;
   const logged = days.filter(ds => dailyFor(ds)).length;
-  return `<div class="stack g6"><div class="row between small"><b>Habits</b><span class="muted">${onTrack} of ${rows.length} on track · ${logged} day${logged===1?"":"s"} logged</span></div>
+  return `<div class="stack g6"><div class="row between small"><b>${kind==="life"?"Habits":"Training"}</b><span class="muted">${onTrack} of ${rows.length} on track${kind==="life"?"":` · ${logged} day${logged===1?"":"s"} logged`}</span></div>
     <div style="display:grid;grid-template-columns:minmax(0,1fr) repeat(7,22px) 56px;gap:4px;align-items:center;font-size:13px">
       <span></span>${days.map(ds=>`<span class="muted tc">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}<span></span>
-      ${rows.map(r => { const n = r.done.filter(Boolean).length; return `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.t)}</span>${r.done.map((x,i)=>{ const st = `display:block;width:22px;height:22px;border-radius:5px;background:${x?goalCell(n>=r.tg):"var(--surface2)"}`; return r.k && days[i] <= todayKey() ? `<button type="button" class="habcell" data-act="habday" data-k="${r.k}" data-d="${days[i]}" aria-pressed="${x}" aria-label="${esc(r.t)} ${esc(fmtDow(parseYmd(days[i])))}" style="${st};border:0;padding:0"></button>` : `<i style="${st}"></i>`; }).join("")}${goalTag(n, r.tg)}`; }).join("")}
+      ${rows.map(r => { const n = r.done.filter(Boolean).length; return `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.t)}</span>${r.done.map((x,i)=>{ const st = `display:block;width:22px;height:22px;border-radius:5px;background:${x?goalCell(n>=r.tg):"var(--surface2)"}`; return r.k && days[i] <= todayKey() ? `<button type="button" class="habcell" data-act="${r.act||"habday"}" data-k="${r.k}" data-d="${days[i]}" aria-pressed="${x}" aria-label="${esc(r.t)} ${esc(fmtDow(parseYmd(days[i])))}" style="${st};border:0;padding:0"></button>` : `<i style="${st}"></i>`; }).join("")}${goalTag(n, r.tg)}`; }).join("")}
     </div>
 </div>`;
 }
@@ -117,7 +120,6 @@ function sleepChart(days){
   return `<div class="stack g6"><div class="row between small"><b>Sleep</b><span class="muted">${avg?`${avg} h average · `:""}${got.length} night${got.length===1?"":"s"} logged</span></div>
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bedtime to wake-up each night this week" style="width:100%;height:auto">${svg}</svg></div>`;
 }
-TEAM.status.psych.push(c => { const days = monWeek(0); const g = days.map(ds => (dailyFor(ds)||{}).grateful).filter(Boolean).length; return g ? {t:`${g} grateful line${g>1?"s":""} this week`} : null; });
 TEAM.clicks.push(async (a, t) => {
   if (a==="evening"){ openEvening(); return true; }
   return false;
@@ -275,13 +277,9 @@ function checkinStrips(days){
 const FLAG_SVG = `<svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M1.5 1v12" stroke="currentColor" stroke-width="1.6"/><path d="M2.5 1.5h8l-2 3 2 3h-8z" fill="currentColor"/></svg>`;
 const goalTag = (n, tg) => n >= tg ? `<span class="goalflag" title="Goal reached">${FLAG_SVG}${n}/${tg}</span>` : `<span class="num" style="text-align:right">${n}/${tg}</span>`;
 const goalCell = met => met ? "var(--g2)" : "var(--accent)";
-function habitGridN(days){
+function habitGridN(days, kind){
   const n = days.length, f = n/7, cell = n<=7 ? 22 : 12, wide = n > 7;
-  const rows = HABITS.map(h => ({t:h.s, on: ds => habDone(dailyFor(ds), h.k), tg: habTarget(h.k)}))
-    .concat([{t:"Lights Out", on: lightsOut, tg: habTarget("lights")},
-             {t:"Meditation", on: ds => (Store.mind||[]).some(m=>m.date===ds && isMed(m)), tg: mindGoal()},
-             {t:"Strength", on: ds => Store.sessions.some(s=>s.date===ds && isStrength(s)), tg: habTarget("str")},
-             {t:"Ride", on: ds => Store.sessions.some(s=>s.date===ds && (s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act)))), tg: habTarget("ride")}]);
+  const rows = habitRows(kind);
   rows.forEach(r => r.done = days.map(r.on));
   const T = r => Math.round(r.tg*f);
   const onTrack = rows.filter(r => r.done.filter(Boolean).length >= T(r)).length;
@@ -289,7 +287,7 @@ function habitGridN(days){
   const mon = ds => { const d = parseYmd(ds); return ymd(addDays(d, -((d.getDay()+6)%7))); };
   const weeks = []; days.forEach((ds,i) => { const m = mon(ds); if (!weeks.length || weeks[weeks.length-1].m !== m) weeks.push({m, a:i, b:i}); else weeks[weeks.length-1].b = i; });
   const head = wide ? days.map((ds,i)=>`<span class="muted" style="grid-row:1;grid-column:${i+2};font-size:10px;white-space:nowrap;overflow:visible">${(parseYmd(ds).getDay()===1)?esc(fmtD(parseYmd(ds)).replace(/^\w+ /,"")):""}</span>`).join("") : dayHeader(days);
-  return `<div class="stack g6"><div class="row between small"><b>Habits</b><span class="muted">${onTrack} of ${rows.length} on target</span></div>
+  return `<div class="stack g6"><div class="row between small"><b>${kind==="life"?"Habits":"Training"}</b><span class="muted">${onTrack} of ${rows.length} on target</span></div>
     <div style="display:grid;grid-template-columns:72px repeat(${n},minmax(0,1fr)) 56px;gap:${n<=7?"4px":"6px 2px"};align-items:center;font-size:13px"><span${wide?' style="grid-row:1;grid-column:1"':""}></span>${head}<span${wide?` style="grid-row:1;grid-column:${n+2}"`:""}></span>
     ${rows.map((r,ri) => { const c = r.done.filter(Boolean).length, tg = T(r), R = ri+2;
       if (!wide) return `<span>${esc(r.t)}</span>${r.done.map(x=>`<i style="display:block;height:${cell}px;border-radius:5px;background:${x?goalCell(c>=tg):"var(--surface2)"}"></i>`).join("")}${goalTag(c, tg)}`;
@@ -440,18 +438,6 @@ TEAM.clicks.push(async (a, t) => {
 TEAM.clicks.push(async (a, t) => { if (a!=="water") return false; const ds = todayKey(), ex = dailyFor(ds), before = (ex||{}).water || 0;
   const ml = Math.max(0, before + Number(t.dataset.d||0)), save = v => { const cur = dailyFor(ds); return Store.put("daily", Object.assign({}, cur||{}, {id: cur ? cur.id : "d"+ds.replace(/-/g,""), date:ds, water:v, savedAt: cur ? cur.savedAt : Date.now()})); };
   await save(ml); toast(`${+(ml/1000).toFixed(2)} L`, {undo: () => save(before)}); return true; });
-/* ----- Daily Check-In: evening section (mood tonight, grateful for), editable any time that day ----- */
-{ const _ode = openDaily; openDaily = (ds, preset) => { _ode(ds, preset); ds = ds || todayKey(); const st = overlay._daily || {}; const ex = dailyFor(ds) || {};
-    const btn = overlay.querySelector('[data-act="savedaily"]'); if (!btn) return;
-    if (st.moodPM == null && ex.moodPM != null) st.moodPM = ex.moodPM;
-    btn.insertAdjacentHTML("beforebegin", `<div id="dq-eve" class="stack" style="gap:12px;border-top:1px solid var(--line);padding-top:14px"><span class="label">Evening</span>
-      <div class="field"><label>Mood Tonight</label><div class="scale" id="dq-pm">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-pressed="${st.moodPM===n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>Low</span><span>Great</span></div></div>
-      <div class="field"><label for="dq-g">Grateful For</label><input id="dq-g" maxlength="120" value="${esc(st.grateful ?? ex.grateful ?? "")}"></div></div>`);
-    const g = $("#dq-pm"); tintScale(g, "mood");
-    g.addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = Number(b.dataset.v); st.moodPM = st.moodPM===v ? null : v; g.querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(Number(x.dataset.v)===st.moodPM))); });
-  }; }
-{ const _sde = saveDaily; saveDaily = async ds => { const st = overlay._daily; const gi = $("#dq-g"); if (st && gi) st.grateful = gi.value.trim(); return _sde(ds); }; }
-function openEvening(ds){ openDaily(ds); const e = $("#dq-eve"); if (e) e.scrollIntoView({block:"start"}); }
 /* ----- Daily Check-In: Race Plate layout (big date plate, Bed / Wake / Weight row, flat list, word for the chosen value) ----- */
 const DQ_WORDS = Object.assign({mood:["low","meh","okay","good","great"]}, SCALE_WORDS);
 const dqWord = (k, v) => v ? (DQ_WORDS[k] || DQ_WORDS.mood)[v-1] : "";

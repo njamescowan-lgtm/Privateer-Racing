@@ -42,7 +42,7 @@ let failures = [];
     }, SAMPLE));
     await page.reload(); await page.waitForFunction(() => window.PR_EVAL && window.PR_EVAL("Store.ready"));
     await step("boot", async () => { const n = await app(() => Store.sessions.length); if (n < 3) throw new Error("sample data did not persist"); });
-    for (const t of ["today", "cal", "team", "race", "log"]) await step(`tab ${t}`, () => page.click(`#tab-${t}`));
+    for (const t of ["today", "cal", "team", "race", "life", "log"]) await step(`tab ${t}`, () => page.click(`#tab-${t}`));
     for (const r of ["wk", "4wk"]) await step(`progress ${r}`, () => app(r => { tab = "log"; logSub = "progress"; progRange = r; render(); }, r));
     await step("progress season", async () => { await app(() => { tab = "log"; logSub = "progress"; progRange = "season"; render(); }); const t = await page.textContent("main"); for (const w of ["DH-Bike Hours", "Streaks", "Benchmarks"]) if (!t.includes(w)) throw new Error(`${w} missing on Season`);
       if (await page.$(".plegend")) throw new Error("legend should be gone");
@@ -111,7 +111,7 @@ let failures = [];
       await Store.del("sessions", "t-shift", {quiet:1});
     }));
     await step("settings lists safety copies", () => app(async () => { openSettings(); await new Promise(r => setTimeout(r, 300)); if (!document.querySelector('#snaplist [data-act="snaprestore"]')) throw new Error("no copies listed"); closeOverlay(); }));
-    if (process.env.SHOTS) for (const t of ["today", "cal", "team", "race", "log"]) { await page.click(`#tab-${t}`); await page.waitForTimeout(300); await page.screenshot({path: path.join(process.env.SHOTS, `${scheme}-${t}.png`), fullPage: true}); }
+    if (process.env.SHOTS) for (const t of ["today", "cal", "team", "race", "life", "log"]) { await page.click(`#tab-${t}`); await page.waitForTimeout(300); await page.screenshot({path: path.join(process.env.SHOTS, `${scheme}-${t}.png`), fullPage: true}); }
     await step("season blocks: B races train through, 7-week A block", () => app(() => {
       const keep = Store.races; const sun = w => ymd(addDays(START, w*7+6));
       Store.races = [{id:"b1", name:"B1", date:sun(30), days:1, pri:"B"}, {id:"b2", name:"B2", date:sun(36), days:1, pri:"B"}, {id:"a1", name:"A1", date:sun(40), days:1, pri:"A"}];
@@ -194,14 +194,14 @@ let failures = [];
         if (medWeek(c).length !== 0) throw new Error("breathing counted as meditation");
         Store.mind.push({id:"m3", date:t, type:"happier", min:10});
         if (medWeek(c).length !== 1) throw new Error("Happier session should count");
-        const g = habitGrid(monWeek(0)); if (!g.includes(">Meditation<") || g.includes(">Mind<")) throw new Error("Habits row should read Meditation");
+        const g = habitGrid(monWeek(0), "life"); if (!g.includes(">Meditation<") || g.includes(">Mind<")) throw new Error("Habits row should read Meditation");
       } finally { Store.mind = keep; await Store.saveLocal(); }
     }));
     await step("Lights Out comes from the check-in bedtime", async () => {
       const r = await app(async () => {
         const days = monWeek(0), keep = (Store.daily||[]).slice();
         Store.daily = keep.filter(d => !days.includes(d.date)).concat([{id:"lt1", date:days[0], bed:"23:30"}, {id:"lt2", date:days[1], bed:"00:30"}, {id:"lt3", date:days[2], bed:"21:45"}, {id:"lt4", date:days[3], bed:"23:45"}]);
-        const out = [lightsOut(days[0]), lightsOut(days[1]), lightsOut(days[2]), lightsOut(days[3]), habTarget("lights"), habitGrid(days).includes(">Lights Out<"), habitGridN(lastNDays(28)).includes(">Lights Out<")];
+        const out = [lightsOut(days[0]), lightsOut(days[1]), lightsOut(days[2]), lightsOut(days[3]), habTarget("lights"), habitGrid(days, "life").includes(">Lights Out<"), !habitGrid(days).includes(">Lights Out<")];
         Store.daily = keep; return out;
       });
       if (r.join() !== "true,false,true,false,5,true,true") throw new Error(`lights out ${r}`);
@@ -210,28 +210,31 @@ let failures = [];
       await app(() => { tab = "log"; logSub = "progress"; render(); });
       if (await page.$('[data-act="habtg"]')) throw new Error("target steppers still on Progress");
       await app(() => openSettings());
+      if (await page.$('[data-act="tgstep"][data-k="vit"]')) throw new Error("Life targets should not be in Settings");
       if (await page.$("#tgform")) throw new Error("Save form should be gone");
       const tap = async (k, d, n) => { for (let i=0;i<n;i++) await page.click(`[data-act="tgstep"][data-k="${k}"][data-d="${d}"]`); };
-      const v0 = await app(() => habTarget("vit")); await tap("vit", 1, 6 - v0); await tap("waterL", 1, 2); await tap("med", -1, 1); await tap("ride", 1, 1); const s0 = await app(() => habTarget("str")); await tap("str", 1, 1); await tap("bed", -1, 2); await tap("up", 1, 1);
-      const r = await app(() => [habTarget("vit"), Store.settings.waterGoal, mindGoal(), habTarget("ride"), document.getElementById("tg-vit").textContent, habTarget("str"), habitGrid(monWeek(0)).includes(">Strength<"), sleepTargets().bed, sleepTargets().up]);
+      await tap("ride", 1, 1); const s0 = await app(() => habTarget("str")); await tap("str", 1, 1); await tap("bed", -1, 2); await tap("up", 1, 1);
+      await app(() => { closeOverlay(); tab = "life"; render(); document.querySelectorAll("details").forEach(d => d.open = true); });
+      const v0 = await app(() => habTarget("vit")); await tap("vit", 1, 6 - v0); await tap("waterL", 1, 2); await tap("med", -1, 1);
+      const r = await app(() => [habTarget("vit"), Store.settings.waterGoal, mindGoal(), habTarget("ride"), document.getElementById("tg-vit").textContent, habTarget("str"), habitGrid(monWeek(0)).includes(">Strength<") && !habitGrid(monWeek(0)).includes(">Water<"), sleepTargets().bed, sleepTargets().up]);
       await app(async () => { const ht = Object.assign({}, Store.settings.habitTargets); delete ht.vit; delete ht.ride; delete ht.str; await Store.setSettings({sleepTargets: {}, habitTargets: ht, waterGoal: 3000, mindGoal: 4}); closeOverlay(); });
       if (r[2] !== 3 || r[3] !== 2 || r[4] !== "6" || r[5] !== Math.min(7, s0 + 1) || !r[6] || r[7] !== "23:00" || r[8] !== "06:45") throw new Error(`steppers ${r}`);
       const mc = await app(() => mindCard.toString()); if (mc.includes("mindgoal")) throw new Error("meditation goal chips should live in Settings only");
       if (r[0] !== 6 || r[1] !== 3500) throw new Error(`targets not saved ${r}`);
     });
-    await step("Today water row shows exact 250 ml totals", async () => {
+    await step("Water row shows exact 250 ml totals", async () => {
       const t = await app(async () => { const ds = todayKey(), ex = dailyFor(ds); await Store.put("daily", Object.assign({}, ex||{}, {id: ex ? ex.id : "d"+ds.replace(/-/g,""), date:ds, water:1250})); const h = habitsRow({today: new Date()}); await Store.put("daily", Object.assign({}, dailyFor(ds), {water: (ex||{}).water || 0})); return h; });
       if (!t.includes("1.25 of ")) throw new Error("water total rounded: " + t.slice(0, 200));
     });
     await step("rest days use the Rest Day Water target", async () => {
       const r = await app(() => { const days = Array.from({length:21}, (_,i) => ymd(addDays(new Date(), i))); const rest = days.find(isRestDay), train = days.find(k => plannedFor(parseYmd(k)).some(it => !it.opt)); return [rest, train, rest && waterGoal(rest), train && waterGoal(train)]; });
       if (!r[0] || !r[1] || r[2] !== 2500 || r[3] < 3000) throw new Error(`water goals ${r}`);
-      await app(() => openSettings()); await page.click('[data-act="tgstep"][data-k="waterRestL"][data-d="-1"]');
+      await app(() => { tab = "life"; render(); document.querySelectorAll("details").forEach(d => d.open = true); }); await page.click('[data-act="tgstep"][data-k="waterRestL"][data-d="-1"]');
       const g = await app(k => waterGoal(k), r[0]); await app(async () => { await Store.setSettings({waterRest: 2500}); closeOverlay(); });
       if (g !== 2250) throw new Error(`rest day stepper ${g}`);
     });
-    await step("tap a Vitamins or Water square on Progress › Week to log a past day", async () => {
-      await app(() => { tab = "log"; logSub = "progress"; progRange = "wk"; render(); });
+    await step("tap a Vitamins or Water square on the Life week grid to log a past day", async () => {
+      await app(() => { tab = "life"; render(); });
       const d = await app(() => { const w = monWeek(0); const t = todayKey(); return w[0] < t ? w[0] : t; });
       const keep = await app(d => JSON.stringify(dailyFor(d) || null), d);
       const before = await app(d => !!(dailyFor(d)||{}).vit, d);
@@ -247,6 +250,33 @@ let failures = [];
       if (after === before) throw new Error("vitamins did not toggle");
       if (w1 === w2) throw new Error("water did not toggle");
       if (fcells !== (7 - future) * 2) throw new Error(`future days should not be tappable (${fcells})`);
+    });
+    await step("Life stays out of the race data, backup and crew", async () => {
+      const r = await app(async () => {
+        const keepH = Life.habits.slice(), keepD = JSON.parse(JSON.stringify(Life.days)), keepN = JSON.parse(JSON.stringify(Life.notes)), t = todayKey();
+        try {
+          await mergeLife({app:"privateer-life", habits:[{k:"zz1", t:"Zebra Habit", tg:2}], notes:{[t]:{grateful:"zebra line"}}});
+          tab = "life"; render();
+          document.querySelector('[data-act="lifetap"][data-k="zz1"]').click(); await new Promise(res => setTimeout(res, 100));
+          const on = lifeDone(t, "zz1");
+          const bk = JSON.stringify(await backupData()); await safetyCopy("Test"); const snaps = JSON.stringify(await IDB.get("kv", "snaps"));
+          tab = "today"; render(); const today = document.querySelector("main").innerHTML;
+          let crew = ""; for (const k of ROLES.map(x => x.k)){ teamRole = k; tab = "team"; render(); crew += document.querySelector("main").innerHTML; } teamRole = null;
+          crew += JSON.stringify(briefItems(current()));
+          const leak = [bk, snaps, today, crew].some(x => x.includes("Zebra") || x.includes("zebra"));
+          const water = today.includes('data-act="water"');
+          await Life.load(); const kept = lifeHabit("zz1") && lifeDone(t, "zz1");
+          return [on, leak, water, !!kept];
+        } finally { Life.habits = keepH; Life.days = keepD; Life.notes = keepN; await Life.save(); }
+      });
+      if (r.join() !== "true,false,false,true") throw new Error(`life wall ${r}`);
+    });
+    await step("Evening: Mood Tonight goes to the race data, Grateful For stays in Life", async () => {
+      const r = await app(async () => { const t = todayKey(), ex = JSON.stringify(dailyFor(t) || null), keepN = JSON.parse(JSON.stringify(Life.notes));
+        try { openEvening(t); overlay._eve.moodPM = 4; $("#ev-g").value = "quiet zebra"; await saveEvening(t);
+          return [(dailyFor(t)||{}).moodPM, lifeNote(t).grateful, (dailyFor(t)||{}).grateful === undefined]; }
+        finally { const o = JSON.parse(ex); if (o) await Store.put("daily", o); else { const e = dailyFor(t); if (e) await Store.del("daily", e.id, {quiet:true}); } Life.notes = keepN; await Life.save(); } });
+      if (r.join() !== "4,quiet zebra,true") throw new Error(`evening ${r}`);
     });
     await step("Workout player: rep moves wait for Done, Done logs reps and weight and moves on", async () => {
       await app(async () => { await Store.setSettings({gym:true}); });
