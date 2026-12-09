@@ -62,7 +62,7 @@ function renderLife(c){
   h += `<section class="card stack"><span class="label">This Week</span>${habitGrid(days, "life")}</section>`;
   h += `<details class="ref card" data-life="tg" ${lifeOpen.tg?"open":""}><summary>Targets</summary><div class="stack mt10">${lifeTargets()}</div></details>`;
   h += `<details class="ref card" data-life="bk" ${lifeOpen.bk?"open":""}><summary>Life Backup</summary><div class="stack mt10"><div class="small muted">${Life.lastBackup?`Last backup: ${esc(fmtDow(new Date(Life.lastBackup)))}`:"No backup yet"}</div>
-    <div class="row wrap"><button class="btn sm primary" data-act="lifebackup">Save Life Backup</button><label class="btn sm ghost" for="life-file">Restore Life</label><input id="life-file" type="file" accept=".txt,.json,text/plain,application/json" hidden></div></div></details>`;
+    <div class="row wrap"><label class="btn sm ghost" for="life-file">Restore Life</label><input id="life-file" type="file" accept=".txt,.json,text/plain,application/json" hidden></div></div></details>`;
   view.innerHTML = h;
 }
 
@@ -87,16 +87,7 @@ async function saveEvening(ds){
   } catch(e){ toast("Couldn't save. Try again."); }
 }
 
-/* ----- Life backup and restore (merge only: nothing on the phone is lost) ----- */
-async function doLifeBackup(){
-  const text = JSON.stringify(Life.data(), null, 1), name = `privateer-life-backup-${ymd(new Date())}.txt`;
-  let how = null;
-  try { const file = new File([text], name, {type:"text/plain"}); if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:"Life backup"}); how = "shared"; } }
-  catch(e){ if (e && e.name === "AbortError") return; }
-  if (!how){ try { downloadFile(new Blob([text], {type:"text/plain"}), name); how = "download"; } catch(e){ toast("Couldn't save the backup. Try again."); return; } }
-  Life.lastBackup = Date.now(); await Life.save();
-  toast(how === "download" ? "Life backup saved to your Downloads folder" : "Life backup saved");
-}
+/* ----- Life restore (merge only: nothing on the phone is lost). The main Backup saves the Life file too. ----- */
 async function mergeLife(b){
   let added = 0;
   (b.habits||[]).forEach(x => { if (!x || !x.k || !x.t) return; const m = Life.habits.find(h => h.k===x.k || h.t.toLowerCase()===String(x.t).toLowerCase()); if (m) return; Life.habits.push({k:String(x.k), t:String(x.t).slice(0,30), tg: Math.min(7, Math.max(1, Number(x.tg)||1))}); added++; });
@@ -129,6 +120,5 @@ TEAM.clicks.push(async (a, t) => {
   if (a==="lifetg"){ const h = lifeHabit(t.dataset.k); if (!h) return true; h.tg = Math.min(7, Math.max(1, h.tg + Number(t.dataset.d))); await Life.save(); return true; }
   if (a==="lifedel"){ const i = Life.habits.findIndex(h => h.k===t.dataset.k); if (i<0) return true; const h = Life.habits[i]; Life.habits.splice(i, 1); await Life.save();
     toast(`${h.t} removed`, {undo: async () => { Life.habits.splice(Math.min(i, Life.habits.length), 0, h); await Life.save(); }}); return true; }
-  if (a==="lifebackup"){ await doLifeBackup(); return true; }
   return false;
 });

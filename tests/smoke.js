@@ -267,6 +267,11 @@ let failures = [];
       });
       if (r.join() !== "true,false,false,true") throw new Error(`life wall ${r}`);
     });
+    await step("one Backup tap saves the race file and the Life file", async () => {
+      const got = []; const on = d => got.push(d.suggestedFilename()); page.on("download", on);
+      await app(() => doBackup()); await page.waitForTimeout(1200); page.off("download", on);
+      if (!got.some(n => n.startsWith("dh-tracker-backup-")) || !got.some(n => n.startsWith("privateer-life-backup-"))) throw new Error(`downloads ${got}`);
+    });
     await step("Evening: Mood Tonight goes to the race data, Grateful For stays in Life", async () => {
       const r = await app(async () => { const t = todayKey(), ex = JSON.stringify(dailyFor(t) || null), keepN = JSON.parse(JSON.stringify(Life.notes));
         try { openEvening(t); overlay._eve.moodPM = 4; $("#ev-g").value = "quiet zebra"; await saveEvening(t);
