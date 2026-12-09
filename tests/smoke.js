@@ -169,6 +169,11 @@ let failures = [];
         if (!/^Phase 8 · Ay Block · Week 3 of 6$/.test(planLabel(planAt(35)))) throw new Error(`label ${planLabel(planAt(35))}`);
       } finally { Store.races = keep; Store.settings.headline = kh; Store.settings.offset = koff; }
     }));
+    await step("restart: Week 1 again in the second calendar week, Phase 2 keeps its dates", () => app(async () => {
+      const ws = [0,1,2,3,4,5,6].map(w => planAt(w)), lbl = ws.map(p => `${p.phase}.${p.n}.${p.week}${p.deload?"d":""}`).join(" ");
+      if (lbl !== "1.1.1 1.1.1 1.2.2 1.3.3 1.4.4 1.5.6d 2.1.1") throw new Error(`weeks ${lbl}`);
+      if (wkLabel(planAt(5)) !== "Phase 1, Week 5" || planLabel(planAt(1)) !== "Phase 1, Week 1") throw new Error("week labels");
+    }));
     await step("logs before the start count for no week; done sessions show on their own day", () => app(async () => {
       const keep = Store.sessions.slice(), pre = ymd(addDays(START, -1));
       try {

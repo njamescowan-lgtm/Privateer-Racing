@@ -32,7 +32,7 @@ tab = lsGet("dh-tab", "today"); logSub = lsGet("dh-logsub", "log");
 function render(){
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab===tab)));
   const c = current();
-  $("#hdrSub").textContent = c.phase==="M" ? (c.title||"Race season") : `Phase ${c.phase} · Week ${c.week}`;
+  $("#hdrSub").textContent = c.phase==="M" ? (c.title||"Race season") : `Phase ${c.phase} · Week ${c.n}`;
   try { const nr = Store.ready && nextRace(c.today), hr = $("#hdrRace"); if (nr){ const d = daysTo(nr.date); hr.innerHTML = `<span>${esc(raceShort(nr))}</span><b>${d<=0?"Race day":d+" d"}</b>`; hr.hidden = false; } else hr.hidden = true; } catch(e){}
   if (!Store.ready){ view.innerHTML = `<div class="empty">Loading your training log…</div>`; return; }
   if (tab==="progress"){ tab = "log"; logSub = "progress"; }
@@ -54,10 +54,10 @@ function renderToday(c){
   let h = "";
 
   // phase header
-  const seasonBars = Array.from({length:18}, (_,i) => `<i class="p${Math.floor(i/6)+1} ${i<c.wk?"past":""} ${i===c.wk?"now":""}"></i>`).join("");
+  const seasonBars = Array.from({length:PROG_WKS}, (_,j) => { const i = j + RESTART_WK; return `<i class="p${planAt(i).phase} ${i<c.wk?"past":""} ${i===c.wk?"now":""}"></i>`; }).join(""), progNo = Math.max(1, c.wk - RESTART_WK + 1);
   h += `<section class="phasehead g8">
-    <div class="phaseline"><span>${c.phase==="M" ? `<b>${esc(c.title||"Race season")}</b>` : `<b>${esc(PHASES[c.phase])}</b> · Week ${c.wk+1} of 18`}</span><span class="num">${c.before ? `Starts ${fmtDow(START)}` : `${fmtD(c.weekStart)} – ${fmtD(weekEnd)}`}</span></div>
-    ${c.phase!=="M" ? `<div class="season" aria-label="Season progress: week ${c.wk+1} of 18">${seasonBars}</div>` : ""}
+    <div class="phaseline"><span>${c.phase==="M" ? `<b>${esc(c.title||"Race season")}</b>` : `<b>${esc(PHASES[c.phase])}</b> · Week ${progNo} of ${PROG_WKS}`}</span><span class="num">${c.before ? `Starts ${fmtDow(START)}` : `${fmtD(c.weekStart)} – ${fmtD(weekEnd)}`}</span></div>
+    ${c.phase!=="M" ? `<div class="season" aria-label="Season progress: week ${progNo} of ${PROG_WKS}">${seasonBars}</div>` : ""}
   </section>`;
 
   h += briefCard(c);
@@ -120,7 +120,7 @@ function renderLog(){
     const feel = s.feel ? FEEL.find(f=>f.k===s.feel) : null;
     return `<div class="hitem"><button data-act="toggle" aria-expanded="false">
       <span class="L">${ico(sessIco(s), 26)}</span>
-      <span class="mw0"><b>${["A","B","C","AC"].includes(s.w)?esc((s.w==="AC"?"A+C":s.w)+" · "):""}${esc(title)}</b><br><span class="small muted">${esc(fmtDow(d))} · ${p.phase==="M"?esc(p.title||"Season"):`P${p.phase} W${p.week}`}${s.dur?` · ${Math.round(s.dur/60)} min`:""}${s.quick&&s.w!=="X"?" · logged after":""}${s.mini?" · 10-min version":""}</span></span>
+      <span class="mw0"><b>${["A","B","C","AC"].includes(s.w)?esc((s.w==="AC"?"A+C":s.w)+" · "):""}${esc(title)}</b><br><span class="small muted">${esc(fmtDow(d))} · ${p.phase==="M"?esc(p.title||"Season"):`P${p.phase} W${p.n}`}${s.dur?` · ${Math.round(s.dur/60)} min`:""}${s.quick&&s.w!=="X"?" · logged after":""}${s.mini?" · 10-min version":""}</span></span>
       <span class="small muted">${feel?esc(feel.t):s.rpe?`RPE ${esc(s.rpe)}`:""}</span></button>
       <div class="detail" hidden>
         ${Object.keys(bystation).length ? `<div class="kv">${Object.entries(bystation).map(([k,v])=>`<span>${esc(v.move)}</span><span>${esc(summarize(v.es))}</span>`).join("")}</div>` : ""}
@@ -260,9 +260,9 @@ function raceRunCard(c){
 const PHASE_COL = {spring:"var(--g2)", race:"var(--s4)", summer:"#2C6E91", block:"var(--s1)", taper:"#000", rec:"var(--muted)", off:"var(--surface2)"};
 function phaseLineCard(c){
   const ps = seasonPhases().filter(p => p.k !== "off"), endWk = ps.length ? ps[ps.length-1].to + 1 : 30;
-  const segs = [{from:0,to:5,n:1,name:PHASES[1],col:"var(--p1)"},{from:6,to:11,n:2,name:PHASES[2],col:"var(--p2)"},{from:12,to:17,n:3,name:PHASES[3],col:"var(--p3)"}]
+  const segs = [{from:RESTART_WK,to:5,n:1,name:PHASES[1],col:"var(--p1)"},{from:6,to:11,n:2,name:PHASES[2],col:"var(--p2)"},{from:12,to:17,n:3,name:PHASES[3],col:"var(--p3)"}]
     .concat(ps.length ? ps.map(p => ({from:p.from, to:p.to, n:p.n, name:p.name, col:PHASE_COL[p.k]})) : [{from:18,to:endWk-1,n:null,name:"Race Season",col:"var(--pm)"}]);
-  const pct = w => Math.max(0, Math.min(100, w/endWk*100)), off = Store.settings.offset||0, cw = c.wk - off, now = Math.min(cw+0.5, endWk);
+  const pct = w => Math.max(0, Math.min(100, (w-RESTART_WK)/(endWk-RESTART_WK)*100)), off = Store.settings.offset||0, cw = c.wk - off, now = Math.min(cw+0.5, endWk);
   const A = seasonTarget(), wkD = w => fmtD(addDays(START, (w+off)*7));
   const segInfo = g => `${g.n?`Phase ${g.n} · `:""}${titleCase(g.name)} · ${wkD(g.from)} to ${fmtD(addDays(START, (g.to+off)*7+6))}`;
   const races = racesSorted().filter(r => r.date >= ymd(START)).map(r => ({r, w:calWkOf(raceDay(r)) - off})).filter(x => x.w < endWk);
@@ -273,7 +273,7 @@ function phaseLineCard(c){
     <div class="pwrap"><div class="pflags">${races.map(flag).join("")}</div>
     <div class="pline">${segs.map(g => { const w = pct(g.to+1)-pct(g.from); return `<button type="button" style="left:${pct(g.from)}%;width:${w}%;background:${g.col}" data-act="pinfo" data-t="${esc(segInfo(g))}" aria-label="${esc(segInfo(g))}">${w>4.5&&g.n?g.n:""}</button>`; }).join("")}<i style="left:${pct(now)}%"></i></div>
     <div class="pnow" style="left:${pct(now)}%">Today</div></div>
-    <div class="row between small muted"><span>${esc(fmtD(START))}</span><span>${A?esc(fmtD(parseYmd(A.date))):""}</span></div>
+    <div class="row between small muted"><span>${esc(fmtD(addDays(START, RESTART_WK*7)))}</span><span>${A?esc(fmtD(parseYmd(A.date))):""}</span></div>
     <div class="pinfo small" id="pinfo">${cur?esc(segInfo(cur)):""}</div></section>`;
 }
 function streaksCard(c){
@@ -328,12 +328,13 @@ function seasonGridCard(c){
   let h = "";
   h += `<section class="card stack"><h3 class="t22">Season</h3><div class="grid18">
     <span></span><span class="h">A</span><span class="h">B</span><span class="h">C</span><span></span>`;
-  for (let w=0; w<18; w++){
-    if (w%6===0) h += `<span class="ph" style="color:var(--p${w/6+1})">Phase ${w/6+1} · ${esc(PHASES[w/6+1])}</span>`;
+  for (let w=RESTART_WK; w<18; w++){
+    const pw = planAt(w);
+    if (pw.n===1) h += `<span class="ph" style="color:var(--p${pw.phase})">Phase ${pw.phase} · ${esc(PHASES[pw.phase])}</span>`;
     const ss = Store.sessions.filter(s=>s.wk===w);
     const iv = ss.filter(s=>s.w==="I").length, skn = ss.filter(s=>s.w==="S").length, rides = ss.filter(s=>s.w==="X" && RIDE_TYPES.includes(s.act)).length;
     const d = addDays(START, w*7);
-    h += `<span class="wk">${w%6+1}${w%6===5?"d":""} · ${fmtD(d)}</span>` + ["A","B","C"].map(L=>`<span class="c ${ss.some(s=>s.w===L)?"on":""} ${w===c.wk?"now":""}" title="Workout ${L}"></span>`).join("") + `<span class="ex">${[skn?"skills":"", iv?`${iv} int`:"", rides?`${rides} ride${rides>1?"s":""}`:""].filter(Boolean).join(" · ")}</span>`;
+    h += `<span class="wk">${pw.n}${pw.deload?"d":""} · ${fmtD(d)}</span>` + ["A","B","C"].map(L=>`<span class="c ${ss.some(s=>s.w===L)?"on":""} ${w===c.wk?"now":""}" title="Workout ${L}"></span>`).join("") + `<span class="ex">${[skn?"skills":"", iv?`${iv} int`:"", rides?`${rides} ride${rides>1?"s":""}`:""].filter(Boolean).join(" · ")}</span>`;
   }
   const off = Store.settings.offset||0, A = seasonTarget();
   seasonPhases().filter(p => p.k !== "off").forEach(p => {

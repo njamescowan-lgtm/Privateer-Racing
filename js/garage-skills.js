@@ -352,7 +352,7 @@ function exportData(kind){
   if (kind==="sessions"){
     rows = [["Date","Program week","Type","Activity","Minutes","Effort (1-10)","Feel","Trail or park","Laps","Conditions","Bike","Notes"]];
     ss.forEach(s => { const p = planAt(s.wk||0); const b = s.bike ? (Store.bikes.find(x=>x.id===s.bike)||{}).name : "";
-      rows.push([s.date, p.phase==="M"?(p.title||"Season"):`P${p.phase} W${p.week}`, sessionTag(s), sessionTitle(s), s.dur?Math.round(s.dur/60):"", s.rpe||"", s.feel?(FEEL.find(f=>f.k===s.feel)||{}).t:"", s.place||"", s.laps||"", s.cond||"", b||"", s.notes||""]); });
+      rows.push([s.date, p.phase==="M"?(p.title||"Season"):`P${p.phase} W${p.n}`, sessionTag(s), sessionTitle(s), s.dur?Math.round(s.dur/60):"", s.rpe||"", s.feel?(FEEL.find(f=>f.k===s.feel)||{}).t:"", s.place||"", s.laps||"", s.cond||"", b||"", s.notes||""]); });
     name = "sessions";
   } else if (kind==="sets"){
     rows = [["Date","Workout","Station","Move","Set or round","Number","Reps or seconds","Backpack kg"]];

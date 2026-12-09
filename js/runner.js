@@ -310,7 +310,7 @@ function drawSummary(){
   const L = run.L;
   const title = L==="I" ? `${INTERVALS.name}${run.ctx.preset?` · ${IV_PRESETS[run.ctx.preset].name}`:""}` : L==="S" ? SKILLS_DEF.name : `Workout ${L==="AC"?"A+C":L}${run.ctx.mini===2?" · Bodyweight Circuit":run.ctx.mini?" · 10-min version":""}`;
   let h = `<div class="sheethead"><div><span class="label">Session complete · ${Math.round((run.dur||0)/60)} min</span><h2 style="font-size:32px">Nice work. Log it.</h2></div></div>
-  <div class="card"><b>${esc(title)}</b> <span class="muted">· ${run.ctx.phase==="M"?esc(planAt(run.ctx.wk).title||"Season"):`Phase ${run.ctx.phase}, week ${run.ctx.week}`}</span></div>`;
+  <div class="card"><b>${esc(title)}</b> <span class="muted">· ${run.ctx.phase==="M"?esc(planAt(run.ctx.wk).title||"Season"):wkLabel(planAt(run.ctx.wk))}</span></div>`;
   if (Object.keys(groups).length){
     h += `<div class="card stack"><span class="label">What you did · tap a number to fix it</span>`;
     Object.values(groups).forEach(g => {
