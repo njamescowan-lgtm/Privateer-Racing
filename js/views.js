@@ -38,7 +38,7 @@ function render(){
   if (tab==="progress"){ tab = "log"; logSub = "progress"; }
   if (tab==="garage"){ tab = "team"; teamRole = "mech"; }
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab===tab)));
-  if (tab==="today") renderToday(c); else if (tab==="cal") renderCal(c); else if (tab==="team") renderTeam(c); else if (tab==="race") renderRace();
+  if (tab==="today") renderToday(c); else if (tab==="cal") renderCal(c); else if (tab==="team") renderTeam(c); else if (tab==="race") renderRace(); else if (tab==="life") renderLife(c);
   else { if (logSub==="progress") renderProgress(c); else renderLog(); view.insertAdjacentHTML("afterbegin", `<div class="seg" role="tablist" style="display:flex;margin-bottom:4px"><button data-act="logsub" data-v="log" aria-pressed="${logSub!=="progress"}" class="f1">Log</button><button data-act="logsub" data-v="progress" aria-pressed="${logSub==="progress"}" class="f1">Progress</button></div>`); }
 }
 
@@ -79,7 +79,7 @@ function renderToday(c){
     <div class="week3" style="grid-template-columns:repeat(${letters.length},1fr) 40px">${letters.map(L => {
       const s = wkSessions.filter(x=>x.w===L).sort(byDate)[0];
       return `<button class="wtile ${s?"done":""}" data-act="preview" data-w="${L}">${s?`<span class="wax" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${SKULL_P}"/></svg></span>`:""}<span class="L">${ico(letterIco(L), 30)}</span><span class="t">${esc((L==="AC"?"A+C":L)+" · "+workoutDef(L,ctx).name)}</span>${s ? `<span class="st">✓ ${esc(DOW[parseYmd(s.date).getDay()])}</span>` : ""}</button>`;}).join("")}${flagPole(letters.length ? doneL.size/letters.length : 0)}</div></section>`;
-  h += checkinRow(c) + habitsRow(c);
+  h += checkinRow(c);
   h += commuteCard(c);
 
   h += `<details class="more"><summary>More This Week</summary><div class="stack" style="margin-top:12px">${briefMore(c)}${commuteLoadCard(c)}`;
@@ -355,15 +355,15 @@ function seasonGridCard(c){
 /* Targets: one list, a stepper on the right of each row, saved on every tap */
 const TG_ROWS = [
   {g:"", k:"wt", t:"Race Weight", u:"kg", step:0.5, min:40, max:150},
-  {g:"", k:"waterL", t:"Daily Water", u:"L", step:0.25, min:1, max:8},
-  {g:"", k:"waterRestL", t:"Rest Day Water", u:"L", step:0.25, min:1, max:8},
+  {g:"", life:1, k:"waterL", t:"Daily Water", u:"L", step:0.25, min:1, max:8},
+  {g:"", life:1, k:"waterRestL", t:"Rest Day Water", u:"L", step:0.25, min:1, max:8},
   {g:"", k:"bed", t:"Bedtime", clock:1, step:15},
   {g:"", k:"up", t:"Wake Time", clock:1, step:15},
-  {g:"Days a Week", k:"vit", t:"Vitamins", step:1, min:1, max:7},
-  {g:"Days a Week", k:"water", t:"Water", step:1, min:1, max:7},
-  {g:"Days a Week", k:"lights", t:"Lights Out", step:1, min:1, max:7},
+  {g:"Days a Week", life:1, k:"vit", t:"Vitamins", step:1, min:1, max:7},
+  {g:"Days a Week", life:1, k:"water", t:"Water", step:1, min:1, max:7},
+  {g:"Days a Week", life:1, k:"lights", t:"Lights Out", step:1, min:1, max:7},
   {g:"Days a Week", k:"str", t:"Strength", step:1, min:1, max:7},
-  {g:"Days a Week", k:"med", t:"Meditation", step:1, min:1, max:7},
+  {g:"Days a Week", life:1, k:"med", t:"Meditation", step:1, min:1, max:7},
   {g:"Days a Week", k:"ride", t:"Ride", step:1, min:1, max:7},
   {g:"Season", k:"park", t:"Park Days", step:1, min:1, max:200}];
 function tgVal(k){
@@ -385,9 +385,9 @@ async function tgSet(k, v){
   return Store.setSettings({habitTargets: Object.assign({}, Store.settings.habitTargets||{}, {[k]: v})});
 }
 const tgOut = (r, v) => v==null ? "–" : r.clock ? clock12(v).replace(/ (am|pm)$/, "<small> $1</small>") : `${esc(String(v))}${r.u?`<small> ${esc(r.u)}</small>`:""}`;
-function targetsList(){
+function targetsList(life){
   let h = "", g = null;
-  TG_ROWS.forEach(r => {
+  TG_ROWS.filter(r => !r.life === !life).forEach(r => {
     if (r.g !== g){ h += `${g!=null?"</div>":""}${r.g?`<span class="label">${esc(r.g)}</span>`:""}<div class="tglist">`; g = r.g; }
     const sub = r.k==="park" ? ` <small class="muted">${parkDays()} done</small>` : "";
     h += `<div class="tgrow"><span>${esc(r.t)}${sub}</span><div class="tgstep"><button type="button" data-act="tgstep" data-k="${r.k}" data-d="-1" aria-label="Lower ${esc(r.t)}">−</button><output id="tg-${r.k}" class="num">${tgOut(r, tgVal(r.k))}</output><button type="button" data-act="tgstep" data-k="${r.k}" data-d="1" aria-label="Raise ${esc(r.t)}">+</button></div></div>`;
