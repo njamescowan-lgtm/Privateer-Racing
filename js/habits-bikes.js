@@ -237,7 +237,7 @@ function tintScale(group, k){
 }
 const drBand = () => `<div class="drband" aria-hidden="true"><i></i><i></i><i></i><i></i></div>`;
 /* Every sheet head is a title card with the same corner stripes as the Today action card (replaces the small band). */
-function bandSheet(){ overlay.querySelectorAll(".sheethead").forEach(h => { if (!h.querySelector(":scope > .stripes")) h.insertAdjacentHTML("afterbegin", `<span class="stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`); }); }
+function bandSheet(){ overlay.querySelectorAll(".sheethead:not(.dqhead)").forEach(h => { if (!h.querySelector(":scope > .stripes")) h.insertAdjacentHTML("afterbegin", `<span class="stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`); }); }
 new MutationObserver(() => bandSheet()).observe(overlay, {childList:true, subtree:true});
 /* confidence belongs to a ride, not the day */
 { const i = TEAM.daily.findIndex(q => q.k==="conf"); if (i>=0) TEAM.daily.splice(i, 1); }
@@ -452,6 +452,37 @@ TEAM.clicks.push(async (a, t) => { if (a!=="water") return false; const ds = tod
   }; }
 { const _sde = saveDaily; saveDaily = async ds => { const st = overlay._daily; const gi = $("#dq-g"); if (st && gi) st.grateful = gi.value.trim(); return _sde(ds); }; }
 function openEvening(ds){ openDaily(ds); const e = $("#dq-eve"); if (e) e.scrollIntoView({block:"start"}); }
+/* ----- Daily Check-In: Race Plate layout (big date plate, Bed / Wake / Weight row, flat list, word for the chosen value) ----- */
+const DQ_WORDS = Object.assign({mood:["low","meh","okay","good","great"]}, SCALE_WORDS);
+const dqWord = (k, v) => v ? (DQ_WORDS[k] || DQ_WORDS.mood)[v-1] : "";
+function dqClock(t){ if (!t) return `<b class="dqnone">--:--</b>`; const c = clock12(t).split(" "); return `<b>${esc(c[0])}<em>${esc(c[1]||"")}</em></b>`; }
+{ const _odp = openDaily; openDaily = (ds, preset) => { _odp(ds, preset); ds = ds || todayKey();
+    const sh = overlay.querySelector(".sheet"), head = overlay.querySelector(".sheethead"), note = $("#dq-note"); if (!sh || !head || !note) return;
+    sh.classList.add("dqsheet"); const st = overlay._daily || {}, d = parseYmd(ds), today = todayKey();
+    const nav = head.querySelector(".dqnav"), back = head.querySelector(".dqtoday"); nav.querySelector(".label").remove();
+    const plate = document.createElement("div"); plate.className = "dqhead";
+    plate.innerHTML = `<div class="dqtop"><div class="dqttl"><span class="dqslash" aria-hidden="true"><i></i><i></i><i></i><i></i></span><h2>Daily Check-In</h2></div>${closeBtn}</div>
+      <div class="dqplate"><div class="dqpl" aria-label="${esc(fmtDow(d))}"><span class="dqdd num">${String(d.getDate()).padStart(2,"0")}</span><span class="dqmm"><span>${DOW[d.getDay()]}</span><span>${MON[d.getMonth()]}</span></span></div></div>`;
+    plate.querySelector(".dqplate").append(nav); if (back) plate.append(back);
+    head.replaceWith(plate);
+    // Bed / Wake / Weight on one row; the tiles drive the existing time pickers and weight input
+    const sb = $("#sb-times"), wt = $("#dq-wt"), sleepF = sb.closest(".field"), wtF = wt && wt.closest(".field");
+    const row = document.createElement("div"); row.className = "dqtimes";
+    row.innerHTML = `<button type="button" class="dqt" data-dqt="bed"><small>Bed</small><span></span></button><button type="button" class="dqt" data-dqt="wake"><small>Wake</small><span></span></button>${wt?`<label class="dqt" for="dq-wt"><small>Weight</small><span class="dqwt"></span></label>`:""}`;
+    const paint = () => { row.querySelector('[data-dqt="bed"] span').innerHTML = dqClock(st.bed); row.querySelector('[data-dqt="wake"] span').innerHTML = dqClock(st.wake); };
+    paint(); sleepF.before(row); sleepF.hidden = true;
+    if (wt){ row.querySelector(".dqwt").append(wt); row.querySelector(".dqwt").insertAdjacentHTML("beforeend", "<em>kg</em>"); wtF.remove(); }
+    row.addEventListener("click", e => { const b = e.target.closest("[data-dqt]"); if (b) sb.querySelector(`[data-sbt="${b.dataset.dqt}"]`).click(); });
+    new MutationObserver(paint).observe(sb, {childList:true, subtree:true});
+    // scales: chosen word beside the label, no end labels
+    overlay.querySelectorAll(".scale.grad").forEach(g => { const f = g.closest(".field"), lb = f && f.querySelector(":scope > label"); if (!lb) return;
+      const k = g.dataset.dq || "mood", lr = document.createElement("div"); lr.className = "dqlrow"; lb.before(lr); lr.append(lb); lr.insertAdjacentHTML("beforeend", `<span class="dqval"></span>`);
+      const sync = () => { const on = g.querySelector('[aria-pressed="true"]'); lr.querySelector(".dqval").textContent = on ? dqWord(k, Number(on.dataset.v)) : ""; };
+      g.addEventListener("click", () => setTimeout(sync)); sync(); f.classList.add("dqscale"); });
+    // Note row carries the niggle link
+    const nf = note.closest(".field"), nr = overlay.querySelector('[data-act="dniggle"]'), nrow = nr && nr.closest(".row");
+    if (nr){ const lr = document.createElement("div"); lr.className = "dqlrow"; const lb = nf.querySelector("label"); lb.before(lr); lr.append(lb, nr); const t = nrow.querySelector(".muted"); if (t && t.textContent.trim()) nf.append(t); nrow.remove(); }
+  }; }
 /* ----- Settings sheet (gear) and the season grid on the Plan tab ----- */
 TEAM.clicks.push(async (a) => { if (a==="settings"){ openSettings(); return true; } return false; });
 { const _rcal = renderCal; renderCal = c => { _rcal(c); view.insertAdjacentHTML("beforeend", seasonGridCard(c)); }; }
@@ -471,7 +502,7 @@ function titleCase(str){
     return w.replace(/[A-Za-z]+(?:'[a-z]+)?/g, (m, off) => off===0 || w[off-1]==="-" || w[off-1]==="(" || w[off-1]==="\"" || w[off-1]==="“" ? m[0].toUpperCase()+m.slice(1) : m);
   }).join("");
 }
-const TC_SEL = "h1,h2,h3,h4,.label,.wlabel,.phasehead,.calhead,summary,.hitem b,.dayitem b,.rolecard b,.bmrow .nm,.row.between > b,#ac-type option,.sheethead span,.field > label";
+const TC_SEL = "h1,h2,h3,h4,.label,.wlabel,.phasehead,.calhead,summary,.hitem b,.dayitem b,.rolecard b,.bmrow .nm,.row.between > b,#ac-type option,.sheethead span,.field > label,.dqlrow > label";
 function tcApply(root){
   const els = root.matches && root.matches(TC_SEL) ? [root] : [];
   if (root.querySelectorAll) els.push(...root.querySelectorAll(TC_SEL));
