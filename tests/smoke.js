@@ -285,6 +285,15 @@ let failures = [];
       await app(() => doBackup()); await page.waitForTimeout(1000); page.off("download", on);
       if (got.length !== 1) throw new Error(`one backup file expected, got ${got}`);
     });
+    await step("a Life habit with rating on asks for 1 to 5 after a tap, and the rating rides in the backup", async () => {
+      const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days, r:Life.rates}));
+      await app(async () => { Life.habits = [{k:"rr1", t:"Rated Habit", tg:2, rate:1}]; Life.days = {}; Life.rates = {}; await Life.save(); tab = "life"; render(); });
+      await page.click('[data-act="lifetap"][data-k="rr1"]'); await page.waitForTimeout(150);
+      await page.click('[data-act="liferate"][data-v="4"]'); await page.waitForTimeout(150);
+      const r = await app(async () => { const t = todayKey(); const b = await backupData(); return [lifeDone(t, "rr1"), lifeRate(t, "rr1"), b.life.rates[t].rr1, !!document.querySelector(".sheet")]; });
+      await app(async k => { const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; Life.rates = o.r; await Life.save(); }, keep);
+      if (r.join() !== "true,4,4,false") throw new Error(`rating ${r}`);
+    });
     await step("Check-In evening: Mood Tonight goes to the race data, Grateful For stays in Life", async () => {
       const r = await app(async () => { const t = todayKey(), ex = JSON.stringify(dailyFor(t) || null), keepN = JSON.parse(JSON.stringify(Life.notes));
         try { openDaily(t); overlay._daily.moodPM = 4; $("#dq-g").value = "quiet zebra"; await saveDaily(t);
