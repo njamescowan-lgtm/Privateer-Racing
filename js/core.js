@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "dh-v71"; // keep in step with VERSION in sw.js
+const APP_VERSION = "dh-v72"; // keep in step with VERSION in sw.js
 /* ============ Helpers ============ */
 const $ = (s, r=document) => r.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -31,9 +31,14 @@ function toast(msg, o){
 function calWeek(today){ return Math.max(0, Math.floor(dayIdx(today)/7)); }
 function planAt(wk){ // wk = 0-based program week index
   if (wk >= 18) return Object.assign({wk, phase:"M", week:null, deload:false}, seasonWeek(wk));
+  if (wk < 6){ const i = P1_MAP[Math.max(0, wk)]; return {wk, phase:1, week:i+1, n:Math.max(1, wk), deload: i===5}; }
   const phase = Math.floor(wk/6)+1, week = wk%6+1;
-  return {wk, phase, week, deload: week===6};
+  return {wk, phase, week, n:week, deload: week===6};
 }
+/* The program restarted at Week 1 in its second calendar week. Phase 1 runs 5 weeks so Phase 2 keeps its dates:
+   P1_MAP turns the calendar week into the Phase 1 week to train (week 5 of 6 is dropped, the deload stays). */
+const P1_MAP = [0,0,1,2,3,5], RESTART_WK = 1, PROG_WKS = 18 - RESTART_WK;
+const wkLabel = p => p.phase==="M" ? null : `Phase ${p.phase}, Week ${p.n||p.week}`;
 function current(){
   const today = new Date();
   const cal = calWeek(today);

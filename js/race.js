@@ -60,7 +60,7 @@ function seasonWeek(wk){
 function ctxOf(p){ return {phase:p.phase, week:p.week, deload:p.deload, wk:p.wk, heavy:!!p.heavy, noJump:!!p.noJump, msets:p.sets||2, block:p.block, gym:atGym()}; }
 function lettersOf(p){ return p.phase==="M" ? (p.letters || ["AC","B"]) : ["A","B","C"]; }
 function planLabel(p){
-  if (p.phase!=="M") return `Phase ${p.phase}, Week ${p.week}`;
+  if (p.phase!=="M") return wkLabel(p);
   const sp = seasonPhaseAt((p.wk||0) - (Store.settings.offset||0));
   return sp ? `${sp.n?`Phase ${sp.n} · `:""}${sp.name}${sp.len>1?` · Week ${sp.i} of ${sp.len}`:""}` : (p.title || "Race Season");
 }
