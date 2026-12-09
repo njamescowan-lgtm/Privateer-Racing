@@ -1,7 +1,7 @@
 "use strict";
 /* ============ Life: personal habits, kept apart from racing ============
    Life habits, their names and the Grateful For line (entered in the Daily Check-In) live in their own store ("life").
-   Nothing here is in COLLS or settings, so the crew, the race backup and safety copies never see it.
+   Nothing here is in COLLS or settings, so crew pages and briefs never read it. It is saved in the one backup file under "life".
    Water, Vitamins, Meditation, Lights Out and Mood Tonight stay in the race data (the crew reads them)
    and are only shown and logged here. */
 const Life = { habits:[], days:{}, notes:{}, lastBackup:null, savedAt:0,
@@ -60,12 +60,10 @@ function renderLife(c){
   else h += `<section class="card stack g14"><span class="label">This Week</span>${habitGrid(days, "life")}${sleepChart(days)}${checkinStrips(days)}${weightRowN(days)}</section>`;
   h += weightCard();
   h += `<details class="ref card" data-life="tg" ${lifeOpen.tg?"open":""}><summary>Targets</summary><div class="stack mt10">${lifeTargets()}</div></details>`;
-  h += `<details class="ref card" data-life="bk" ${lifeOpen.bk?"open":""}><summary>Life Backup</summary><div class="stack mt10"><div class="small muted">${Life.lastBackup?`Last backup: ${esc(fmtDow(new Date(Life.lastBackup)))}`:"No backup yet"}</div>
-    <div class="row wrap"><label class="btn sm ghost" for="life-file">Restore Life</label><input id="life-file" type="file" accept=".txt,.json,text/plain,application/json" hidden></div></div></details>`;
   view.innerHTML = h;
 }
 
-/* ----- Life restore (merge only: nothing on the phone is lost). The main Backup saves the Life file too. ----- */
+/* ----- Life data rides in the one backup file (key "life"); merge keeps everything already on the phone ----- */
 async function mergeLife(b){
   let added = 0;
   (b.habits||[]).forEach(x => { if (!x || !x.k || !x.t) return; const m = Life.habits.find(h => h.k===x.k || h.t.toLowerCase()===String(x.t).toLowerCase()); if (m) return; Life.habits.push({k:String(x.k), t:String(x.t).slice(0,30), tg: Math.min(7, Math.max(1, Number(x.tg)||1))}); added++; });
@@ -74,12 +72,6 @@ async function mergeLife(b){
   await Life.save();
   return added;
 }
-document.addEventListener("change", e => {
-  if (e.target.id !== "life-file" || !e.target.files[0]) return;
-  const r = new FileReader();
-  r.onload = async () => { try { const d = JSON.parse(r.result); if (d.app !== "privateer-life") throw new Error("bad"); const n = await mergeLife(d); toast(n ? `Merged: ${n} habit${n>1?"s":""} added` : "Merged"); } catch(err){ toast("That file isn't a Life backup."); } };
-  r.readAsText(e.target.files[0]); e.target.value = "";
-});
 document.addEventListener("submit", async e => {
   const f = e.target.closest && e.target.closest(".lifeadd"); if (!f) return; e.preventDefault();
   const t = f.querySelector("input").value.trim(); if (!t) return;

@@ -249,7 +249,7 @@ let failures = [];
       if (w1 === w2) throw new Error("water did not toggle");
       if (fcells !== (7 - future) * 2) throw new Error(`future days should not be tappable (${fcells})`);
     });
-    await step("Life stays out of the race data, backup and crew", async () => {
+    await step("Life rides in the one backup but stays off Today and the crew pages", async () => {
       const r = await app(async () => {
         const keepH = Life.habits.slice(), keepD = JSON.parse(JSON.stringify(Life.days)), keepN = JSON.parse(JSON.stringify(Life.notes)), t = todayKey();
         try {
@@ -261,7 +261,7 @@ let failures = [];
           tab = "today"; render(); const today = document.querySelector("main").innerHTML;
           let crew = ""; for (const k of ROLES.map(x => x.k)){ teamRole = k; tab = "team"; render(); crew += document.querySelector("main").innerHTML; } teamRole = null;
           crew += JSON.stringify(briefItems(current()));
-          const leak = [bk, snaps, today, crew].some(x => x.includes("Zebra") || x.includes("zebra"));
+          const leak = [today, crew].some(x => x.includes("Zebra") || x.includes("zebra")) || !bk.includes("Zebra Habit") || !snaps.includes("Zebra Habit");
           const water = today.includes('data-act="water"');
           await Life.load(); const kept = lifeHabit("zz1") && lifeDone(t, "zz1");
           return [on, leak, water, !!kept];
@@ -269,10 +269,21 @@ let failures = [];
       });
       if (r.join() !== "true,false,false,true") throw new Error(`life wall ${r}`);
     });
-    await step("one Backup tap saves the race file and the Life file", async () => {
+    await step("one backup file holds Life, and restoring it brings Life back", async () => {
+      const r = await app(async () => {
+        const keepH = Life.habits.slice(), keepD = JSON.parse(JSON.stringify(Life.days)), t = todayKey();
+        try {
+          Life.habits = [{k:"yy1", t:"Yak Habit", tg:2}]; Life.days = {[t]:{yy1:1}}; await Life.save();
+          const b = JSON.parse(JSON.stringify(await backupData()));
+          Life.habits = []; Life.days = {}; await Life.save();
+          pendingRestore = b; await doRestore("merge");
+          return [!!b.life, !!lifeHabit("yy1"), lifeDone(t, "yy1")];
+        } finally { Life.habits = keepH; Life.days = keepD; await Life.save(); }
+      });
+      if (r.join() !== "true,true,true") throw new Error(`backup life ${r}`);
       const got = []; const on = d => got.push(d.suggestedFilename()); page.on("download", on);
-      await app(() => doBackup()); await page.waitForTimeout(1200); page.off("download", on);
-      if (!got.some(n => n.startsWith("dh-tracker-backup-")) || !got.some(n => n.startsWith("privateer-life-backup-"))) throw new Error(`downloads ${got}`);
+      await app(() => doBackup()); await page.waitForTimeout(1000); page.off("download", on);
+      if (got.length !== 1) throw new Error(`one backup file expected, got ${got}`);
     });
     await step("Check-In evening: Mood Tonight goes to the race data, Grateful For stays in Life", async () => {
       const r = await app(async () => { const t = todayKey(), ex = JSON.stringify(dailyFor(t) || null), keepN = JSON.parse(JSON.stringify(Life.notes));

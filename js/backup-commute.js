@@ -12,6 +12,7 @@ async function safetyCopy(reason){
   try {
     const snap = {app:"dh-offseason-tracker", version:3, exportedAt:new Date().toISOString(), reason, settings:JSON.parse(JSON.stringify(Store.settings))};
     COLLS.forEach(cn => snap[cn] = JSON.parse(JSON.stringify(Store[cn]||[])));
+    if (typeof Life !== "undefined") snap.life = JSON.parse(JSON.stringify(Life.data()));
     const list = (await IDB.get("kv", "snaps")) || [];
     list.unshift(snap); await IDB.set("kv", "snaps", list.slice(0, SNAP_KEEP));
     return true;
@@ -36,29 +37,27 @@ function restoreChoice(line){
 async function backupData(){
   const data = {app:"dh-offseason-tracker", version:3, exportedAt:new Date().toISOString(), settings:Store.settings};
   COLLS.forEach(cn => data[cn] = Store[cn]);
+  if (typeof Life !== "undefined") data.life = Life.data();
   try { data.photos = await photosForBackup(); } catch(e){ data.photos = {}; }
   return data;
 }
 async function doBackup(){
   const data = await backupData();
-  const text = JSON.stringify(data, null, 1), day = ymd(new Date());
-  const name = `dh-tracker-backup-${day}.txt`;
-  // one tap saves both files: the race log and, kept apart, the Life file
-  const life = typeof Life !== "undefined" ? {text: JSON.stringify(Life.data(), null, 1), name: `privateer-life-backup-${day}.txt`} : null;
+  const text = JSON.stringify(data, null, 1);
+  const name = `dh-tracker-backup-${ymd(new Date())}.txt`;
   let how = null;
   try {
-    const files = [new File([text], name, {type:"text/plain"})].concat(life ? [new File([life.text], life.name, {type:"text/plain"})] : []);
-    if (navigator.canShare && navigator.canShare({files})) { await navigator.share({files, title:"Privateer backup"}); how = "shared"; }
+    const file = new File([text], name, {type:"text/plain"});
+    if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:"Privateer backup"}); how = "shared"; }
   } catch(e){
     if (e && e.name === "AbortError") return; // closed the share menu
   }
   if (!how){
-    try { downloadFile(new Blob([text], {type:"text/plain"}), name); if (life) await new Promise(r => setTimeout(() => { downloadFile(new Blob([life.text], {type:"text/plain"}), life.name); r(); }, 400)); how = "download"; }
+    try { downloadFile(new Blob([text], {type:"text/plain"}), name); how = "download"; }
     catch(e){ toast("Couldn't save the backup. Try again."); return; }
   }
   try { await Store.setSettings({lastBackup: Date.now()}); } catch(e){}
-  if (life){ Life.lastBackup = Date.now(); try { await Life.save(); } catch(e){} }
-  toast(how === "download" ? `Backup saved to your Downloads folder${life ? " (2 files)" : ""}` : "Backup saved");
+  toast(how === "download" ? "Backup saved to your Downloads folder" : "Backup saved");
 }
 document.addEventListener("change", e => {
   if (e.target.id !== "restore-file" || !e.target.files[0]) return;
@@ -66,6 +65,7 @@ document.addEventListener("change", e => {
   r.onload = () => {
     try {
       const d = JSON.parse(r.result);
+      if (d.app === "privateer-life" && typeof mergeLife === "function"){ mergeLife(d).then(n => { closeOverlay(); toast(n ? `Merged: ${n} habit${n>1?"s":""} added` : "Merged"); }); return; }
       if (d.app !== "dh-offseason-tracker" || !Array.isArray(d.sessions)) throw new Error("bad");
       pendingRestore = d;
       const box = $("#restorebox") || (openSheet(`<div class="sheethead"><div><span class="label">Backup</span><h2 class="t30">Restore</h2></div>${closeBtn}</div><div id="restorebox"></div>`), $("#restorebox"));
@@ -79,6 +79,7 @@ async function doRestore(how){
   if (!pendingRestore) return;
   const b = pendingRestore; let added = 0, updated = 0;
   if (!(await safetyCopy(how==="replace" ? "Before Restore" : "Before Merge"))){ toast("Couldn't save a safety copy first, so nothing changed."); return; }
+  if (b.life && typeof Life !== "undefined"){ if (how==="replace"){ Life.habits = []; Life.days = {}; Life.notes = {}; } await mergeLife(b.life); }
   if (how==="replace"){
     COLLS.forEach(cn => Store[cn] = b[cn]||[]); Store.settings = Object.assign({offset:0}, b.settings||{});
   } else {
