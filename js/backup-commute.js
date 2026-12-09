@@ -41,21 +41,24 @@ async function backupData(){
 }
 async function doBackup(){
   const data = await backupData();
-  const text = JSON.stringify(data, null, 1);
-  const name = `dh-tracker-backup-${ymd(new Date())}.txt`;
+  const text = JSON.stringify(data, null, 1), day = ymd(new Date());
+  const name = `dh-tracker-backup-${day}.txt`;
+  // one tap saves both files: the race log and, kept apart, the Life file
+  const life = typeof Life !== "undefined" ? {text: JSON.stringify(Life.data(), null, 1), name: `privateer-life-backup-${day}.txt`} : null;
   let how = null;
   try {
-    const file = new File([text], name, {type:"text/plain"});
-    if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:"DH tracker backup"}); how = "shared"; }
+    const files = [new File([text], name, {type:"text/plain"})].concat(life ? [new File([life.text], life.name, {type:"text/plain"})] : []);
+    if (navigator.canShare && navigator.canShare({files})) { await navigator.share({files, title:"Privateer backup"}); how = "shared"; }
   } catch(e){
     if (e && e.name === "AbortError") return; // closed the share menu
   }
   if (!how){
-    try { downloadFile(new Blob([text], {type:"text/plain"}), name); how = "download"; }
+    try { downloadFile(new Blob([text], {type:"text/plain"}), name); if (life) await new Promise(r => setTimeout(() => { downloadFile(new Blob([life.text], {type:"text/plain"}), life.name); r(); }, 400)); how = "download"; }
     catch(e){ toast("Couldn't save the backup. Try again."); return; }
   }
   try { await Store.setSettings({lastBackup: Date.now()}); } catch(e){}
-  toast(how === "download" ? "Backup saved to your Downloads folder" : "Backup saved");
+  if (life){ Life.lastBackup = Date.now(); try { await Life.save(); } catch(e){} }
+  toast(how === "download" ? `Backup saved to your Downloads folder${life ? " (2 files)" : ""}` : "Backup saved");
 }
 document.addEventListener("change", e => {
   if (e.target.id !== "restore-file" || !e.target.files[0]) return;
