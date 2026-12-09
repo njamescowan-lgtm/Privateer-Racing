@@ -1,6 +1,6 @@
 "use strict";
 /* ============ Life: personal habits, kept apart from racing ============
-   Life habits, their names and the evening Grateful For line live in their own store ("life").
+   Life habits, their names and the Grateful For line (entered in the Daily Check-In) live in their own store ("life").
    Nothing here is in COLLS or settings, so the crew, the race backup and safety copies never see it.
    Water, Vitamins, Meditation, Lights Out and Mood Tonight stay in the race data (the crew reads them)
    and are only shown and logged here. */
@@ -43,48 +43,26 @@ function medRow(c){
   return `<div class="todayrow habrow" style="cursor:default"><span class="grow mw0"><b>Meditation</b> <span class="muted">· ${n} of ${g}</span>${stripeGauge(n/g)}</span>
     <button class="btn sm ghost" data-act="mindlog" data-k="happier">Happier</button><button class="btn sm primary" data-act="mindlog" data-k="med">Meditation</button></div>`;
 }
-function eveningRow(ds){
-  const d = dailyFor(ds)||{}, done = !!(d.moodPM || lifeNote(ds).grateful);
-  const chev = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
-  return `<button class="todayrow cirow${done?" done":""}" data-act="evening"><span class="ciarc" aria-hidden="true"><span class="cihalf l on"><i></i></span><span class="cihalf r${done?" on":""}"><i></i></span><span class="cihz"></span></span><span class="grow"><b>Evening</b></span>${chev}</button>`;
-}
 function lifeTargets(){
   return targetsList(true) + `<span class="label">Life Habits</span><div class="tglist">${Life.habits.map(h => `<div class="tgrow"><span>${esc(h.t)} <button type="button" class="linkbtn small" data-act="lifedel" data-k="${esc(h.k)}">Remove</button></span><div class="tgstep"><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="-1" aria-label="Lower ${esc(h.t)}">−</button><output class="num">${esc(h.tg)}</output><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="1" aria-label="Raise ${esc(h.t)}">+</button></div></div>`).join("")}</div>
     <form class="row g8 lifeadd"><div class="field f1" style="margin:0"><input id="life-new" maxlength="30" aria-label="New Habit"></div><button class="btn sm primary">Add Habit</button></form>`;
 }
+let lifeRange = lsGet("dh-lrange", "wk");
 const lifeOpen = {}; // Targets and Backup stay open across re-renders
 document.addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.life; if (k) lifeOpen[k] = e.target.open; }, true);
 function renderLife(c){
   const ds = todayKey(), days = monWeek(0);
   let h = `<h2 style="font-size:40px;font-weight:800;text-transform:uppercase;line-height:1">Life</h2>`;
-  h += `<section class="stack g8">${habitsRow(c)}${medRow(c)}${eveningRow(ds)}</section>`;
+  h += `<section class="stack g8">${habitsRow(c)}${medRow(c)}</section>`;
   if (Life.habits.length) h += `<div class="row wrap g8">${Life.habits.map(x => lifeTile(x, ds, days)).join("")}</div>`;
-  h += `<section class="card stack"><span class="label">This Week</span>${habitGrid(days, "life")}</section>`;
+  h += `<div class="seg" role="tablist" style="display:flex">${[["wk","Week"],["4wk","4 Weeks"]].map(([v,t]) => `<button data-act="liferange" data-v="${v}" aria-pressed="${lifeRange===v}" class="f1">${t}</button>`).join("")}</div>`;
+  if (lifeRange==="4wk"){ const d28 = lastNDays(28); h += `<section class="card stack g14"><span class="label">Last 4 Weeks · ${esc(fmtD(parseYmd(d28[0])))} to today</span>${habitGridN(d28, "life")}${sleepChartN(d28)}${checkinStrips(d28)}${weightRowN(d28)}</section>`; }
+  else h += `<section class="card stack g14"><span class="label">This Week</span>${habitGrid(days, "life")}${sleepChart(days)}${checkinStrips(days)}${weightRowN(days)}</section>`;
+  h += weightCard();
   h += `<details class="ref card" data-life="tg" ${lifeOpen.tg?"open":""}><summary>Targets</summary><div class="stack mt10">${lifeTargets()}</div></details>`;
   h += `<details class="ref card" data-life="bk" ${lifeOpen.bk?"open":""}><summary>Life Backup</summary><div class="stack mt10"><div class="small muted">${Life.lastBackup?`Last backup: ${esc(fmtDow(new Date(Life.lastBackup)))}`:"No backup yet"}</div>
     <div class="row wrap"><label class="btn sm ghost" for="life-file">Restore Life</label><input id="life-file" type="file" accept=".txt,.json,text/plain,application/json" hidden></div></div></details>`;
   view.innerHTML = h;
-}
-
-/* ----- Evening: Mood Tonight (shared with the crew) and Grateful For (Life only) ----- */
-function openEvening(ds){
-  ds = ds || todayKey(); const d = dailyFor(ds) || {}; const st = {moodPM: d.moodPM ?? null};
-  openSheet(`<div class="sheethead"><div><span class="label">${esc(fmtDow(parseYmd(ds)))}</span><h2 class="t30">Evening</h2></div>${closeBtn}</div>
-    <div class="field"><label>Mood Tonight</label><div class="scale" id="ev-pm">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-pressed="${st.moodPM===n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>Low</span><span>Great</span></div></div>
-    <div class="field"><label for="ev-g">Grateful For</label><input id="ev-g" maxlength="120" value="${esc(lifeNote(ds).grateful||"")}"></div>
-    <button class="btn primary block" data-act="evesave" data-d="${esc(ds)}">Save</button>`);
-  overlay._eve = st;
-  const g = $("#ev-pm"); tintScale(g, "mood");
-  g.addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = Number(b.dataset.v); st.moodPM = st.moodPM===v ? null : v; g.querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(Number(x.dataset.v)===st.moodPM))); });
-}
-async function saveEvening(ds){
-  const st = overlay._eve || {}, gr = ($("#ev-g")||{value:""}).value.trim(), ex = dailyFor(ds);
-  try {
-    if ((ex && ex.moodPM) !== st.moodPM && (ex || st.moodPM)) await Store.put("daily", Object.assign({}, ex||{}, {id: ex ? ex.id : "d"+ds.replace(/-/g,""), date:ds, moodPM: st.moodPM, savedAt: ex ? ex.savedAt : Date.now()}));
-    const n = Object.assign({}, Life.notes[ds]); if (gr) n.grateful = gr; else delete n.grateful;
-    if (Object.keys(n).length) Life.notes[ds] = n; else delete Life.notes[ds];
-    await Life.save(); closeOverlay(); toast("Saved");
-  } catch(e){ toast("Couldn't save. Try again."); }
 }
 
 /* ----- Life restore (merge only: nothing on the phone is lost). The main Backup saves the Life file too. ----- */
@@ -111,12 +89,11 @@ document.addEventListener("submit", async e => {
 
 TEAM.clicks.push(async (a, t) => {
   if (a==="lifetab"){ tab = "life"; lsSet("dh-tab", tab); closeOverlay(); render(); window.scrollTo(0,0); return true; }
-  if (a==="evening"){ openEvening(t.dataset.d); return true; }
-  if (a==="evesave"){ await saveEvening(t.dataset.d || todayKey()); return true; }
   if (a==="lifetap" || a==="lifeday"){ const ds = a==="lifeday" ? t.dataset.d : todayKey(), k = t.dataset.k; if (!ds || ds > todayKey() || !lifeHabit(k)) return true;
     const o = Object.assign({}, Life.days[ds]); if (o[k]) delete o[k]; else o[k] = 1;
     if (Object.keys(o).length) Life.days[ds] = o; else delete Life.days[ds];
     await Life.save(); return true; }
+  if (a==="liferange"){ lifeRange = t.dataset.v==="4wk" ? "4wk" : "wk"; lsSet("dh-lrange", lifeRange); render(); return true; }
   if (a==="lifetg"){ const h = lifeHabit(t.dataset.k); if (!h) return true; h.tg = Math.min(7, Math.max(1, h.tg + Number(t.dataset.d))); await Life.save(); return true; }
   if (a==="lifedel"){ const i = Life.habits.findIndex(h => h.k===t.dataset.k); if (i<0) return true; const h = Life.habits[i]; Life.habits.splice(i, 1); await Life.save();
     toast(`${h.t} removed`, {undo: async () => { Life.habits.splice(Math.min(i, Life.habits.length), 0, h); await Life.save(); }}); return true; }
