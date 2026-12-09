@@ -219,6 +219,10 @@ let failures = [];
       const mc = await app(() => mindCard.toString()); if (mc.includes("mindgoal")) throw new Error("meditation goal chips should live in Settings only");
       if (r[0] !== 6 || r[1] !== 3500) throw new Error(`targets not saved ${r}`);
     });
+    await step("Today water row shows exact 250 ml totals", async () => {
+      const t = await app(async () => { const ds = todayKey(), ex = dailyFor(ds); await Store.put("daily", Object.assign({}, ex||{}, {id: ex ? ex.id : "d"+ds.replace(/-/g,""), date:ds, water:1250})); const h = habitsRow({today: new Date()}); await Store.put("daily", Object.assign({}, dailyFor(ds), {water: (ex||{}).water || 0})); return h; });
+      if (!t.includes("1.25 of ")) throw new Error("water total rounded: " + t.slice(0, 200));
+    });
     await step("rest days use the Rest Day Water target", async () => {
       const r = await app(() => { const days = Array.from({length:21}, (_,i) => ymd(addDays(new Date(), i))); const rest = days.find(isRestDay), train = days.find(k => plannedFor(parseYmd(k)).some(it => !it.opt)); return [rest, train, rest && waterGoal(rest), train && waterGoal(train)]; });
       if (!r[0] || !r[1] || r[2] !== 2500 || r[3] < 3000) throw new Error(`water goals ${r}`);
