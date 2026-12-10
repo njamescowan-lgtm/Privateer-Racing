@@ -329,7 +329,7 @@ async function teamClick(a, t){
     case "goalpreset": { const p = GOAL_PRESETS.find(x=>x.text===t.dataset.t); if (p) await Store.put("goals", {text:p.text, roles:p.roles, done:false, savedAt:Date.now()}); openGoals(); toast("Goal added"); return true; }
     case "goaldone": { const g = Store.goals.find(x=>x.id===t.dataset.id); if (g){ await Store.put("goals", Object.assign({}, g, {done:!g.done, doneAt:g.done?null:Date.now()})); if (!g.done) toast("Goal done. Big win."); } openGoals(); return true; }
     case "goaldel": await Store.del("goals", t.dataset.id); openGoals(); return true;
-    case "gotoprog": tab = "log"; logSub = "progress"; lsSet("dh-tab", tab); lsSet("dh-logsub", logSub); render(); window.scrollTo(0,0); return true;
+    case "gotoprog": tab = "race"; lsSet("dh-tab", tab); render(); window.scrollTo(0,0); return true;
     case "startmini": closeOverlay(); miniNext = true; startRun(t.dataset.w); return true;
     case "startbw": closeOverlay(); miniNext = 2; startRun(t.dataset.w); return true;
     case "snaprestore": await offerSnapRestore(t.dataset.i); return true;

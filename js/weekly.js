@@ -19,12 +19,12 @@ function wkDrawer(ds, it){
     ${it.rate ? `<div class="dqrate">${[1,2,3,4,5].map(n => `<button type="button" data-wkx="rate" data-d="${esc(ds)}" data-k="${esc(it.k)}" data-r="${n}" aria-label="${n}" aria-pressed="${r===n}" class="${r && n<=r ? "on" : ""}">${lico("chili", 24)}</button>`).join("")}</div>` : ""}
     <div class="field" style="margin:0"><input class="wknote" data-d="${esc(ds)}" data-k="${esc(it.k)}" maxlength="80" value="${esc(lifeHNote(ds, it.k))}" placeholder="Note" aria-label="Note: ${esc(it.t)}"></div></div>`;
 }
-function wkHtml(){
+function wkHtml(page){
   const days = monWeek(wkOff), today = todayKey(), its = wkStats(days), raised = its.filter(x => x.full).length;
   const arrow = (d, dis, lbl, path) => `<button type="button" class="iconbtn" data-wkx="wk" data-v="${d}" aria-label="${lbl}" ${dis?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></button>`;
   const d0 = parseYmd(days[0]), d6 = parseYmd(days[6]);
-  let h = `<div class="dqhead wkhead"><div class="dqtop"><div class="dqttl"><span class="dqslash" aria-hidden="true"><i></i><i></i><i></i><i></i></span><h2>Weekly Alignment</h2></div>${closeBtn}</div>
-    <div class="dqplate"><div class="dqpl"><span class="dqdd num">${String(d0.getDate()).padStart(2,"0")}</span><span class="dqmm"><span>${MON[d0.getMonth()]}</span><span>To ${d0.getMonth()===d6.getMonth() ? "" : MON[d6.getMonth()]+" "}${d6.getDate()}</span></span></div><div class="dqnav">${arrow(-1, wkOff<=-52, "Previous week", "M15 6l-6 6 6 6")}${arrow(1, wkOff>=0, "Next week", "M9 6l6 6-6 6")}</div></div>
+  let h = `<div class="dqhead wkhead"><div class="dqtop"><div class="dqttl"><span class="dqslash" aria-hidden="true"><i></i><i></i><i></i><i></i></span><h2>Weekly Alignment</h2></div>${page ? "" : closeBtn}</div>
+    <div class="dqplate"><div class="dqpl"><span class="dqdd num">${String(d0.getDate()).padStart(2,"0")}</span><span class="dqmm"><span>${MON[d0.getMonth()]}</span><span>To ${d0.getMonth()===d6.getMonth() ? "" : MON[d6.getMonth()]+" "}${d6.getDate()}</span></span></div><div class="dqnav">${arrow(-1, wkOff<=wkMinOff(), "Previous week", "M15 6l-6 6 6 6")}${arrow(1, wkOff>=0, "Next week", "M9 6l6 6-6 6")}</div></div>
     ${wkOff<0 ? `<button type="button" class="linkbtn small dqtoday" data-wkx="wk" data-v="0">Back To This Week</button>` : ""}
     <div class="wkfleet" aria-label="${raised} of ${its.length} flags raised">${its.map(it => flagPole(it.tg ? it.n/it.tg : 0, true)).join("")}<span class="wkcount num">${raised}<small>/${its.length}</small></span></div></div>`;
   h += `<div class="wkrows"><div class="wkdays">${days.map(ds => `<span class="${ds===today?"now":""}">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}</div>`;
@@ -36,13 +36,13 @@ function wkHtml(){
   return h;
 }
 function openWeekly(off){ wkOff = off!=null ? off : 0; wkOpen = null; openSheet(`<div id="wkbox">${wkHtml()}</div>`); overlay.querySelector(".sheet").classList.add("dqsheet", "wksheet"); }
-const wkDraw = () => { const b = $("#wkbox"); if (b) b.innerHTML = wkHtml(); };
+const wkDraw = () => { const b = $("#wkbox"); if (b) b.innerHTML = wkHtml(b.classList.contains("wkpage")); };
 async function wkSetLife(ds, k, on){ const o = Object.assign({}, Life.days[ds]);
   if (on) o[k] = 1; else { delete o[k]; [Life.rates, Life.hnotes].forEach(m => { if (m[ds]){ delete m[ds][k]; if (!Object.keys(m[ds]).length) delete m[ds]; } }); }
   if (Object.keys(o).length) Life.days[ds] = o; else delete Life.days[ds]; await Life.save(); }
 document.addEventListener("click", async e => {
   const b = e.target.closest && e.target.closest("[data-wkx]"); if (!b || b.disabled) return; const w = b.dataset.wkx, ds = b.dataset.d, k = b.dataset.k;
-  if (w==="wk"){ const v = Number(b.dataset.v); wkOff = v===0 ? 0 : Math.max(-52, Math.min(0, wkOff + v)); wkOpen = null; wkDraw(); return; }
+  if (w==="wk"){ const v = Number(b.dataset.v); wkOff = v===0 ? 0 : Math.max(wkMinOff(), Math.min(0, wkOff + v)); wkOpen = null; if (b.closest(".wkpage")){ render(); window.scrollTo(0,0); } else wkDraw(); return; }
   if (!ds || ds > todayKey()) return;
   const cur = dailyFor(ds) || {}, put = patch => Store.put("daily", Object.assign({}, cur, patch, {id: cur.id || "d"+ds.replace(/-/g,""), date:ds, savedAt: cur.savedAt || Date.now()}));
   if (w==="tap" && k==="water"){
