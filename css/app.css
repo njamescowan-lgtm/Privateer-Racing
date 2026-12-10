@@ -611,5 +611,5 @@ main .recap [data-act="recapwk"]{visibility:hidden}
 .wkrow.full .wkn b{color:var(--g2)}
 .wkrow.full .wkp.on{background:var(--g2)}.wkrow.full .wkp.mini{background:linear-gradient(to top,var(--g2) 50%,var(--surface2) 50%)}
 /* row icon: gold once the week has progress, green when the goal is hit */
-.wkrow.some .wkname .ico{background:var(--s4);color:#141414;box-shadow:none}
-.wkrow.full .wkname .ico{background:var(--g2);color:#fff;box-shadow:none}
+.wkrow.some .wkname .ico{background:#000;color:var(--s4);box-shadow:0 0 0 2px var(--s4)}
+.wkrow.full .wkname .ico{background:#000;color:#5FC46D;box-shadow:0 0 0 2px var(--g2)}
