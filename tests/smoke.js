@@ -386,6 +386,10 @@ let failures = [];
       if (!lb) throw new Error("+ Log Activity missing on Today");
       if (await page.$("#tab-log")) throw new Error("Log tab should be gone");
     });
+    await step("ISO week numbers on Weekly Alignment", () => app(() => {
+      const c = [["2026-12-07",50],["2026-12-13",50],["2025-12-29",1],["2027-01-03",53],["2027-01-04",1],["2021-01-03",53]].filter(([d,w]) => isoWeek(parseYmd(d)) !== w);
+      if (c.length) throw new Error("iso week wrong for " + c.map(x=>x[0]).join(", "));
+    }));
     await step("Crew lives on the Race tab", async () => {
       if (await page.$("#tab-team")) throw new Error("Crew tab should be gone");
       await page.click("#tab-race"); const t = await page.textContent("main"); if (!t.includes("Head Coach") || !t.includes("Crew")) throw new Error("crew rows missing on Race");
