@@ -42,9 +42,9 @@ let failures = [];
     }, SAMPLE));
     await page.reload(); await page.waitForFunction(() => window.PR_EVAL && window.PR_EVAL("Store.ready"));
     await step("boot", async () => { const n = await app(() => Store.sessions.length); if (n < 3) throw new Error("sample data did not persist"); });
-    for (const t of ["today", "cal", "race", "life", "log"]) await step(`tab ${t}`, () => page.click(`#tab-${t}`));
+    for (const t of ["today", "weekly", "life", "cal", "race"]) await step(`tab ${t}`, () => page.click(`#tab-${t}`));
     for (const r of ["wk", "4wk"]) await step(`progress ${r}`, () => app(r => { tab = "log"; logSub = "progress"; progRange = r; render(); }, r));
-    await step("progress season", async () => { await app(() => { tab = "log"; logSub = "progress"; progRange = "season"; render(); }); const t = await page.textContent("main"); for (const w of ["DH-Bike Hours", "Streaks", "Benchmarks"]) if (!t.includes(w)) throw new Error(`${w} missing on Season`);
+    await step("progress season", async () => { await app(() => { tab = "race"; render(); }); const t = await page.textContent("main"); for (const w of ["DH-Bike Hours", "Streaks", "Benchmarks"]) if (!t.includes(w)) throw new Error(`${w} missing on Season`);
       if (await page.$(".plegend")) throw new Error("legend should be gone");
       const nf = await page.$$eval(".pflag", e => e.length), nr = await app(() => racesSorted().filter(r => r.date >= ymd(START)).length);
       if (nf !== nr) throw new Error(`race flags ${nf} vs races ${nr}`);
@@ -70,7 +70,7 @@ let failures = [];
       if (await page.$(".recap .daytap")) throw new Error("check-in results should be on Life, not Progress");
       await app(() => closeOverlay());
     });
-    await step("log list", () => app(() => { tab = "log"; logSub = "log"; render(); }));
+    await step("log list", () => app(() => { tab = "cal"; planView = "history"; render(); if (!document.querySelector("main .hist, main .empty")) throw new Error("history list missing"); }));
     for (const r of ["coach", "tm", "trainer", "scout", "mech", "fuel", "psych"]) await step(`crew ${r}`, () => app(k => { tab = "team"; teamRole = k; render(); }, r));
     await app(() => { tab = "today"; render(); });
     for (const [fn, ...args] of OPENERS) { await step(`sheet ${fn}(${args.map(a => JSON.stringify(a)).join(",")})`, () => app(([fn, args]) => {
@@ -107,7 +107,7 @@ let failures = [];
       await Store.del("sessions", "t-shift", {quiet:1});
     }));
     await step("settings lists safety copies", () => app(async () => { openSettings(); await new Promise(r => setTimeout(r, 300)); if (!document.querySelector('#snaplist [data-act="snaprestore"]')) throw new Error("no copies listed"); closeOverlay(); }));
-    if (process.env.SHOTS) for (const t of ["today", "cal", "race", "life", "log"]) { await page.click(`#tab-${t}`); await page.waitForTimeout(300); await page.screenshot({path: path.join(process.env.SHOTS, `${scheme}-${t}.png`), fullPage: true}); }
+    if (process.env.SHOTS) for (const t of ["today", "weekly", "life", "cal", "race"]) { await page.click(`#tab-${t}`); await page.waitForTimeout(300); await page.screenshot({path: path.join(process.env.SHOTS, `${scheme}-${t}.png`), fullPage: true}); }
     await step("season blocks: B races train through, 7-week A block", () => app(() => {
       const keep = Store.races; const sun = w => ymd(addDays(START, w*7+6));
       Store.races = [{id:"b1", name:"B1", date:sun(30), days:1, pri:"B"}, {id:"b2", name:"B2", date:sun(36), days:1, pri:"B"}, {id:"a1", name:"A1", date:sun(40), days:1, pri:"A"}];
@@ -334,7 +334,7 @@ let failures = [];
       if (await page.$("#dq-eve, #dq-pm, #dq-g")) throw new Error("Daily Alignment should have no Evening section");
       await app(() => { closeOverlay(); tab = "today"; render(); });
       await page.click('[data-act="weekly"]');
-      if (!(await page.textContent(".sheet")).includes("Weekly Alignment")) throw new Error("sheet should be Weekly Alignment");
+      if (!(await page.textContent("main")).includes("Weekly Alignment") || (await page.getAttribute("#tab-weekly", "aria-selected")) !== "true") throw new Error("Weekly Alignment row should open the Weekly page");
       const t = await app(() => todayKey());
       await page.click(`[data-wkx="tap"][data-k="al1"][data-d="${t}"]`); await page.waitForTimeout(150);
       await page.click('[data-wkx="rate"][data-k="al1"][data-r="3"]'); await page.waitForTimeout(150);
@@ -367,6 +367,24 @@ let failures = [];
       await app(() => { closeOverlay(); tab = "today"; render(); });
       if (!(await page.$('.wkrowwrap [data-act="water"]'))) throw new Error("+250 ml missing on the Weekly row");
       if (await page.$(".cipips")) throw new Error("AM / PM chips should be gone");
+    });
+    await step("tabs: Weekly page goes back to the first log, Monthly is calendar months, history on Plan, season on Race", async () => {
+      const keep = await app(() => JSON.stringify(Life.days));
+      const r = await app(async () => { closeOverlay(); Life.days["2025-01-06"] = {zz:1}; await Life.save();
+        tab = "weekly"; wkOff = 0; render(); const minW = wkMinOff();
+        tab = "life"; lifeMoOff = 0; render(); const mon = document.querySelector(".marange").textContent, nDays = moDays(0).length;
+        return [minW < -52, mon.startsWith(MONTHS[new Date().getMonth()]), nDays === new Date(new Date().getFullYear(), new Date().getMonth()+1, 0).getDate(), moMinOff() <= -11]; });
+      await page.click('.mawks [data-act="gowk"]');
+      const w = await app(() => [tab, wkOff <= 0, !!document.querySelector("main .wkpage"), !document.querySelector('main .wkpage [data-act="close"]')]);
+      await page.click('main .wkpage [aria-label="Previous week"]'); const w2 = await app(() => wkOff);
+      await app(() => { tab = "race"; render(); }); const rt = await page.textContent("main");
+      await app(() => { tab = "today"; render(); }); const lb = !!(await page.$('main [data-act="quicklog"]'));
+      await app(async k => { Life.days = JSON.parse(k); await Life.save(); wkOff = 0; }, keep);
+      if (r.join() !== "true,true,true,true") throw new Error(`limits/month ${r}`);
+      if (w.join() !== "weekly,true,true,true" || !(w2 < 0)) throw new Error(`week chip ${w} ${w2}`);
+      if (!rt.includes("Season") || !rt.includes("Benchmarks")) throw new Error("Season should be on Race");
+      if (!lb) throw new Error("+ Log Activity missing on Today");
+      if (await page.$("#tab-log")) throw new Error("Log tab should be gone");
     });
     await step("Crew lives on the Race tab", async () => {
       if (await page.$("#tab-team")) throw new Error("Crew tab should be gone");

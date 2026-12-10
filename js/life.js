@@ -39,20 +39,22 @@ function lifeTargets(){
   return targetsList(true) + `<span class="label">Life Habits</span><div class="tglist">${Life.habits.map(h => `<div class="tgrow"><span><input class="lifename" data-k="${esc(h.k)}" maxlength="30" value="${esc(h.t)}" aria-label="Name: ${esc(h.t)}"> <button type="button" class="linkbtn small" data-act="lifedel" data-k="${esc(h.k)}">Remove</button> <button type="button" class="linkbtn small" data-act="liferateon" data-k="${esc(h.k)}" aria-pressed="${!!h.rate}" aria-label="Rating" style="vertical-align:middle;color:${h.rate?"var(--s1)":"var(--muted)"}">${CHILI.replace(/34/g,"18")}</button><input class="lifewhen" data-k="${esc(h.k)}" maxlength="24" value="${esc(h.when||"")}" placeholder="When" aria-label="When: ${esc(h.t)}"></span><div class="tgstep"><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="-1" aria-label="Lower ${esc(h.t)}">−</button><output class="num">${esc(h.tg)}</output><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="1" aria-label="Raise ${esc(h.t)}">+</button></div></div>`).join("")}</div>
     <form class="row g8 lifeadd"><div class="field f1" style="margin:0"><input id="life-new" maxlength="30" aria-label="New Habit"></div><button class="btn sm primary">Add Habit</button></form>`;
 }
-let lifeMoOff = 0; // Monthly Alignment: 0 = the 4 Mon-Sun weeks ending this week, -1 = the 4 before that
+let lifeMoOff = 0; // Monthly Alignment: 0 = this calendar month, -1 = last month
 const lifeOpen = {}; // Targets and Backup stay open across re-renders
 document.addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.life; if (k) lifeOpen[k] = e.target.open; }, true);
-const moDays = off => [-3, -2, -1, 0].flatMap(w => monWeek(w + 4*off));
-/* Life tab = Monthly Alignment: training, habits, sleep, mood and weight over 4 weeks, view only (log in Weekly Alignment) */
+const moDays = off => { const t = new Date(), a = new Date(t.getFullYear(), t.getMonth() + off, 1), n = new Date(a.getFullYear(), a.getMonth()+1, 0).getDate(); return Array.from({length:n}, (_,i) => ymd(new Date(a.getFullYear(), a.getMonth(), i+1))); };
+/* Life tab = Monthly Alignment: one calendar month of training, habits, sleep, mood and weight, view only; tap a week to fix it on Weekly */
 function renderLife(c){
-  const days = moDays(lifeMoOff), d0 = parseYmd(days[0]), d1 = parseYmd(days[27]);
-  const rows = habitRows().concat(habitRows("life")), met = rows.filter(r => days.filter(r.on).length >= r.tg*4).length;
+  const days = moDays(lifeMoOff), d0 = parseYmd(days[0]), last = days[days.length-1], f = days.length/7, thisMon = monOf(todayKey());
+  const weeks = []; days.forEach(ds => { const m = ymd(monOf(ds)); if (!weeks.includes(m)) weeks.push(m); });
+  const rows = habitRows().concat(habitRows("life")), met = rows.filter(r => days.filter(r.on).length >= Math.round(r.tg*f)).length;
   const arrow = (d, dis, lbl, path) => `<button type="button" class="iconbtn" data-act="lifemo" data-d="${d}" aria-label="${lbl}" ${dis?"disabled":""}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></button>`;
   let h = `<h2 style="font-size:40px;font-weight:800;text-transform:uppercase;line-height:1">Monthly Alignment</h2>`;
-  h += `<section class="card stack g14"><div class="maplate"><span class="marange">${esc(MON[d0.getMonth()])} ${d0.getDate()} <small class="muted">To</small> ${esc(MON[d1.getMonth()])} ${d1.getDate()}</span><span class="row g6">${arrow(-1, lifeMoOff<=-13, "Previous 4 weeks", "M15 6l-6 6 6 6")}${arrow(1, lifeMoOff>=0, "Next 4 weeks", "M9 6l6 6-6 6")}</span></div>
+  h += `<section class="card stack g14"><div class="maplate"><span class="marange">${esc(MONTHS[d0.getMonth()])} <small class="muted">${d0.getFullYear()}</small></span><span class="row g6">${arrow(-1, lifeMoOff<=moMinOff(), "Previous month", "M15 6l-6 6 6 6")}${arrow(1, lifeMoOff>=0, "Next month", "M9 6l6 6-6 6")}</span></div>
     ${lifeMoOff<0 ? `<button type="button" class="linkbtn small" style="align-self:flex-start" data-act="lifemo" data-d="0">Back To This Month</button>` : ""}
-    <div class="mafleet" aria-label="${met} of ${rows.length} flags raised">${rows.map(r => flagPole(r.tg ? days.filter(r.on).length/(r.tg*4) : 0, true)).join("")}<span class="wkcount num">${met}<small>/${rows.length}</small></span></div></section>`;
-  h += `<section class="card stack g14">${habitGridN(days)}${timeRowsN(days)}${visionRowN(days)}<div class="row between small"><b>DH-Bike Hours</b><span class="muted">${dhHrs(dhMinutes(days[0], days[27]))} h</span></div></section>`;
+    <div class="mafleet" aria-label="${met} of ${rows.length} flags raised">${rows.map(r => flagPole(r.tg ? days.filter(r.on).length/Math.max(1, Math.round(r.tg*f)) : 0, true)).join("")}<span class="wkcount num">${met}<small>/${rows.length}</small></span></div>
+    <div class="mawks">${weeks.filter(m => m <= todayKey()).map(m => `<button type="button" class="chip" data-act="gowk" data-v="${Math.round((parseYmd(m) - thisMon)/(7*86400000))}">Week of ${esc(fmtD(parseYmd(m)))}</button>`).join("")}</div></section>`;
+  h += `<section class="card stack g14">${habitGridN(days)}${timeRowsN(days)}${visionRowN(days)}<div class="row between small"><b>DH-Bike Hours</b><span class="muted">${dhHrs(dhMinutes(days[0], last))} h</span></div></section>`;
   h += `<section class="card stack g14">${habitGridN(days, "life")}</section>`;
   h += `<section class="card stack g14">${sleepChartN(days)}${checkinStrips(days)}${weightRowN(days)}</section>`;
   h += weightCard();
@@ -111,7 +113,7 @@ TEAM.clicks.push(async (a, t) => {
     const ni = $("#lh-note"); if (ni) await setLifeHNote(ds, k, ni.value);
     Life.rates[ds] = Object.assign({}, Life.rates[ds], {[k]: v}); await Life.save(); closeOverlay(); return true; }
   if (a==="liferateon"){ const h = lifeHabit(t.dataset.k); if (!h) return true; if (h.rate) delete h.rate; else h.rate = 1; await Life.save(); return true; }
-  if (a==="lifemo"){ const d = Number(t.dataset.d); lifeMoOff = d===0 ? 0 : Math.max(-13, Math.min(0, lifeMoOff + d)); render(); window.scrollTo(0,0); return true; }
+  if (a==="lifemo"){ const d = Number(t.dataset.d); lifeMoOff = d===0 ? 0 : Math.max(moMinOff(), Math.min(0, lifeMoOff + d)); render(); window.scrollTo(0,0); return true; }
   if (a==="lifetg"){ const h = lifeHabit(t.dataset.k); if (!h) return true; h.tg = Math.min(7, Math.max(1, h.tg + Number(t.dataset.d))); await Life.save(); return true; }
   if (a==="lifedel"){ const i = Life.habits.findIndex(h => h.k===t.dataset.k); if (i<0) return true; const h = Life.habits[i]; Life.habits.splice(i, 1); await Life.save();
     toast(`${h.t} removed`, {undo: async () => { Life.habits.splice(Math.min(i, Life.habits.length), 0, h); await Life.save(); }}); return true; }

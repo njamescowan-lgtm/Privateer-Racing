@@ -483,7 +483,7 @@ function dqClock(t, ghost){ if (!t){ if (!ghost) return `<b class="dqnone">--:--
   }; }
 /* ----- Settings sheet (gear) and the season grid on the Plan tab ----- */
 TEAM.clicks.push(async (a) => { if (a==="settings"){ openSettings(); return true; } return false; });
-{ const _rcal = renderCal; renderCal = c => { _rcal(c); view.insertAdjacentHTML("beforeend", seasonGridCard(c)); }; }
+{ const _rcal = renderCal; renderCal = c => { _rcal(c); if (planView!=="history") view.insertAdjacentHTML("beforeend", seasonGridCard(c)); }; }
 /* ============ Title Case: every title and subtitle (house style) ============ */
 const TC_SMALL = new Set("a an the and but or nor for so yet as at by in of on per to via vs with from into onto".split(" "));
 const TC_KEEP = new Set("min h s km kg lb psi x e.g. i.e. am pm".split(" "));

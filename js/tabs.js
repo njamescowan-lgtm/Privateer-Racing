@@ -1,0 +1,47 @@
+"use strict";
+/* ============ Tabs: Today · Weekly · Monthly · Plan · Race (Dec 10) ============
+   Weekly = Weekly Alignment as a page (log or fix any past day), with the training recap and load under it.
+   Monthly = the Life tab (calendar months, view only; tap a week to fix it on Weekly).
+   Plan = Week / Month / History (History is the old Log list). The Progress page is retired: Season lives on Race. */
+
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+// how far back Weekly and Monthly go: to the first thing ever logged
+function firstLogDate(){
+  let m = todayKey();
+  const see = d => { if (d && d < m) m = d; };
+  (Store.daily||[]).forEach(x => see(x.date)); (Store.sessions||[]).forEach(x => see(x.date)); (Store.mind||[]).forEach(x => see(x.date));
+  (Store.weights||[]).forEach(x => see(x.date)); Object.keys(Life.days||{}).forEach(see);
+  return m;
+}
+const monOf = ds => { const d = parseYmd(ds); return addDays(d, -((d.getDay()+6)%7)); };
+function wkMinOff(){ const a = monOf(firstLogDate()), b = monOf(todayKey()); return Math.min(-1, -Math.round((b - a) / (7*86400000))); }
+function moMinOff(){ const a = parseYmd(firstLogDate()), b = new Date(); return Math.min(-1, -((b.getFullYear()-a.getFullYear())*12 + b.getMonth() - a.getMonth())); }
+
+/* ----- Weekly page ----- */
+function renderWeeklyPage(c){
+  let h = `<div id="wkbox" class="wkpage">${wkHtml(true)}</div>`;
+  const pw = c.wk + wkOff;
+  if (pw >= 0){ const keep = progWk; progWk = pw; try { h += weekCard(c); } finally { progWk = keep; } }
+  if (wkOff===0 && loadWeeks(c) >= 2) h += loadCard(c);
+  view.innerHTML = h;
+}
+
+/* ----- Plan › History: every activity ever logged ----- */
+function renderHistory(){
+  renderLog();
+  const t = view.querySelector("h2.t28"); if (t) t.remove();
+  view.insertAdjacentHTML("afterbegin", planSeg());
+}
+
+/* ----- Race: the season (was Progress › Season) ----- */
+{ const _rr = renderRace; renderRace = () => { _rr(); const c = current();
+    let h = ""; try { h = phaseLineCard(c) + dhSeasonCard() + streaksCard(c) + benchCard() + (typeof ptestCard==="function" ? ptestCard() : "") + testsCard() + skillsCard(c) + strengthLogCard(); } catch(e){ console.warn("season", e); }
+    view.insertAdjacentHTML("beforeend", `<h2 class="t28" style="margin-top:8px">Season</h2>${h}`); }; }
+
+/* ----- Today: + Log Activity, and the Weekly row opens the Weekly page ----- */
+{ const _wr = weeklyRow; weeklyRow = () => _wr() + `<button class="btn block ghost logbtn" data-act="quicklog">+ Log Activity</button>`; }
+TEAM.clicks.unshift(async (a, t) => {
+  if (a==="weekly"){ tab = "weekly"; wkOff = 0; wkOpen = null; lsSet("dh-tab", tab); render(); window.scrollTo(0,0); return true; }
+  if (a==="gowk"){ tab = "weekly"; wkOff = Math.max(wkMinOff(), Math.min(0, Number(t.dataset.v)||0)); wkOpen = null; lsSet("dh-tab", tab); render(); window.scrollTo(0,0); return true; }
+  if (a==="gotoprog"){ tab = "race"; lsSet("dh-tab", tab); render(); window.scrollTo(0,0); return true; }
+  return false; });

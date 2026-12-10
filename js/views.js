@@ -39,10 +39,11 @@ function render(){
   $("#hdrSub").textContent = c.phase==="M" ? (c.title||"Race season") : `Phase ${c.phase} · Week ${c.n}`;
   try { const nr = Store.ready && nextRace(c.today), hr = $("#hdrRace"); if (nr){ const d = daysTo(nr.date); hr.innerHTML = `<span>${esc(raceShort(nr))}</span><b>${d<=0?"Race day":d+" d"}</b>`; hr.hidden = false; } else hr.hidden = true; } catch(e){}
   if (!Store.ready){ view.innerHTML = `<div class="empty">Loading your training log…</div>`; return; }
-  if (tab==="progress"){ tab = "log"; logSub = "progress"; }
+  if (tab==="progress") tab = "weekly";
+  if (tab==="log"){ if (logSub==="progress") tab = "weekly"; else { tab = "cal"; planView = "history"; } }
   if (tab==="garage"){ tab = "team"; teamRole = "mech"; }
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab===tab)));
-  if (tab==="today") renderToday(c); else if (tab==="cal") renderCal(c); else if (tab==="team") renderTeam(c); else if (tab==="race") renderRace(); else if (tab==="life") renderLife(c);
+  if (tab==="today") renderToday(c); else if (tab==="cal") renderCal(c); else if (tab==="team") renderTeam(c); else if (tab==="race") renderRace(); else if (tab==="life") renderLife(c); else if (tab==="weekly") renderWeeklyPage(c);
   else { if (logSub==="progress") renderProgress(c); else renderLog(); view.insertAdjacentHTML("afterbegin", `<div class="seg" role="tablist" style="display:flex;margin-bottom:4px"><button data-act="logsub" data-v="log" aria-pressed="${logSub!=="progress"}" class="f1">Log</button><button data-act="logsub" data-v="progress" aria-pressed="${logSub==="progress"}" class="f1">Progress</button></div>`); }
 }
 
@@ -639,8 +640,9 @@ const doneElsewhere = (it, k) => { const s = doneSess(it); return !!s && s.date 
 const planIco = L => L==="S" ? "trail" : letterIco(L);
 let calMonth = null, calSel = null;
 let planView = lsGet("dh-planview", "week"), planWkOff = 0;
-const planSeg = () => `<div class="row between"><h2 class="t28">Plan</h2><div class="seg" role="tablist" style="display:flex">${[["week","Week"],["month","Month"]].map(([v,t])=>`<button data-act="planview" data-v="${v}" aria-pressed="${planView===v}">${t}</button>`).join("")}</div></div>`;
+const planSeg = () => `<div class="row between"><h2 class="t28">Plan</h2><div class="seg" role="tablist" style="display:flex">${[["week","Week"],["month","Month"],["history","History"]].map(([v,t])=>`<button data-act="planview" data-v="${v}" aria-pressed="${planView===v}">${t}</button>`).join("")}</div></div>`;
 function renderCal(c){
+  if (planView==="history") return renderHistory();
   if (planView !== "month") return renderWeekPlan(c);
   const today = new Date();
   if (!calMonth){ const base = dayIdx(today) < 0 ? START : today; calMonth = new Date(base.getFullYear(), base.getMonth(), 1); }
