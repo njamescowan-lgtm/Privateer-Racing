@@ -610,3 +610,6 @@ main .recap [data-act="recapwk"]{visibility:hidden}
 .wkband{grid-column:1/-1;grid-row:2;align-self:stretch;margin:-4px;border-radius:12px;background:color-mix(in srgb,var(--g2) 30%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--g2) 70%,transparent)}
 .wkrow.full .wkn b{color:var(--g2)}
 .wkrow.full .wkp.on{background:var(--g2)}.wkrow.full .wkp.mini{background:linear-gradient(to top,var(--g2) 50%,var(--surface2) 50%)}
+/* row icon: gold once the week has progress, green when the goal is hit */
+.wkrow.some .wkname .ico{background:var(--s4);color:#141414;box-shadow:none}
+.wkrow.full .wkname .ico{background:var(--g2);color:#fff;box-shadow:none}
