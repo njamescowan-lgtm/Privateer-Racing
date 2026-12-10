@@ -528,7 +528,7 @@ function actTiles(sel){
   const used = Store.sessions.slice().sort(byDate).map(x => x.w==="X" ? x.act : x.w).concat((Store.mind||[]).slice().sort(byDate).map(m => "mind:"+m.type));
   const recent = [...new Set(used)].filter(k => k && (ACT_TYPES.some(a=>a.k===k) || prog.includes(k) || k.startsWith("mind:"))).slice(0, 3);
   const ride = ACT_TYPES.filter(a=>a.ride).map(a=>a.k), other = ACT_TYPES.filter(a=>!a.ride).map(a=>a.k);
-  const mind = MIND_TYPES.filter(m=>m.k!=="reset").map(m=>"mind:"+m.k);
+  const mind = MIND_TYPES.filter(m=>m.k!=="reset" && !m.old).map(m=>"mind:"+m.k);
   const grp = (t, ks) => ks.length ? `<div class="stack g6"><span class="label">${t}</span><div class="acttiles">${ks.map(tile).join("")}</div></div>` : "";
   return `<div id="ac-tiles" class="stack g12">${recent.length ? grp("Recent", recent) : ""}${grp("Ride", ride)}${grp("Train", other)}
     <details class="ref"><summary>Mind And Program</summary><div class="stack" style="gap:12px;margin-top:10px">${grp("Mind", mind)}${grp("Program", prog)}</div></details></div>`;
@@ -546,7 +546,7 @@ function openActivity(o){
     <form id="actform" class="stack">
       ${ex ? "" : actTiles(sel)}<div class="field" ${ex ? "" : "hidden"}><label for="ac-type">What Did You Do?</label><select id="ac-type">
         <optgroup label="Riding and other training">${ACT_TYPES.map(a=>`<option value="${a.k}" ${a.k===sel?"selected":""}>${esc(a.name)}</option>`).join("")}</optgroup>
-        <optgroup label="Mind">${MIND_TYPES.filter(m=>m.k!=="reset").map(m=>`<option value="mind:${m.k}">${esc(m.t)}</option>`).join("")}</optgroup>
+        <optgroup label="Mind">${MIND_TYPES.filter(m=>m.k!=="reset" && !m.old).map(m=>`<option value="mind:${m.k}">${esc(m.t)}</option>`).join("")}</optgroup>
         <optgroup label="Program session done without the timer">${progOpts.map(x=>`<option value="${x}" ${x===sel?"selected":""}>${esc(optLabel(x))}</option>`).join("")}</optgroup></select></div>
       <div class="grid2"><div class="field"><label for="ac-date">Date</label><input id="ac-date" type="date" value="${esc(ex?ex.date:(o.date||ymd(new Date())))}" max="${ymd(addDays(new Date(), 1))}"></div>
         <div class="field"><label for="ac-dur">Minutes</label><input id="ac-dur" type="number" inputmode="numeric" min="0" step="5" value="${ex&&ex.dur?Math.round(ex.dur/60):""}" placeholder="e.g. 90"></div></div>

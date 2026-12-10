@@ -357,14 +357,14 @@ const wkRange = c => { const a = ymd(c.weekStart), b = ymd(addDays(c.weekStart, 
 
 /* ----- Sports psych: mind log and weekly goal ----- */
 const MIND_TYPES = [
-  {k:"med", t:"Meditation", min:10}, {k:"happier", t:"Happier", min:10}, {k:"breath", t:"Breathing", min:3},
+  {k:"med", t:"Meditation", min:10}, {k:"happier", t:"Meditation", min:10, old:1}, {k:"breath", t:"Breathing", min:3},
   {k:"imagery", t:"Imagery", min:8}, {k:"sim", t:"Race sim", min:5}, {k:"journal", t:"Journal", min:5}];
 const mindType = k => MIND_TYPES.find(m=>m.k===k) || {t:k, min:5};
 const mindGoal = () => Store.settings.mindGoal || 4;
 function mindWeek(c){ return (Store.mind||[]).filter(wkRange(c)); }
-// only meditation counts toward the weekly goal (Meditation and Happier sessions); breathing and the rest are logged but don't count
+// only meditation counts toward the weekly goal (older logs typed "happier" count as meditation too); breathing and the rest are logged but don't count
 const MED_TYPES = ["med","happier"], isMed = x => MED_TYPES.includes(x.type);
-const MED_IDEAS = ["a 10-minute Happier session", "10 minutes of quiet sitting, counting breaths", "a body scan before bed", "10 minutes: notice sounds, then thoughts, then let go"];
+const MED_IDEAS = ["10 minutes with a guided meditation", "10 minutes of quiet sitting, counting breaths", "a body scan before bed", "10 minutes: notice sounds, then thoughts, then let go"];
 function medWeek(c){ return mindWeek(c).filter(isMed); }
 function mindStreak(c){ // weeks in a row at goal; the current week never breaks it
   let n = 0; for (let w=0; w<52; w++){ const st = addDays(c.weekStart, -7*w); const a = ymd(st), b = ymd(addDays(st,6)); const k = (Store.mind||[]).filter(x=>isMed(x) && x.date>=a && x.date<=b).length; if (k >= mindGoal()) n++; else if (w===0) continue; else break; } return n; }
