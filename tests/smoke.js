@@ -196,6 +196,7 @@ let failures = [];
         if (medWeek(c).length !== 0) throw new Error("breathing counted as meditation");
         Store.mind.push({id:"m3", date:t, type:"happier", min:10});
         if (medWeek(c).length !== 1) throw new Error("Happier session should count");
+        if (document.querySelector('[data-k="happier"]') || renderLife.toString().includes("Happier") || medRow(c).includes("Happier")) throw new Error("Happier button should be gone");
         const g = habitGrid(monWeek(0), "life"); if (!g.includes(">Meditation<") || g.includes(">Mind<")) throw new Error("Habits row should read Meditation");
       } finally { Store.mind = keep; await Store.saveLocal(); }
     }));

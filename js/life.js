@@ -42,7 +42,7 @@ function lifeTile(h, ds, days){
 function medRow(c){
   const n = medWeek(c).length, g = mindGoal();
   return `<div class="todayrow habrow" style="cursor:default"><span class="grow mw0"><b>Meditation</b> <span class="muted">· ${n} of ${g}</span>${stripeGauge(n/g)}</span>
-    <button class="btn sm ghost" data-act="mindlog" data-lp="medmini" data-k="happier">Happier</button><button class="btn sm primary" data-act="mindlog" data-lp="medmini" data-k="med">Meditation</button></div>`;
+    <button class="btn sm primary" data-act="mindlog" data-lp="medmini" data-k="med">Meditation</button></div>`;
 }
 function lifeTargets(){
   return targetsList(true) + `<span class="label">Life Habits</span><div class="tglist">${Life.habits.map(h => `<div class="tgrow"><span>${esc(h.t)} <button type="button" class="linkbtn small" data-act="lifedel" data-k="${esc(h.k)}">Remove</button> <button type="button" class="linkbtn small" data-act="liferateon" data-k="${esc(h.k)}" aria-pressed="${!!h.rate}" aria-label="Rating" style="vertical-align:middle;color:${h.rate?"var(--s1)":"var(--muted)"}">${CHILI.replace(/34/g,"18")}</button><input class="lifewhen" data-k="${esc(h.k)}" maxlength="24" value="${esc(h.when||"")}" placeholder="When" aria-label="When: ${esc(h.t)}"></span><div class="tgstep"><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="-1" aria-label="Lower ${esc(h.t)}">−</button><output class="num">${esc(h.tg)}</output><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="1" aria-label="Raise ${esc(h.t)}">+</button></div></div>`).join("")}</div>
