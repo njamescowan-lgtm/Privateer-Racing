@@ -601,3 +601,5 @@ main .recap [data-act="recapwk"]{visibility:hidden}
 .mawk.now{background:var(--ink);color:var(--bg)}.mawk.now small{color:inherit;opacity:.7}
 .mawk.fut{opacity:.35;cursor:default}
 .todayacts .btn small{font-size:12px;opacity:.75;font-weight:700;margin-left:8px}
+.wpill{background:linear-gradient(to right,var(--s3) var(--wf,0%),var(--surface2) 0);color:var(--ink);border-color:var(--s3)}
+.wpill.done{background:var(--g2);border-color:var(--g2);color:#fff}

@@ -8,6 +8,7 @@ function wkItems(){
     {k:"water", t:"Water", ico:"water", tg: habTarget("water"), on: ds => habDone(dailyFor(ds), "water"), frac: ds => Math.min(1, ((dailyFor(ds)||{}).water||0) / waterGoal(ds))},
     {k:"vit", t:"Vitamins", ico:"vit", tg: habTarget("vit"), on: ds => habDone(dailyFor(ds), "vit")},
     {k:"lights", t:"Lights Out", ico:"moon", tg: habTarget("lights"), on: lightsOut, auto:1},
+    {k:"wake", t:"Wake Up", ico:"sun", tg: habTarget("wake"), on: wakeUp, auto:1},
     {k:"med", t:"Meditation", ico:"med", tg: mindGoal(), on: ds => (Store.mind||[]).some(m => m.date===ds && isMed(m)), mini: medMini},
     ...Life.habits.map(h => ({k:h.k, t:h.t, when:h.when, ico:habIco(h), tg:h.tg, rate:!!h.rate, life:1, on: ds => lifeDone(ds, h.k), mini: ds => lifeMini(ds, h.k)}))
   ];

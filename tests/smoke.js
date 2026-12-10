@@ -355,7 +355,8 @@ let failures = [];
       const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days}));
       await app(async () => { Life.habits = [{k:"lp1", t:"Press Habit", tg:1}]; Life.days = {}; await Life.save(); closeOverlay(); tab = "today"; render(); openWeekly(0); });
       const t = await app(() => todayKey()), sel = `[data-wkx="tap"][data-k="lp1"][data-d="${t}"]`;
-      const box = await page.locator(sel).boundingBox();
+      await app(() => document.querySelectorAll(".toast").forEach(x => x.remove()));
+      await page.locator(sel).scrollIntoViewIfNeeded(); const box = await page.locator(sel).boundingBox();
       await page.mouse.move(box.x + 10, box.y + 10); await page.mouse.down(); await page.waitForTimeout(800); await page.mouse.up(); await page.waitForTimeout(300);
       const a = await app(() => lifeMini(todayKey(), "lp1"));
       const toastT = await app(() => (document.querySelector(".toast") || {}).textContent || "");
@@ -366,6 +367,13 @@ let failures = [];
     await step("Today: Weekly Alignment row has +250 ml, Daily Alignment card shows the streak", async () => {
       await app(() => { closeOverlay(); tab = "today"; render(); });
       if (!(await page.$('.todayacts [data-act="water"]'))) throw new Error("+250 ml missing on Today");
+      const wf = await app(async () => { const ds = todayKey(), cur = dailyFor(ds), keep = JSON.stringify(cur || null);
+        await Store.put("daily", Object.assign({}, cur||{}, {id: cur ? cur.id : "d"+ds.replace(/-/g,""), date:ds, water: waterGoal(ds)/2})); tab = "today"; render();
+        const half = document.querySelector(".wpill").style.getPropertyValue("--wf"), d0 = document.querySelector(".wpill.done");
+        await Store.put("daily", Object.assign({}, dailyFor(ds), {water: waterGoal(ds)})); render(); const d1 = !!document.querySelector(".wpill.done");
+        const o = JSON.parse(keep); if (o) await Store.put("daily", o); else await Store.del("daily", dailyFor(ds).id, {quiet:true}); render();
+        return [half, !!d0, d1]; });
+      if (wf.join() !== "50%,false,true") throw new Error(`water pill ${wf}`);
       if (await page.$('main [data-act="weekly"]')) throw new Error("Weekly row should be gone from Today");
       if (await page.$(".cipips")) throw new Error("AM / PM chips should be gone");
     });
@@ -391,6 +399,15 @@ let failures = [];
       const c = [["2026-12-07",50],["2026-12-13",50],["2025-12-29",1],["2027-01-03",53],["2027-01-04",1],["2021-01-03",53]].filter(([d,w]) => isoWeek(parseYmd(d)) !== w);
       if (c.length) throw new Error("iso week wrong for " + c.map(x=>x[0]).join(", "));
     }));
+    await step("Wake Up counts itself from the check-in wake time", async () => {
+      const r = await app(async () => { const y = ymd(addDays(new Date(), -1)), ex = dailyFor(y), keep = JSON.stringify(ex || null), tg = sleepTargets().up;
+        try { await Store.put("daily", Object.assign({}, ex||{}, {id: ex ? ex.id : "d"+y.replace(/-/g,""), date:y, wake: tg}));
+          const a = wakeUp(y); await Store.put("daily", Object.assign({}, dailyFor(y), {wake: "09:45"})); const b = wakeUp(y);
+          openWeekly(0); const dis = !!document.querySelector('[data-wkx="tap"][data-k="wake"][disabled]'); closeOverlay();
+          return [a, b, dis, habTarget("wake"), habitRows("life").some(x => x.t==="Wake Up")]; }
+        finally { const o = JSON.parse(keep); if (o) await Store.put("daily", o); else { const e = dailyFor(y); if (e) await Store.del("daily", e.id, {quiet:true}); } } });
+      if (r.join() !== "true,false,true,5,true") throw new Error(`wake up ${r}`);
+    });
     await step("Crew lives on the Race tab", async () => {
       if (await page.$("#tab-team")) throw new Error("Crew tab should be gone");
       await page.click("#tab-race"); const t = await page.textContent("main"); if (!t.includes("Head Coach") || !t.includes("Crew")) throw new Error("crew rows missing on Race");
