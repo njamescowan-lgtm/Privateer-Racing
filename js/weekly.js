@@ -1,8 +1,8 @@
 "use strict";
-/* ============ Weekly Alignment: log habits for any day this week, watch the flags rise ============
-   Daily Alignment keeps the scales; habits live here. Life habits stay in the private Life store. */
-const WK_STYLE = window.WK_STYLE || "rows";
-let wkOff = 0, wkDay = null;
+/* ============ Weekly Alignment: log habits on any day this week, watch the flags rise ============
+   Water, Vitamins and Meditation stay in the race data; Life habits, their notes and ratings stay in the private Life store.
+   Lights Out fills itself from the check-in bedtime. */
+let wkOff = 0, wkOpen = null; // wkOpen = {d, k}: the done day whose note and rating are showing
 function wkItems(){
   return [
     {k:"water", t:"Water", ico:"water", tg: habTarget("water"), on: ds => habDone(dailyFor(ds), "water"), frac: ds => Math.min(1, ((dailyFor(ds)||{}).water||0) / waterGoal(ds))},
@@ -12,42 +12,71 @@ function wkItems(){
     ...Life.habits.map(h => ({k:h.k, t:h.t, ico:habIco(h), tg:h.tg, rate:!!h.rate, life:1, on: ds => lifeDone(ds, h.k), mini: ds => lifeMini(ds, h.k)}))
   ];
 }
-LICO.moon = '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>';
+function wkStats(days){ const today = todayKey(), its = wkItems(); its.forEach(it => { it.n = days.filter(ds => ds<=today && it.on(ds)).length; it.full = it.tg > 0 && it.n >= it.tg; }); return its; }
+function wkDrawer(ds, it){
+  const r = lifeRate(ds, it.k);
+  return `<div class="dqdrawer"><div class="row between g8"><span class="label">${esc(fmtDow(parseYmd(ds)))}${lifeMini(ds, it.k)?" · Mini":""}</span><button type="button" class="linkbtn small" data-wkx="remove" data-d="${esc(ds)}" data-k="${esc(it.k)}">Remove</button></div>
+    ${it.rate ? `<div class="dqrate">${[1,2,3,4,5].map(n => `<button type="button" data-wkx="rate" data-d="${esc(ds)}" data-k="${esc(it.k)}" data-r="${n}" aria-label="${n}" aria-pressed="${r===n}" class="${r && n<=r ? "on" : ""}">${lico("chili", 24)}</button>`).join("")}</div>` : ""}
+    <div class="field" style="margin:0"><input class="wknote" data-d="${esc(ds)}" data-k="${esc(it.k)}" maxlength="80" value="${esc(lifeHNote(ds, it.k))}" placeholder="Note" aria-label="Note: ${esc(it.t)}"></div></div>`;
+}
 function wkHtml(){
-  const days = monWeek(wkOff), today = todayKey(), its = wkItems(); its.forEach(it => { it.n = days.filter(ds => ds<=today && it.on(ds)).length; it.full = it.n >= it.tg; });
-  const raised = its.filter(x => x.full).length, sel = wkDay && days.includes(wkDay) ? wkDay : (days.includes(today) ? today : days[6]);
+  const days = monWeek(wkOff), today = todayKey(), its = wkStats(days), raised = its.filter(x => x.full).length;
   const arrow = (d, dis, lbl, path) => `<button type="button" class="iconbtn" data-wkx="wk" data-v="${d}" aria-label="${lbl}" ${dis?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></button>`;
   const d0 = parseYmd(days[0]), d6 = parseYmd(days[6]);
   let h = `<div class="dqhead wkhead"><div class="dqtop"><div class="dqttl"><span class="dqslash" aria-hidden="true"><i></i><i></i><i></i><i></i></span><h2>Weekly Alignment</h2></div>${closeBtn}</div>
-    <div class="dqplate"><div class="dqpl"><span class="dqdd num">${String(d0.getDate()).padStart(2,"0")}</span><span class="dqmm"><span>${MON[d0.getMonth()]}</span><span>${d0.getMonth()===d6.getMonth()?`To ${d6.getDate()}`:`To ${MON[d6.getMonth()]} ${d6.getDate()}`}</span></span></div><div class="dqnav">${arrow(-1, wkOff<=-52, "Previous week", "M15 6l-6 6 6 6")}${arrow(1, wkOff>=0, "Next week", "M9 6l6 6-6 6")}</div></div>
-    <div class="wkfleet" aria-label="${raised} of ${its.length} flags raised">${its.map(it => flagPole(it.n/it.tg, true)).join("")}<span class="wkcount num">${raised}<small>/${its.length}</small></span></div></div>`;
-  if (WK_STYLE==="rows"){
-    h += `<div class="wkrows"><div class="wkdays">${days.map(ds => `<span class="${ds===today?"now":""}">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}<span></span></div>`;
-    h += its.map(it => `<div class="wkrow${it.full?" full":""}"><span class="wkname"><span class="ico">${lico(it.ico, 18)}</span><b>${esc(it.t)}</b></span><span class="wkn num"><b>${it.n}</b>/${it.tg}</span>
-      <span class="wkpills">${days.map(ds => { const on = it.on(ds), mini = it.mini && it.mini(ds), fut = ds > today, f = it.frac ? it.frac(ds) : 0;
-        return `<button type="button" class="wkp${on?" on":""}${mini?" mini":""}${ds===today?" now":""}${fut?" fut":""}" ${fut||it.auto?"disabled":""} data-wkx="tap" data-d="${ds}" data-k="${esc(it.k)}" aria-pressed="${on}" aria-label="${esc(it.t)} ${esc(fmtDow(parseYmd(ds)))}"${!on && f>0 ? ` style="--wf:${Math.round(f*100)}%"` : ""}></button>`; }).join("")}</span></div>`).join("") + `</div>`;
-  } else {
-    h += `<div class="wkstrip">${days.map(ds => { const n = its.filter(it => it.on(ds)).length, fut = ds > today, d = parseYmd(ds);
-      return `<button type="button" class="wks${ds===sel?" sel":""}${ds===today?" now":""}" data-wkx="day" data-d="${ds}" ${fut?"disabled":""}><small>${"MTWTFSS"[(d.getDay()+6)%7]}</small><b class="num">${d.getDate()}</b><i style="--f:${fut?0:n/its.length}"></i></button>`; }).join("")}</div>`;
-    h += `<div class="dqgrid">${its.map(it => { const on = it.on(sel), mini = it.mini && it.mini(sel), water = it.k==="water", ml = ((dailyFor(sel)||{}).water||0);
-      return `<button type="button" class="dqtile wkt${on?" on":""}${it.full?" full":""}" data-wkx="tap" data-d="${sel}" data-k="${esc(it.k)}" aria-pressed="${on}" ${it.auto?"disabled":""}>${flagPole(it.n/it.tg, true)}<span class="ti">${lico(it.ico, 28)}</span><b>${esc(it.t)}</b><small>${water ? `${String(Math.round(ml/10)/100)} L · ` : ""}${it.n}/${it.tg}${mini?" · Mini":""}</small></button>`; }).join("")}</div>`;
-  }
+    <div class="dqplate"><div class="dqpl"><span class="dqdd num">${String(d0.getDate()).padStart(2,"0")}</span><span class="dqmm"><span>${MON[d0.getMonth()]}</span><span>To ${d0.getMonth()===d6.getMonth() ? "" : MON[d6.getMonth()]+" "}${d6.getDate()}</span></span></div><div class="dqnav">${arrow(-1, wkOff<=-52, "Previous week", "M15 6l-6 6 6 6")}${arrow(1, wkOff>=0, "Next week", "M9 6l6 6-6 6")}</div></div>
+    ${wkOff<0 ? `<button type="button" class="linkbtn small dqtoday" data-wkx="wk" data-v="0">Back To This Week</button>` : ""}
+    <div class="wkfleet" aria-label="${raised} of ${its.length} flags raised">${its.map(it => flagPole(it.tg ? it.n/it.tg : 0, true)).join("")}<span class="wkcount num">${raised}<small>/${its.length}</small></span></div></div>`;
+  h += `<div class="wkrows"><div class="wkdays">${days.map(ds => `<span class="${ds===today?"now":""}">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}</div>`;
+  h += its.map(it => { const open = wkOpen && wkOpen.k===it.k && days.includes(wkOpen.d) && it.on(wkOpen.d) ? wkOpen.d : null;
+    return `<div class="wkrow${it.full?" full":""}" data-k="${esc(it.k)}"><span class="wkname"><span class="ico">${lico(it.ico, 18)}</span><b>${esc(it.t)}</b></span><span class="wkn num"><b>${it.n}</b>/${it.tg}</span>
+      ${days.map(ds => { const on = it.on(ds), mini = it.mini && it.mini(ds), fut = ds > today, f = it.frac ? it.frac(ds) : 0;
+        return `<button type="button" class="wkp${on?" on":""}${mini?" mini":""}${ds===today?" now":""}${fut?" fut":""}${open===ds?" sel":""}" ${fut||it.auto?"disabled":""} data-wkx="tap" data-d="${ds}" data-k="${esc(it.k)}" aria-pressed="${on}" aria-label="${esc(it.t)} ${esc(fmtDow(parseYmd(ds)))}"${!on && f>0 ? ` style="--wf:${Math.round(f*100)}%"` : ""}></button>`; }).join("")}
+      ${open ? wkDrawer(open, it) : ""}</div>`; }).join("") + `</div>`;
   return h;
 }
-function openWeekly(off){ if (off!=null) wkOff = off; openSheet(`<div id="wkbox">${wkHtml()}</div>`); overlay.querySelector(".sheet").classList.add("dqsheet", "wksheet"); }
+function openWeekly(off){ wkOff = off!=null ? off : 0; wkOpen = null; openSheet(`<div id="wkbox">${wkHtml()}</div>`); overlay.querySelector(".sheet").classList.add("dqsheet", "wksheet"); }
 const wkDraw = () => { const b = $("#wkbox"); if (b) b.innerHTML = wkHtml(); };
+async function wkSetLife(ds, k, on){ const o = Object.assign({}, Life.days[ds]);
+  if (on) o[k] = 1; else { delete o[k]; [Life.rates, Life.hnotes].forEach(m => { if (m[ds]){ delete m[ds][k]; if (!Object.keys(m[ds]).length) delete m[ds]; } }); }
+  if (Object.keys(o).length) Life.days[ds] = o; else delete Life.days[ds]; await Life.save(); }
 document.addEventListener("click", async e => {
   const b = e.target.closest && e.target.closest("[data-wkx]"); if (!b || b.disabled) return; const w = b.dataset.wkx, ds = b.dataset.d, k = b.dataset.k;
-  if (w==="wk"){ wkOff = Math.max(-52, Math.min(0, wkOff + Number(b.dataset.v))); wkDay = null; wkDraw(); return; }
-  if (w==="day"){ wkDay = ds; wkDraw(); return; }
+  if (w==="wk"){ const v = Number(b.dataset.v); wkOff = v===0 ? 0 : Math.max(-52, Math.min(0, wkOff + v)); wkOpen = null; wkDraw(); return; }
   if (!ds || ds > todayKey()) return;
   const cur = dailyFor(ds) || {}, put = patch => Store.put("daily", Object.assign({}, cur, patch, {id: cur.id || "d"+ds.replace(/-/g,""), date:ds, savedAt: cur.savedAt || Date.now()}));
-  if (k==="water"){ if (ds===todayKey() && !habDone(cur, "water")){ const before = cur.water||0; await put({water: before+250}); wkDraw(); toast(`${+((before+250)/1000).toFixed(2)} L`, {undo: async () => { await Store.put("daily", Object.assign({}, dailyFor(ds), {water: before})); wkDraw(); }}); return; }
-    if (habDone(cur, "water")){ const o = {water: cur.waterPrev || 0}; await put(o); } else await put({waterPrev: cur.water||0, water: waterGoal(ds)}); wkDraw(); return; }
-  if (k==="vit"){ await put({vit: !cur.vit}); wkDraw(); return; }
-  if (k==="med"){ const meds = (Store.mind||[]).filter(m => m.date===ds && isMed(m));
+  if (w==="tap" && k==="water"){
+    if (ds===todayKey()){ const before = cur.water || 0; await put({water: before + 250}); wkDraw();
+      toast(`${+((before+250)/1000).toFixed(2)} L`, {undo: async () => { await Store.put("daily", Object.assign({}, dailyFor(ds), {water: before})); wkDraw(); }}); return; }
+    if (habDone(cur, "water")){ const o = Object.assign({}, cur, {water: cur.waterPrev || 0}); delete o.waterPrev; await Store.put("daily", o); } else await put({waterPrev: cur.water || 0, water: waterGoal(ds)});
+    wkDraw(); return; }
+  if (w==="tap" && k==="vit"){ await put({vit: !cur.vit}); wkDraw(); return; }
+  if (w==="tap" && k==="med"){ const meds = (Store.mind||[]).filter(m => m.date===ds && isMed(m));
     if (meds.length) await Store.del("mind", meds[meds.length-1].id, {msg:"Meditation removed"}); else await Store.put("mind", {date:ds, type:"med", min:10, note:"", savedAt:Date.now()}); wkDraw(); return; }
   const h = lifeHabit(k); if (!h) return;
-  if (lifeDone(ds, k)){ openLifeEntry(ds, k); return; }
-  Life.days[ds] = Object.assign({}, Life.days[ds], {[k]: 1}); await Life.save(); if (h.rate) openLifeRate(ds, k); else wkDraw();
+  if (w==="tap"){ if (lifeDone(ds, k)){ wkOpen = wkOpen && wkOpen.d===ds && wkOpen.k===k ? null : {d:ds, k}; wkDraw(); return; }
+    wkOpen = h.rate ? {d:ds, k} : null; await wkSetLife(ds, k, true); wkDraw(); return; }
+  if (w==="rate"){ const v = Number(b.dataset.r); if (!(v>=1 && v<=5)) return; const o = Object.assign({}, Life.rates[ds]); if (o[k]===v) delete o[k]; else o[k] = v;
+    if (Object.keys(o).length) Life.rates[ds] = o; else delete Life.rates[ds]; await Life.save(); wkDraw(); return; }
+  if (w==="remove"){ wkOpen = null; await wkSetLife(ds, k, false); wkDraw(); }
 });
+document.addEventListener("change", e => { const el = e.target; if (el && el.classList && el.classList.contains("wknote")) setLifeHNote(el.dataset.d, el.dataset.k, el.value); });
+
+/* ----- Today: Weekly Alignment row under Daily Alignment ----- */
+function weeklyRow(){
+  const its = wkStats(monWeek(0)), raised = its.filter(x => x.full).length;
+  const chev = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+  return `<button class="todayrow wkrowbtn" data-act="weekly">${flagPole(its.length ? raised/its.length : 0, true)}<span class="grow"><b>Weekly Alignment</b><small class="num">${raised} of ${its.length} flags raised</small></span>${chev}</button>`;
+}
+{ const _cr = checkinRow; checkinRow = c => _cr(c) + weeklyRow(); }
+TEAM.clicks.push(async a => { if (a==="weekly"){ openWeekly(0); return true; } return false; });
+
+/* ----- Life › Targets: pick an icon per habit ----- */
+{ const _lt = lifeTargets; lifeTargets = () => { let h = _lt();
+    Life.habits.forEach(x => { const btn = `<button type="button" class="habico" data-k="${esc(x.k)}" aria-label="Icon: ${esc(x.t)}">${lico(habIco(x), 20)}</button>`;
+      h = h.replace(`<input class="lifename" data-k="${esc(x.k)}"`, btn + `<input class="lifename" data-k="${esc(x.k)}"`); });
+    return h; }; }
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".habico"); if (!b) return; const h = lifeHabit(b.dataset.k); if (!h) return;
+  const open = b.nextElementSibling && b.nextElementSibling.classList.contains("habpick"); document.querySelectorAll(".habpick").forEach(x => x.remove()); if (open) return;
+  b.insertAdjacentHTML("afterend", `<span class="habpick">${HAB_ICOS.map(k => `<button type="button" data-hk="${esc(h.k)}" data-ico="${k}" aria-pressed="${habIco(h)===k}" aria-label="${k}">${lico(k, 20)}</button>`).join("")}</span>`); });
+document.addEventListener("click", async e => { const b = e.target.closest && e.target.closest("[data-ico]"); if (!b) return; const h = lifeHabit(b.dataset.hk); if (!h) return; h.ico = b.dataset.ico; await Life.save(); });
