@@ -34,8 +34,8 @@ function wkHtml(page){
   h += `<div class="wkrows"><div class="wkdays">${days.map(ds => `<span class="${ds===today?"now":""}">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}</div>`;
   h += its.map(it => { const open = wkOpen && wkOpen.k===it.k && days.includes(wkOpen.d) && it.on(wkOpen.d) ? wkOpen.d : null;
     return `<div class="wkrow${it.full?" full":""}${wkJust.has(it.k)?" just":""}" data-k="${esc(it.k)}"><span class="wkname"><span class="ico">${lico(it.ico, 18)}</span><b>${esc(it.t)}</b>${it.when?`<small class="muted">${esc(it.when)}</small>`:""}</span><span class="wkn num"><b>${it.n}</b>/${it.tg}</span>
-      ${days.map(ds => { const on = it.on(ds), mini = it.mini && it.mini(ds), fut = ds > today, f = it.frac ? it.frac(ds) : 0;
-        return `<button type="button" class="wkp${on?" on":""}${mini?" mini":""}${ds===today?" now":""}${fut?" fut":""}${open===ds?" sel":""}" ${fut||it.auto?"disabled":""} data-wkx="tap" data-d="${ds}" data-k="${esc(it.k)}" aria-pressed="${on}" aria-label="${esc(it.t)} ${esc(fmtDow(parseYmd(ds)))}"${ds===today && !on && (it.life || it.k==="med") ? ` data-lp="${it.life?"lifemini":"medmini"}"` : ""}${!on && f>0 ? ` style="--wf:${Math.round(f*100)}%"` : ""}></button>`; }).join("")}
+      ${it.full ? `<span class="wkband" aria-hidden="true"></span>` : ""}${days.map((ds, di) => { const on = it.on(ds), mini = it.mini && it.mini(ds), fut = ds > today, f = it.frac ? it.frac(ds) : 0;
+        return `<button type="button" class="wkp${on?" on":""}${mini?" mini":""}${ds===today?" now":""}${fut?" fut":""}${open===ds?" sel":""}" ${fut||it.auto?"disabled":""} data-wkx="tap" data-d="${ds}" data-k="${esc(it.k)}" aria-pressed="${on}" aria-label="${esc(it.t)} ${esc(fmtDow(parseYmd(ds)))}"${ds===today && !on && (it.life || it.k==="med") ? ` data-lp="${it.life?"lifemini":"medmini"}"` : ""} style="grid-row:2;grid-column:${di+1}${!on && f>0 ? `;--wf:${Math.round(f*100)}%` : ""}"></button>`; }).join("")}
       ${open ? wkDrawer(open, it) : ""}</div>`; }).join("") + `</div>`;
   return h;
 }
