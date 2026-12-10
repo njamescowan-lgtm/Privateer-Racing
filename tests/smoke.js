@@ -345,9 +345,23 @@ let failures = [];
       await page.click('[data-dql="tog"][data-k="al1"]'); await page.waitForTimeout(150);
       await page.click('[data-dql="rate"][data-k="al1"][data-r="3"]'); await page.waitForTimeout(150);
       await page.fill('.dqlnote[data-k="al1"]', "from alignment"); await page.dispatchEvent('.dqlnote[data-k="al1"]', "change"); await page.waitForTimeout(150);
+      const before = await app(() => { const d = dailyFor(todayKey()) || {}; return [d.water || 0, !!d.vit, (Store.mind||[]).filter(m => m.date===todayKey() && isMed(m)).length]; });
+      await page.click('[data-dql="water"]'); await page.click('[data-dql="vit"]'); await page.click('[data-dql="med"]'); await page.waitForTimeout(200);
+      await app(() => dqAutosave()); await page.waitForTimeout(200);
+      const after = await app(() => { const d = dailyFor(todayKey()) || {}; return [d.water || 0, !!d.vit, (Store.mind||[]).filter(m => m.date===todayKey() && isMed(m)).length]; });
+      if (after[0] !== before[0] + 250 || after[1] === before[1] || (before[2] ? after[2] !== before[2] - 1 : after[2] !== 1)) throw new Error(`alignment base ${before} -> ${after}`);
+      await page.click('[data-dql="vit"]'); await page.waitForTimeout(100); await app(async b => { const t = todayKey(), d = dailyFor(t); await Store.put("daily", Object.assign({}, d, {water: b[0]})); }, before);
       const r = await app(() => { const t = todayKey(); return [lifeDone(t, "al1"), lifeRate(t, "al1"), lifeHNote(t, "al1")]; });
       await app(async k => { closeOverlay(); const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; Life.rates = o.r; Life.hnotes = o.n; await Life.save(); }, keep);
       if (r.join() !== "true,3,from alignment") throw new Error(`alignment life ${r}`);
+    });
+    await step("Life Week view steps back to past weeks", async () => {
+      await app(() => { closeOverlay(); tab = "life"; lifeRange = "wk"; lifeWkOff = 0; render(); });
+      if (!(await page.$('[data-act="lifewk"][data-d="1"][disabled]'))) throw new Error("next should be off on this week");
+      await page.click('[data-act="lifewk"][data-d="-1"]'); await page.click('[data-act="lifewk"][data-d="-1"]');
+      const r = await app(() => { const w = monWeek(-2); return [lifeWkOff, !!document.querySelector(`main [data-d="${w[0]}"]`), document.querySelector("main").textContent.includes("Back To This Week")]; });
+      await page.click('[data-act="lifewk"][data-d="0"]'); const off = await app(() => lifeWkOff);
+      if (r.join() !== "-2,true,true" || off !== 0) throw new Error(`life weeks ${r} ${off}`);
     });
     await step("long-press a Life habit tile logs a Mini, tap clears it", async () => {
       const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days}));
