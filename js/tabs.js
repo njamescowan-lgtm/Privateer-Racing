@@ -39,7 +39,9 @@ function renderHistory(){
     view.insertAdjacentHTML("beforeend", `<h2 class="t28" style="margin-top:8px">Season</h2>${h}`); }; }
 
 /* ----- Today: + Log Activity, and the Weekly row opens the Weekly page ----- */
-{ const _wr = weeklyRow; weeklyRow = () => _wr() + `<button class="btn block ghost logbtn" data-act="quicklog">+ Log Activity</button>`; }
+// Weekly is a tab now, so Today keeps only the two one-tap actions: log an activity, add water
+weeklyRow = () => { if (!wkFullPrev) wkFullPrev = wkFullNow(); const ml = (dailyFor(todayKey())||{}).water || 0;
+  return `<div class="row g8 todayacts"><button class="btn ghost f1" data-act="quicklog">+ Log Activity</button><button class="btn primary" data-act="water" data-d="250">+250 ml<small class="num">${+(ml/1000).toFixed(2)} L</small></button></div>`; };
 TEAM.clicks.unshift(async (a, t) => {
   if (a==="weekly"){ tab = "weekly"; wkOff = 0; wkOpen = null; lsSet("dh-tab", tab); render(); window.scrollTo(0,0); return true; }
   if (a==="gowk"){ tab = "weekly"; wkOff = Math.max(wkMinOff(), Math.min(0, Number(t.dataset.v)||0)); wkOpen = null; lsSet("dh-tab", tab); render(); window.scrollTo(0,0); return true; }
