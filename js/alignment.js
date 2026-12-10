@@ -1,5 +1,5 @@
 "use strict";
-/* ============ Daily Alignment: Morning and Evening only (habits live in Weekly Alignment) ============ */
+/* ============ Daily Alignment: one pane, habits live in Weekly Alignment ============ */
 const LICO = {
   water:'<path d="M12 3c3.5 4.4 6 7.8 6 11a6 6 0 0 1-12 0c0-3.2 2.5-6.6 6-11z"/>',
   vit:'<rect x="3.5" y="8.5" width="17" height="7" rx="3.5" transform="rotate(-40 12 12)"/><path d="M9.3 9.3l5.4 5.4" transform="rotate(5 12 12)"/>',
@@ -19,13 +19,11 @@ const LICO = {
 const HAB_ICOS = ["flag", "heart", "coin", "chili", "book", "walk", "star", "sun", "fork", "phone"];
 const lico = (k, px) => `<svg viewBox="0 0 24 24" width="${px||24}" height="${px||24}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LICO[k]||LICO.flag}</svg>`;
 const habIco = h => LICO[h.ico] ? h.ico : (h.rate ? "chili" : "flag");
-const SUNI = { am:'<path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 6V3.5M5.2 10.2 3.6 8.6M18.8 10.2l1.6-1.6"/>', pm:'<path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 3.5V10M9.5 7.5 12 10l2.5-2.5"/>' };
+/* Daily Alignment is one pane (one mood a day, no Evening section since Dec 10) */
 { const _oda = openDaily; openDaily = (ds, preset) => { _oda(ds, preset);
-    const sh = overlay.querySelector(".dqsheet"), eve = $("#dq-eve"); if (!sh || !eve) return;
-    sh.classList.add("dq2"); const inner = sh.querySelector(".in"), head = inner.querySelector(".dqhead"); if (!head) return;
-    const lbl = eve.querySelector(":scope > .label"); if (lbl) lbl.remove();
-    const sec = (k, t) => `<div class="dqsec"><span class="dqsi"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SUNI[k]}</svg></span><span class="label">${t}</span></div>`;
+    const sh = overlay.querySelector(".dqsheet"); if (!sh) return;
+    sh.classList.add("dq2"); const inner = sh.querySelector(".in"), head = inner && inner.querySelector(".dqhead"), end = sh.querySelector('[data-act="savedaily"]'); if (!head || !end) return;
     const am = document.createElement("div"); am.className = "dqpane";
-    let n = head.nextElementSibling; const mov = []; while (n && n!==eve){ mov.push(n); n = n.nextElementSibling; } mov.forEach(x => am.append(x));
-    eve.before(am); am.insertAdjacentHTML("afterbegin", sec("am", "Morning")); eve.insertAdjacentHTML("afterbegin", sec("pm", "Evening"));
+    let n = head.nextElementSibling; const mov = []; while (n && n!==end){ mov.push(n); n = n.nextElementSibling; } mov.forEach(x => am.append(x));
+    end.before(am);
   }; }

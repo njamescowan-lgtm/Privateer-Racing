@@ -68,12 +68,6 @@ let failures = [];
       if ((await page.getAttribute('[data-act="savedaily"]', "data-d")) !== t) throw new Error("Back To Today should open today");
       await app(() => { closeOverlay(); tab = "log"; logSub = "progress"; progRange = "wk"; progWk = null; render(); });
       if (await page.$(".recap .daytap")) throw new Error("check-in results should be on Life, not Progress");
-      await app(() => { tab = "life"; lifeRange = "wk"; render(); });
-      await page.click(`main button.daytap[data-d="${t}"]`);
-      if ((await page.getAttribute('[data-act="savedaily"]', "data-d")) !== t) throw new Error("tap on Week check-in row should open that day");
-      await app(() => closeOverlay());
-      await page.click(`main rect.daytap[data-d="${t}"]`);
-      if ((await page.getAttribute('[data-act="savedaily"]', "data-d")) !== t) throw new Error("tap on Week sleep chart should open that day");
       await app(() => closeOverlay());
     });
     await step("log list", () => app(() => { tab = "log"; logSub = "log"; render(); }));
@@ -196,7 +190,7 @@ let failures = [];
         if (medWeek(c).length !== 0) throw new Error("breathing counted as meditation");
         Store.mind.push({id:"m3", date:t, type:"happier", min:10});
         if (medWeek(c).length !== 1) throw new Error("Happier session should count");
-        if (document.querySelector('[data-k="happier"]') || renderLife.toString().includes("Happier") || medRow(c).includes("Happier")) throw new Error("Happier button should be gone");
+        if (document.querySelector('[data-k="happier"]') || renderLife.toString().includes("Happier")) throw new Error("Happier button should be gone");
         const g = habitGrid(monWeek(0), "life"); if (!g.includes(">Meditation<") || g.includes(">Mind<")) throw new Error("Habits row should read Meditation");
       } finally { Store.mind = keep; await Store.saveLocal(); }
     }));
@@ -237,31 +231,26 @@ let failures = [];
       const g = await app(k => waterGoal(k), r[0]); await app(async () => { await Store.setSettings({waterRest: 2500}); closeOverlay(); });
       if (g !== 2250) throw new Error(`rest day stepper ${g}`);
     });
-    await step("tap a Vitamins or Water square on the Life week grid to log a past day", async () => {
-      await app(() => { tab = "life"; render(); });
-      const d = await app(() => { const w = monWeek(0); const t = todayKey(); return w[0] < t ? w[0] : t; });
-      const keep = await app(d => JSON.stringify(dailyFor(d) || null), d);
-      const before = await app(d => !!(dailyFor(d)||{}).vit, d);
-      await page.click(`[data-act="habday"][data-k="vit"][data-d="${d}"]`); await page.waitForTimeout(150);
-      const after = await app(d => !!(dailyFor(d)||{}).vit, d);
-      await page.click(`[data-act="habday"][data-k="water"][data-d="${d}"]`); await page.waitForTimeout(150);
-      const w1 = await app(d => habDone(dailyFor(d), "water"), d);
-      await page.click(`[data-act="habday"][data-k="water"][data-d="${d}"]`); await page.waitForTimeout(150);
-      const w2 = await app(d => habDone(dailyFor(d), "water"), d);
-      const future = await app(() => { const t = todayKey(); return monWeek(0).filter(x => x > t).length; });
-      const fcells = await page.$$eval('[data-act="habday"]', b => b.length);
-      await app(async ([d, k]) => { const o = JSON.parse(k); if (o) await Store.put("daily", o); else { const e = dailyFor(d); if (e) await Store.del("daily", e.id); } }, [d, keep]);
-      if (after === before) throw new Error("vitamins did not toggle");
-      if (w1 === w2) throw new Error("water did not toggle");
-      if (fcells !== (7 - future) * 2) throw new Error(`future days should not be tappable (${fcells})`);
+    await step("Life is the Monthly Alignment: 4 weeks, view only", async () => {
+      await app(() => { closeOverlay(); tab = "life"; lifeMoOff = 0; render(); });
+      const t = await page.textContent("main");
+      for (const w of ["Monthly Alignment", "Training", "Habits", "Sleep", "Alignment", "DH-Bike Hours"]) if (!t.includes(w)) throw new Error(`${w} missing on Monthly Alignment`);
+      if (await page.$('main [data-act="habday"], main [data-act="lifetap"], main [data-act="water"], main [data-act="mindlog"], main .habtile')) throw new Error("Life should be view only");
+      if (t.includes("Mood PM")) throw new Error("one mood a day");
+      if (!(await page.$('[data-act="lifemo"][data-d="1"][disabled]'))) throw new Error("next should be off now");
+      await page.click('[data-act="lifemo"][data-d="-1"]');
+      const r = await app(() => [lifeMoOff, document.querySelector("main").textContent.includes("Back To This Month")]);
+      await page.click('[data-act="lifemo"][data-d="0"]'); const off = await app(() => lifeMoOff);
+      if (r.join() !== "-1,true" || off !== 0) throw new Error(`months ${r} ${off}`);
+      await app(() => { tab = "log"; logSub = "progress"; progRange = "4wk"; render(); });
+      if (await page.$('[data-act="prange"][data-v="4wk"]')) throw new Error("Progress should drop 4 Weeks");
     });
     await step("Life rides in the one backup but stays off Today and the crew pages", async () => {
       const r = await app(async () => {
         const keepH = Life.habits.slice(), keepD = JSON.parse(JSON.stringify(Life.days)), keepN = JSON.parse(JSON.stringify(Life.notes)), t = todayKey();
         try {
           await mergeLife({app:"privateer-life", habits:[{k:"zz1", t:"Zebra Habit", tg:2}], notes:{[t]:{grateful:"zebra line"}}});
-          tab = "life"; render();
-          document.querySelector('[data-act="lifetap"][data-k="zz1"]').click(); await new Promise(res => setTimeout(res, 100));
+          await wkSetLife(t, "zz1", true);
           const on = lifeDone(t, "zz1");
           const bk = JSON.stringify(await backupData()); await safetyCopy("Test"); const snaps = JSON.stringify(await IDB.get("kv", "snaps"));
           tab = "today"; render(); const today = document.querySelector("main").innerHTML;
@@ -273,7 +262,7 @@ let failures = [];
           return [on, leak, water, !!kept];
         } finally { Life.habits = keepH; Life.days = keepD; Life.notes = keepN; await Life.save(); }
       });
-      if (r.join() !== "true,false,false,true") throw new Error(`life wall ${r}`);
+      if (r.join() !== "true,false,true,true") throw new Error(`life wall ${r}`);
     });
     await step("one backup file holds Life, and restoring it brings Life back", async () => {
       const r = await app(async () => {
@@ -315,9 +304,9 @@ let failures = [];
     await step("Mini logs count and show half filled", async () => {
       const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days}));
       const r = await app(async () => { const t = todayKey(); Life.habits = [{k:"mm1", t:"Mini Habit", tg:2, when:"After Coffee"}]; Life.days = {}; await Life.save();
-        await lifeMiniLog("mm1"); await medMiniLog("med"); tab = "life"; lifeRange = "wk"; render();
-        const html = document.querySelector("main").innerHTML;
-        const res = [lifeDone(t, "mm1"), lifeMini(t, "mm1"), medMini(t), lifeCount("mm1", monWeek(0)), html.includes("linear-gradient"), html.includes("After Coffee"), !!document.querySelector(".habtile.mini")];
+        await lifeMiniLog("mm1"); await medMiniLog("med"); tab = "life"; render(); openWeekly(0);
+        const html = document.querySelector("main").innerHTML + document.querySelector("#overlay").innerHTML; closeOverlay();
+        const res = [lifeDone(t, "mm1"), lifeMini(t, "mm1"), medMini(t), lifeCount("mm1", monWeek(0)), html.includes("linear-gradient"), html.includes("After Coffee"), /wkp[^"]*mini/.test(html)];
         Store.mind = Store.mind.filter(m => !(m.mini && m.date===t)); await Store.saveLocal(); return res; });
       await app(async k => { const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; await Life.save(); }, keep);
       if (r.join() !== "true,true,true,1,true,true,true") throw new Error(`mini ${r}`);
@@ -342,7 +331,7 @@ let failures = [];
       const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days, r:Life.rates, n:Life.hnotes}));
       await app(async () => { Life.habits = [{k:"al1", t:"Align Habit", tg:1, rate:1}]; Life.days = {}; Life.rates = {}; Life.hnotes = {}; await Life.save(); closeOverlay(); openDaily(); });
       if (await page.$("#dq-life, [data-wkx]")) throw new Error("Daily Alignment should not log habits");
-      if ((await page.$$(".dqsec")).length !== 2) throw new Error("Daily Alignment needs Morning and Evening");
+      if (await page.$("#dq-eve, #dq-pm, #dq-g")) throw new Error("Daily Alignment should have no Evening section");
       await app(() => { closeOverlay(); tab = "today"; render(); });
       await page.click('[data-act="weekly"]');
       if (!(await page.textContent(".sheet")).includes("Weekly Alignment")) throw new Error("sheet should be Weekly Alignment");
@@ -362,28 +351,22 @@ let failures = [];
       await app(async k => { closeOverlay(); const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; Life.rates = o.r; Life.hnotes = o.n; await Life.save(); }, keep);
       if (r.join() !== "true,3,from weekly") throw new Error(`weekly life ${r}`);
     });
-    await step("Life Week view steps back to past weeks", async () => {
-      await app(() => { closeOverlay(); tab = "life"; lifeRange = "wk"; lifeWkOff = 0; render(); });
-      if (!(await page.$('[data-act="lifewk"][data-d="1"][disabled]'))) throw new Error("next should be off on this week");
-      await page.click('[data-act="lifewk"][data-d="-1"]'); await page.click('[data-act="lifewk"][data-d="-1"]');
-      const r = await app(() => { const w = monWeek(-2); return [lifeWkOff, !!document.querySelector(`main [data-d="${w[0]}"]`), document.querySelector("main").textContent.includes("Back To This Week")]; });
-      await page.click('[data-act="lifewk"][data-d="0"]'); const off = await app(() => lifeWkOff);
-      if (r.join() !== "-2,true,true" || off !== 0) throw new Error(`life weeks ${r} ${off}`);
-    });
-    await step("long-press a Life habit tile logs a Mini, tap clears it", async () => {
+    await step("long-press today's pill in Weekly Alignment logs a Mini; Flag Raised at target", async () => {
       const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days}));
-      await app(async () => { Life.habits = [{k:"lp1", t:"Press Habit", tg:3}]; Life.days = {}; await Life.save(); tab = "life"; render(); });
-      await page.locator('.habtile[data-k="lp1"]').scrollIntoViewIfNeeded(); const box = await page.locator('.habtile[data-k="lp1"]').boundingBox();
-      await page.mouse.move(box.x + 20, box.y + 20); await page.mouse.down(); await page.waitForTimeout(800); await page.mouse.up(); await page.waitForTimeout(200);
+      await app(async () => { Life.habits = [{k:"lp1", t:"Press Habit", tg:1}]; Life.days = {}; await Life.save(); closeOverlay(); tab = "today"; render(); openWeekly(0); });
+      const t = await app(() => todayKey()), sel = `[data-wkx="tap"][data-k="lp1"][data-d="${t}"]`;
+      const box = await page.locator(sel).boundingBox();
+      await page.mouse.move(box.x + 10, box.y + 10); await page.mouse.down(); await page.waitForTimeout(800); await page.mouse.up(); await page.waitForTimeout(300);
       const a = await app(() => lifeMini(todayKey(), "lp1"));
-      await page.click('.habtile[data-k="lp1"]'); await page.waitForTimeout(200);
-      await page.fill("#lh-note", "short note"); await page.dispatchEvent("#lh-note", "change"); await page.waitForTimeout(150);
-      const nt = await app(() => lifeHNote(todayKey(), "lp1"));
-      if (nt !== "short note") throw new Error(`entry note ${nt}`);
-      await page.click('[data-act="liferemove"]'); await page.waitForTimeout(200);
-      const b = await app(() => lifeDone(todayKey(), "lp1") || !!lifeHNote(todayKey(), "lp1"));
-      await app(async k => { const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; await Life.save(); }, keep);
-      if (a !== true || b !== false) throw new Error(`long-press ${a} ${b}`);
+      const toastT = await app(() => (document.querySelector(".toast") || {}).textContent || "");
+      await app(async k => { closeOverlay(); const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; await Life.save(); }, keep);
+      if (a !== true) throw new Error(`long-press ${a}`);
+      if (!/Flag Raised|Full Fleet/.test(toastT)) throw new Error(`no Flag Raised toast: ${toastT}`);
+    });
+    await step("Today: Weekly Alignment row has +250 ml, Daily Alignment card shows the streak", async () => {
+      await app(() => { closeOverlay(); tab = "today"; render(); });
+      if (!(await page.$('.wkrowwrap [data-act="water"]'))) throw new Error("+250 ml missing on the Weekly row");
+      if (await page.$(".cipips")) throw new Error("AM / PM chips should be gone");
     });
     await step("Crew lives on the Race tab", async () => {
       if (await page.$("#tab-team")) throw new Error("Crew tab should be gone");
@@ -398,21 +381,16 @@ let failures = [];
       await app(() => closeOverlay());
       if (away.join() !== "true,true" || r.join() !== "true,") throw new Error(`shortcut/away ${away} ${r}`);
     });
-    await step("a Life habit with rating on asks for 1 to 5 after a tap, and the rating rides in the backup", async () => {
-      const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days, r:Life.rates}));
-      await app(async () => { Life.habits = [{k:"rr1", t:"Rated Habit", tg:2, rate:1}]; Life.days = {}; Life.rates = {}; await Life.save(); tab = "life"; render(); });
-      await page.click('[data-act="lifetap"][data-k="rr1"]'); await page.waitForTimeout(150);
-      await page.click('[data-act="liferate"][data-v="4"]'); await page.waitForTimeout(150);
-      const r = await app(async () => { const t = todayKey(); const b = await backupData(); return [lifeDone(t, "rr1"), lifeRate(t, "rr1"), b.life.rates[t].rr1, !!document.querySelector(".sheet")]; });
-      await app(async k => { const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; Life.rates = o.r; await Life.save(); }, keep);
-      if (r.join() !== "true,4,4,false") throw new Error(`rating ${r}`);
-    });
-    await step("Check-In evening: Mood Tonight goes to the race data, Grateful For stays in Life", async () => {
-      const r = await app(async () => { const t = todayKey(), ex = JSON.stringify(dailyFor(t) || null), keepN = JSON.parse(JSON.stringify(Life.notes));
-        try { openDaily(t); overlay._daily.moodPM = 4; $("#dq-g").value = "quiet zebra"; await saveDaily(t);
-          return [(dailyFor(t)||{}).moodPM, lifeNote(t).grateful, (dailyFor(t)||{}).grateful === undefined]; }
-        finally { const o = JSON.parse(ex); if (o) await Store.put("daily", o); else { const e = dailyFor(t); if (e) await Store.del("daily", e.id, {quiet:true}); } Life.notes = keepN; await Life.save(); } });
-      if (r.join() !== "4,quiet zebra,true") throw new Error(`evening ${r}`);
+    await step("one mood a day; Bed and Wake: On Target and 15-minute steps", async () => {
+      const keep = await app(() => JSON.stringify(dailyFor(todayKey()) || null));
+      await app(() => { closeOverlay(); openDaily(todayKey()); });
+      const txt = await page.textContent(".sheet"); if (txt.includes("Mood Tonight") || txt.includes("Grateful For")) throw new Error("Evening should be gone");
+      await page.click(".dqontg"); await page.waitForTimeout(150);
+      const a = await app(() => { const tg = sleepTargets(); return [overlay._daily.bed === tg.bed, overlay._daily.wake === tg.up]; });
+      await page.click('[data-dqs="wake"][data-v="15"]'); await page.waitForTimeout(400);
+      const b = await app(() => { const tg = sleepTargets(), d = dailyFor(todayKey()) || {}; return [hm2m(d.wake) - hm2m(tg.up), d.bed === tg.bed, d.sleepH > 0]; });
+      await app(async k => { closeOverlay(); const o = JSON.parse(k); if (o) await Store.put("daily", o); else { const e = dailyFor(todayKey()); if (e) await Store.del("daily", e.id, {quiet:true}); } }, keep);
+      if (a.join() !== "true,true" || b.join() !== "15,true,true") throw new Error(`bed/wake ${a} ${b}`);
     });
     await step("Workout player: rep moves wait for Done, Done logs reps and weight and moves on", async () => {
       await app(async () => { await Store.setSettings({gym:true}); });

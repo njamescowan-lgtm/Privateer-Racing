@@ -9,7 +9,7 @@ function wkItems(){
     {k:"vit", t:"Vitamins", ico:"vit", tg: habTarget("vit"), on: ds => habDone(dailyFor(ds), "vit")},
     {k:"lights", t:"Lights Out", ico:"moon", tg: habTarget("lights"), on: lightsOut, auto:1},
     {k:"med", t:"Meditation", ico:"med", tg: mindGoal(), on: ds => (Store.mind||[]).some(m => m.date===ds && isMed(m)), mini: medMini},
-    ...Life.habits.map(h => ({k:h.k, t:h.t, ico:habIco(h), tg:h.tg, rate:!!h.rate, life:1, on: ds => lifeDone(ds, h.k), mini: ds => lifeMini(ds, h.k)}))
+    ...Life.habits.map(h => ({k:h.k, t:h.t, when:h.when, ico:habIco(h), tg:h.tg, rate:!!h.rate, life:1, on: ds => lifeDone(ds, h.k), mini: ds => lifeMini(ds, h.k)}))
   ];
 }
 function wkStats(days){ const today = todayKey(), its = wkItems(); its.forEach(it => { it.n = days.filter(ds => ds<=today && it.on(ds)).length; it.full = it.tg > 0 && it.n >= it.tg; }); return its; }
@@ -29,9 +29,9 @@ function wkHtml(){
     <div class="wkfleet" aria-label="${raised} of ${its.length} flags raised">${its.map(it => flagPole(it.tg ? it.n/it.tg : 0, true)).join("")}<span class="wkcount num">${raised}<small>/${its.length}</small></span></div></div>`;
   h += `<div class="wkrows"><div class="wkdays">${days.map(ds => `<span class="${ds===today?"now":""}">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}</div>`;
   h += its.map(it => { const open = wkOpen && wkOpen.k===it.k && days.includes(wkOpen.d) && it.on(wkOpen.d) ? wkOpen.d : null;
-    return `<div class="wkrow${it.full?" full":""}" data-k="${esc(it.k)}"><span class="wkname"><span class="ico">${lico(it.ico, 18)}</span><b>${esc(it.t)}</b></span><span class="wkn num"><b>${it.n}</b>/${it.tg}</span>
+    return `<div class="wkrow${it.full?" full":""}${wkJust.has(it.k)?" just":""}" data-k="${esc(it.k)}"><span class="wkname"><span class="ico">${lico(it.ico, 18)}</span><b>${esc(it.t)}</b>${it.when?`<small class="muted">${esc(it.when)}</small>`:""}</span><span class="wkn num"><b>${it.n}</b>/${it.tg}</span>
       ${days.map(ds => { const on = it.on(ds), mini = it.mini && it.mini(ds), fut = ds > today, f = it.frac ? it.frac(ds) : 0;
-        return `<button type="button" class="wkp${on?" on":""}${mini?" mini":""}${ds===today?" now":""}${fut?" fut":""}${open===ds?" sel":""}" ${fut||it.auto?"disabled":""} data-wkx="tap" data-d="${ds}" data-k="${esc(it.k)}" aria-pressed="${on}" aria-label="${esc(it.t)} ${esc(fmtDow(parseYmd(ds)))}"${!on && f>0 ? ` style="--wf:${Math.round(f*100)}%"` : ""}></button>`; }).join("")}
+        return `<button type="button" class="wkp${on?" on":""}${mini?" mini":""}${ds===today?" now":""}${fut?" fut":""}${open===ds?" sel":""}" ${fut||it.auto?"disabled":""} data-wkx="tap" data-d="${ds}" data-k="${esc(it.k)}" aria-pressed="${on}" aria-label="${esc(it.t)} ${esc(fmtDow(parseYmd(ds)))}"${ds===today && !on && (it.life || it.k==="med") ? ` data-lp="${it.life?"lifemini":"medmini"}"` : ""}${!on && f>0 ? ` style="--wf:${Math.round(f*100)}%"` : ""}></button>`; }).join("")}
       ${open ? wkDrawer(open, it) : ""}</div>`; }).join("") + `</div>`;
   return h;
 }
@@ -64,11 +64,24 @@ document.addEventListener("change", e => { const el = e.target; if (el && el.cla
 
 /* ----- Today: Weekly Alignment row under Daily Alignment ----- */
 function weeklyRow(){
-  const its = wkStats(monWeek(0)), raised = its.filter(x => x.full).length;
+  if (!wkFullPrev) wkFullPrev = wkFullNow();
+  const its = wkStats(monWeek(0)), raised = its.filter(x => x.full).length, all = its.length && raised===its.length;
   const chev = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
-  return `<button class="todayrow wkrowbtn" data-act="weekly">${flagPole(its.length ? raised/its.length : 0, true)}<span class="grow"><b>Weekly Alignment</b><small class="num">${raised} of ${its.length} flags raised</small></span>${chev}</button>`;
+  return `<div class="wkrowwrap"><button class="todayrow wkrowbtn" data-act="weekly">${flagPole(its.length ? raised/its.length : 0, true)}<span class="grow"><b>Weekly Alignment</b>${all ? `<span class="fullfleet">${FLAG_SVG}Full Fleet</span>` : `<small class="num">${raised} of ${its.length} flags raised</small>`}</span>${chev}</button><button type="button" class="btn sm primary wkwater" data-act="water" data-d="250">+250 ml</button></div>`;
 }
 { const _cr = checkinRow; checkinRow = c => _cr(c) + weeklyRow(); }
+/* Flag Raised: when a habit reaches its weekly target, toast it and pop its flag; every flag up = Full Fleet */
+let wkFullPrev = null, wkJust = new Set();
+const wkFullNow = () => new Set(wkStats(monWeek(0)).filter(x => x.full).map(x => x.k));
+function wkRaiseCheck(){
+  const now = wkFullNow(); if (!wkFullPrev){ wkFullPrev = now; return; }
+  const its = wkItems(), up = [...now].filter(k => !wkFullPrev.has(k)); wkFullPrev = now; if (!up.length) return;
+  wkJust = new Set(up); setTimeout(() => { wkJust = new Set(); }, 1500);
+  const name = k => (its.find(x => x.k===k) || {}).t || "";
+  toast(now.size===its.length ? "Full Fleet · every flag raised" : `Flag Raised · ${up.map(name).join(", ")}`);
+  wkDraw();
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest('[data-wkx="tap"],[data-act="water"]'); if (b) setTimeout(wkRaiseCheck, 120); });
 TEAM.clicks.push(async a => { if (a==="weekly"){ openWeekly(0); return true; } return false; });
 
 /* ----- Life › Targets: pick an icon per habit ----- */
@@ -80,3 +93,7 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
   const open = b.nextElementSibling && b.nextElementSibling.classList.contains("habpick"); document.querySelectorAll(".habpick").forEach(x => x.remove()); if (open) return;
   b.insertAdjacentHTML("afterend", `<span class="habpick">${HAB_ICOS.map(k => `<button type="button" data-hk="${esc(h.k)}" data-ico="${k}" aria-pressed="${habIco(h)===k}" aria-label="${k}">${lico(k, 20)}</button>`).join("")}</span>`); });
 document.addEventListener("click", async e => { const b = e.target.closest && e.target.closest("[data-ico]"); if (!b) return; const h = lifeHabit(b.dataset.hk); if (!h) return; h.ico = b.dataset.ico; await Life.save(); });
+/* long-press today's pill logs a Mini (smallest version) */
+{ const _lm = lifeMiniLog, _mm = medMiniLog;
+  lifeMiniLog = async k => { await _lm(k); wkDraw(); wkRaiseCheck(); };
+  medMiniLog = async k => { await _mm(k); wkDraw(); wkRaiseCheck(); }; }

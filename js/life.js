@@ -35,32 +35,26 @@ MIGRATIONS.push(["lifeGrateful", async () => {
 }]);
 
 /* ----- Life tab ----- */
-function lifeTile(h, ds, days){
-  const on = lifeDone(ds, h.k), mini = lifeMini(ds, h.k), n = lifeCount(h.k, days);
-  return `<button type="button" class="habtile${mini?" mini":""}" data-act="lifetap" data-lp="lifemini" data-k="${esc(h.k)}" aria-pressed="${on}"><b>${on?"✓ ":""}${esc(h.t)}</b><span>${n}/${h.tg}${n>=h.tg?" · on track":""}${mini?" · Mini":""}</span>${lifeHNote(ds, h.k)?`<small class="habnote">${esc(lifeHNote(ds, h.k))}</small>`:""}${h.when?`<small class="habwhen">${esc(h.when)}</small>`:""}</button>`;
-}
-function medRow(c){
-  const n = medWeek(c).length, g = mindGoal();
-  return `<div class="todayrow habrow" style="cursor:default"><span class="grow mw0"><b>Meditation</b> <span class="muted">· ${n} of ${g}</span>${stripeGauge(n/g)}</span>
-    <button class="btn sm primary" data-act="mindlog" data-lp="medmini" data-k="med">Meditation</button></div>`;
-}
 function lifeTargets(){
   return targetsList(true) + `<span class="label">Life Habits</span><div class="tglist">${Life.habits.map(h => `<div class="tgrow"><span><input class="lifename" data-k="${esc(h.k)}" maxlength="30" value="${esc(h.t)}" aria-label="Name: ${esc(h.t)}"> <button type="button" class="linkbtn small" data-act="lifedel" data-k="${esc(h.k)}">Remove</button> <button type="button" class="linkbtn small" data-act="liferateon" data-k="${esc(h.k)}" aria-pressed="${!!h.rate}" aria-label="Rating" style="vertical-align:middle;color:${h.rate?"var(--s1)":"var(--muted)"}">${CHILI.replace(/34/g,"18")}</button><input class="lifewhen" data-k="${esc(h.k)}" maxlength="24" value="${esc(h.when||"")}" placeholder="When" aria-label="When: ${esc(h.t)}"></span><div class="tgstep"><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="-1" aria-label="Lower ${esc(h.t)}">−</button><output class="num">${esc(h.tg)}</output><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="1" aria-label="Raise ${esc(h.t)}">+</button></div></div>`).join("")}</div>
     <form class="row g8 lifeadd"><div class="field f1" style="margin:0"><input id="life-new" maxlength="30" aria-label="New Habit"></div><button class="btn sm primary">Add Habit</button></form>`;
 }
-let lifeRange = lsGet("dh-lrange", "wk"), lifeWkOff = 0; // Week view: 0 = this week, -1 = last week
+let lifeMoOff = 0; // Monthly Alignment: 0 = the 4 Mon-Sun weeks ending this week, -1 = the 4 before that
 const lifeOpen = {}; // Targets and Backup stay open across re-renders
 document.addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.life; if (k) lifeOpen[k] = e.target.open; }, true);
+const moDays = off => [-3, -2, -1, 0].flatMap(w => monWeek(w + 4*off));
+/* Life tab = Monthly Alignment: training, habits, sleep, mood and weight over 4 weeks, view only (log in Weekly Alignment) */
 function renderLife(c){
-  const ds = todayKey(), days = monWeek(0);
-  let h = `<h2 style="font-size:40px;font-weight:800;text-transform:uppercase;line-height:1">Life</h2>`;
-  h += `<section class="stack g8">${habitsRow(c)}${medRow(c)}</section>`;
-  if (Life.habits.length) h += `<div class="row wrap g8">${Life.habits.map(x => lifeTile(x, ds, days)).join("")}</div>`;
-  h += `<div class="seg" role="tablist" style="display:flex">${[["wk","Week"],["4wk","4 Weeks"]].map(([v,t]) => `<button data-act="liferange" data-v="${v}" aria-pressed="${lifeRange===v}" class="f1">${t}</button>`).join("")}</div>`;
-  if (lifeRange==="4wk"){ const d28 = lastNDays(28); h += `<section class="card stack g14"><span class="label">Last 4 Weeks · ${esc(fmtD(parseYmd(d28[0])))} to today</span>${habitGridN(d28, "life")}${sleepChartN(d28)}${checkinStrips(d28)}${weightRowN(d28)}</section>`; }
-  else { const wd = monWeek(lifeWkOff), arrow = (d, dis, lbl, path) => `<button type="button" class="iconbtn" data-act="lifewk" data-d="${d}" aria-label="${lbl}" ${dis?"disabled":""}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></button>`;
-    const title = lifeWkOff===0 ? "This Week" : `Week of ${fmtD(parseYmd(wd[0]))}`;
-    h += `<section class="card stack g14"><div class="row between g8">${arrow(-1, lifeWkOff<=-52, "Previous week", "M15 6l-6 6 6 6")}<div class="stack tc" style="gap:2px"><span class="label">${esc(title)}</span>${lifeWkOff<0?`<button type="button" class="linkbtn small" data-act="lifewk" data-d="0">Back To This Week</button>`:""}</div>${arrow(1, lifeWkOff>=0, "Next week", "M9 6l6 6-6 6")}</div>${habitGrid(wd, "life")}${sleepChart(wd)}${checkinStrips(wd)}${weightRowN(wd)}</section>`; }
+  const days = moDays(lifeMoOff), d0 = parseYmd(days[0]), d1 = parseYmd(days[27]);
+  const rows = habitRows().concat(habitRows("life")), met = rows.filter(r => days.filter(r.on).length >= r.tg*4).length;
+  const arrow = (d, dis, lbl, path) => `<button type="button" class="iconbtn" data-act="lifemo" data-d="${d}" aria-label="${lbl}" ${dis?"disabled":""}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></button>`;
+  let h = `<h2 style="font-size:40px;font-weight:800;text-transform:uppercase;line-height:1">Monthly Alignment</h2>`;
+  h += `<section class="card stack g14"><div class="maplate"><span class="marange">${esc(MON[d0.getMonth()])} ${d0.getDate()} <small class="muted">To</small> ${esc(MON[d1.getMonth()])} ${d1.getDate()}</span><span class="row g6">${arrow(-1, lifeMoOff<=-13, "Previous 4 weeks", "M15 6l-6 6 6 6")}${arrow(1, lifeMoOff>=0, "Next 4 weeks", "M9 6l6 6-6 6")}</span></div>
+    ${lifeMoOff<0 ? `<button type="button" class="linkbtn small" style="align-self:flex-start" data-act="lifemo" data-d="0">Back To This Month</button>` : ""}
+    <div class="mafleet" aria-label="${met} of ${rows.length} flags raised">${rows.map(r => flagPole(r.tg ? days.filter(r.on).length/(r.tg*4) : 0, true)).join("")}<span class="wkcount num">${met}<small>/${rows.length}</small></span></div></section>`;
+  h += `<section class="card stack g14">${habitGridN(days)}${timeRowsN(days)}${visionRowN(days)}<div class="row between small"><b>DH-Bike Hours</b><span class="muted">${dhHrs(dhMinutes(days[0], days[27]))} h</span></div></section>`;
+  h += `<section class="card stack g14">${habitGridN(days, "life")}</section>`;
+  h += `<section class="card stack g14">${sleepChartN(days)}${checkinStrips(days)}${weightRowN(days)}</section>`;
   h += weightCard();
   h += `<details class="ref card" data-life="tg" ${lifeOpen.tg?"open":""}><summary>Targets</summary><div class="stack mt10">${lifeTargets()}</div></details>`;
   view.innerHTML = h;
@@ -117,8 +111,7 @@ TEAM.clicks.push(async (a, t) => {
     const ni = $("#lh-note"); if (ni) await setLifeHNote(ds, k, ni.value);
     Life.rates[ds] = Object.assign({}, Life.rates[ds], {[k]: v}); await Life.save(); closeOverlay(); return true; }
   if (a==="liferateon"){ const h = lifeHabit(t.dataset.k); if (!h) return true; if (h.rate) delete h.rate; else h.rate = 1; await Life.save(); return true; }
-  if (a==="lifewk"){ const d = Number(t.dataset.d); lifeWkOff = d===0 ? 0 : Math.max(-52, Math.min(0, lifeWkOff + d)); render(); return true; }
-  if (a==="liferange"){ lifeRange = t.dataset.v==="4wk" ? "4wk" : "wk"; lsSet("dh-lrange", lifeRange); render(); return true; }
+  if (a==="lifemo"){ const d = Number(t.dataset.d); lifeMoOff = d===0 ? 0 : Math.max(-13, Math.min(0, lifeMoOff + d)); render(); window.scrollTo(0,0); return true; }
   if (a==="lifetg"){ const h = lifeHabit(t.dataset.k); if (!h) return true; h.tg = Math.min(7, Math.max(1, h.tg + Number(t.dataset.d))); await Life.save(); return true; }
   if (a==="lifedel"){ const i = Life.habits.findIndex(h => h.k===t.dataset.k); if (i<0) return true; const h = Life.habits[i]; Life.habits.splice(i, 1); await Life.save();
     toast(`${h.t} removed`, {undo: async () => { Life.habits.splice(Math.min(i, Life.habits.length), 0, h); await Life.save(); }}); return true; }
