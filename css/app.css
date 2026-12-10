@@ -603,3 +603,9 @@ main .recap [data-act="recapwk"]{visibility:hidden}
 .todayacts .btn small{font-size:12px;opacity:.75;font-weight:700;margin-left:8px}
 .wpill{background:linear-gradient(to right,var(--s3) var(--wf,0%),var(--surface2) 0);color:var(--ink);border-color:var(--s3)}
 .wpill.done{background:var(--g2);border-color:var(--g2);color:#fff}
+/* ----- dh-v94: done days gold; a goal-met week gets a thin green strip around its squares ----- */
+.wkp.on{background:var(--s4)}
+.wkp.mini{background:linear-gradient(to top,var(--s4) 50%,var(--surface2) 50%)}
+.wkp{background:linear-gradient(to top,color-mix(in srgb,var(--s4) 60%,var(--surface2)) var(--wf,0%),var(--surface2) 0);position:relative;z-index:1}
+.wkband{grid-column:1/-1;grid-row:2;align-self:stretch;margin:-4px;border-radius:12px;background:color-mix(in srgb,var(--g2) 30%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--g2) 70%,transparent)}
+.wkrow.full .wkn b{color:var(--g2)}
