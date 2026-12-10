@@ -322,10 +322,18 @@ let failures = [];
       await app(async k => { const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; await Life.save(); }, keep);
       if (r.join() !== "true,true,true,1,true,true,true") throw new Error(`mini ${r}`);
     });
+    await step("rename a Life habit in Targets keeps its days", async () => {
+      const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days}));
+      await app(async () => { Life.habits = [{k:"rn1", t:"Long Name Day", tg:3}]; Life.days = {[todayKey()]:{rn1:1}}; await Life.save(); tab = "life"; render(); document.querySelectorAll("details").forEach(d => d.open = true); });
+      await page.fill('.lifename[data-k="rn1"]', "Short"); await page.dispatchEvent('.lifename[data-k="rn1"]', "change"); await page.waitForTimeout(200);
+      const r = await app(() => [lifeHabit("rn1").t, lifeDone(todayKey(), "rn1")]);
+      await app(async k => { const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; await Life.save(); }, keep);
+      if (r.join() !== "Short,true") throw new Error(`rename ${r}`);
+    });
     await step("long-press a Life habit tile logs a Mini, tap clears it", async () => {
       const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days}));
       await app(async () => { Life.habits = [{k:"lp1", t:"Press Habit", tg:3}]; Life.days = {}; await Life.save(); tab = "life"; render(); });
-      const box = await page.locator('.habtile[data-k="lp1"]').boundingBox();
+      await page.locator('.habtile[data-k="lp1"]').scrollIntoViewIfNeeded(); const box = await page.locator('.habtile[data-k="lp1"]').boundingBox();
       await page.mouse.move(box.x + 20, box.y + 20); await page.mouse.down(); await page.waitForTimeout(800); await page.mouse.up(); await page.waitForTimeout(200);
       const a = await app(() => lifeMini(todayKey(), "lp1"));
       await page.click('.habtile[data-k="lp1"]'); await page.waitForTimeout(200);

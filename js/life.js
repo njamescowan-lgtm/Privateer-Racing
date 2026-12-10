@@ -45,7 +45,7 @@ function medRow(c){
     <button class="btn sm primary" data-act="mindlog" data-lp="medmini" data-k="med">Meditation</button></div>`;
 }
 function lifeTargets(){
-  return targetsList(true) + `<span class="label">Life Habits</span><div class="tglist">${Life.habits.map(h => `<div class="tgrow"><span>${esc(h.t)} <button type="button" class="linkbtn small" data-act="lifedel" data-k="${esc(h.k)}">Remove</button> <button type="button" class="linkbtn small" data-act="liferateon" data-k="${esc(h.k)}" aria-pressed="${!!h.rate}" aria-label="Rating" style="vertical-align:middle;color:${h.rate?"var(--s1)":"var(--muted)"}">${CHILI.replace(/34/g,"18")}</button><input class="lifewhen" data-k="${esc(h.k)}" maxlength="24" value="${esc(h.when||"")}" placeholder="When" aria-label="When: ${esc(h.t)}"></span><div class="tgstep"><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="-1" aria-label="Lower ${esc(h.t)}">−</button><output class="num">${esc(h.tg)}</output><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="1" aria-label="Raise ${esc(h.t)}">+</button></div></div>`).join("")}</div>
+  return targetsList(true) + `<span class="label">Life Habits</span><div class="tglist">${Life.habits.map(h => `<div class="tgrow"><span><input class="lifename" data-k="${esc(h.k)}" maxlength="30" value="${esc(h.t)}" aria-label="Name: ${esc(h.t)}"> <button type="button" class="linkbtn small" data-act="lifedel" data-k="${esc(h.k)}">Remove</button> <button type="button" class="linkbtn small" data-act="liferateon" data-k="${esc(h.k)}" aria-pressed="${!!h.rate}" aria-label="Rating" style="vertical-align:middle;color:${h.rate?"var(--s1)":"var(--muted)"}">${CHILI.replace(/34/g,"18")}</button><input class="lifewhen" data-k="${esc(h.k)}" maxlength="24" value="${esc(h.when||"")}" placeholder="When" aria-label="When: ${esc(h.t)}"></span><div class="tgstep"><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="-1" aria-label="Lower ${esc(h.t)}">−</button><output class="num">${esc(h.tg)}</output><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="1" aria-label="Raise ${esc(h.t)}">+</button></div></div>`).join("")}</div>
     <form class="row g8 lifeadd"><div class="field f1" style="margin:0"><input id="life-new" maxlength="30" aria-label="New Habit"></div><button class="btn sm primary">Add Habit</button></form>`;
 }
 let lifeRange = lsGet("dh-lrange", "wk");
@@ -127,6 +127,11 @@ const medMini = ds => { const ms = (Store.mind||[]).filter(m => m.date===ds && i
   // the click that follows a long-press must not also toggle the habit
   document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-lp]"); if (b && b.dataset.lpFired){ delete b.dataset.lpFired; e.stopPropagation(); e.preventDefault(); } }, true);
 }
+/* ----- Rename a Life habit in Targets (its key stays, so its days keep counting) ----- */
+document.addEventListener("change", async e => { const el = e.target.closest && e.target.closest(".lifename"); if (!el) return;
+  const h = lifeHabit(el.dataset.k); if (!h) return; const v = el.value.trim().slice(0,30);
+  if (!v || Life.habits.some(x => x!==h && x.t.toLowerCase()===v.toLowerCase())){ el.value = h.t; if (v) toast("Already on the list"); return; }
+  if (v !== h.t){ h.t = v; await Life.save(); } });
 /* ----- Habit anchor: optional short "When" per Life habit, typed in Targets ----- */
 document.addEventListener("change", async e => { const el = e.target.closest && e.target.closest(".lifewhen"); if (!el) return;
   const h = lifeHabit(el.dataset.k); if (!h) return; const v = el.value.trim().slice(0,24); if (v) h.when = v; else delete h.when; await Life.save(); });
