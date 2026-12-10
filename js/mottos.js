@@ -3,13 +3,13 @@
 const mottoList = () => (Store.settings.mottos || []).map(s => String(s).trim()).filter(Boolean);
 const tipList = () => (Store.settings.tips || []).filter(x => x && (x.t || x.s));
 let mottoIdx = Number(lsGet("dh-motto", 0)) || 0;
-function mottoHtml(){ const m = mottoList(); if (!m.length) return ""; return `<div class="mline"><i aria-hidden="true"></i><b>${esc(m[mottoIdx % m.length])}</b></div>`; }
+function mottoHtml(){ const m = mottoList(); if (!m.length) return ""; return `<div class="mplate">${esc(m[mottoIdx % m.length])}</div>`; }
 function tipHtml(){ const t = tipList(); if (!t.length) return "";
   const day = Math.floor((parseYmd(todayKey()) - new Date(2020, 0, 6)) / 86400000), x = t[((day % t.length) + t.length) % t.length];
-  return `<div class="mtip">${x.t ? `<b>${esc(x.t)}</b>` : ""}${x.s ? `<span>${esc(x.s)}</span>` : ""}</div>`; }
+  return `<div class="mhead">${x.t ? `<b>${esc(x.t)}</b>` : ""}${x.s ? `<span>${esc(x.s)}</span>` : ""}</div>`; }
 
-{ const _ci = checkinRow; checkinRow = c => _ci(c) + tipHtml(); }
-{ const _wk = wkHtml; wkHtml = page => { const h = _wk(page), m = mottoHtml(); if (!m) return h; const i = h.indexOf(`<div class="wkrows">`); return i < 0 ? h : h.slice(0, i) + m + h.slice(i); }; }
+{ const _rt = renderToday; renderToday = c => { _rt(c); const p = view.querySelector(".phasehead"), t = tipHtml(); if (p && t) p.insertAdjacentHTML("afterend", t); }; }
+{ const _wk = wkHtml; wkHtml = page => { const h = _wk(page), m = mottoHtml(); if (!m) return h; const a = h.indexOf(`<div class="dqplate">`), i = a < 0 ? -1 : h.indexOf(`<div class="wkfleet"`, a); return i < 0 ? h : h.slice(0, i) + m + h.slice(i); }; }
 /* each time the Weekly page is opened, the next motto */
 { let lastTab = null; const _r = render; render = (...a) => { if (tab==="weekly" && lastTab!=="weekly"){ const n = mottoList().length; if (n){ mottoIdx = (mottoIdx + 1) % n; try { localStorage.setItem("dh-motto", String(mottoIdx)); } catch(e){} } } lastTab = tab; return _r(...a); }; }
 
