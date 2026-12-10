@@ -613,3 +613,10 @@ main .recap [data-act="recapwk"]{visibility:hidden}
 /* row icon: gold once the week has progress, green when the goal is hit */
 .wkrow.some .wkname .ico{background:#000;color:var(--s4);box-shadow:0 0 0 2px var(--s4)}
 .wkrow.full .wkname .ico{background:#000;color:#5FC46D;box-shadow:0 0 0 2px var(--g2)}
+/* dh-v98: mottos (Weekly line, Today tip) */
+.mline{display:flex;align-items:center;gap:10px;margin:10px 0 2px}
+.mline i{width:5px;align-self:stretch;min-height:22px;border-radius:2px;background:var(--s3);transform:skewX(-14deg)}
+.mline b{font:italic 800 22px/1 var(--display);text-transform:uppercase;letter-spacing:.01em}
+.mtip{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:16px;background:var(--surface)}
+.mtip b{font:italic 800 17px/1.1 var(--display);text-transform:uppercase}
+.mtip span{font-size:14px;color:var(--muted)}
