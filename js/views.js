@@ -239,10 +239,10 @@ function dhSeasonCard(){
 let progRange = lsGet("dh-prange", "wk");
 const loadWeeks = c => { let n = 0; for (let w=0; w<=c.wk; w++) if (Store.sessions.some(s => s.wk===w && sessLoad(s) > 0)) n++; return n; };
 function renderProgress(c){
-  const R = [["wk","Week"],["4wk","4 Weeks"],["season","Season"]];
+  const R = [["wk","Week"],["season","Season"]]; if (progRange==="4wk") progRange = "wk"; // 4 Weeks moved to Monthly Alignment on Life
   let h = `<div class="row between wrap g8"><h2 class="t28">Progress</h2><div class="seg" role="tablist" style="display:flex">${R.map(([v,t])=>`<button data-act="prange" data-v="${v}" aria-pressed="${(progRange||"wk")===v}">${t}</button>`).join("")}</div></div>`;
   if (progRange==="season") h += seasonView(c);
-  else h += `${progRange==="4wk" ? monthPictureCard() : weekCard(c)}${loadWeeks(c) >= 2 ? loadCard(c) : ""}`;
+  else h += `${weekCard(c)}${loadWeeks(c) >= 2 ? loadCard(c) : ""}`;
   view.innerHTML = h;
 }
 /* Season view: the long goals, from today to the last race */

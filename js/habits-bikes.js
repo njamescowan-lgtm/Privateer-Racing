@@ -263,7 +263,7 @@ new MutationObserver(() => bandSheet()).observe(overlay, {childList:true, subtre
 
 /* ----- generic day-range pictures (7 or 28 days) ----- */
 const lastNDays = n => Array.from({length:n}, (_,i)=>ymd(addDays(new Date(), i-(n-1))));
-const CHECKIN_ROWS = [["energy","Energy"],["sore","Soreness"],["stress","Stress"],["mood","Mood AM"],["moodPM","Mood PM"]];
+const CHECKIN_ROWS = [["energy","Energy"],["sore","Soreness"],["stress","Stress"],["mood","Mood"]];
 function dayHeader(days){
   if (days.length <= 7) return days.map(ds=>`<span class="muted tc">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("");
   return days.map((ds,i)=>`<span class="muted" style="font-size:10px;white-space:nowrap;overflow:visible">${i%7===0?esc(fmtD(parseYmd(ds)).replace(/^\w+ /,"")):""}</span>`).join("");
@@ -322,7 +322,7 @@ function timeRowsN(days){
   return `<div class="row between small"><b>Training Time</b><span class="muted">${hmText(m(ss.filter(s=>!isCom(s))))}</span></div>${commuteRow({com:coms.length, comMins:m(coms)})}`;
 }
 function visionRowN(days){
-  const from = days[0], rides = Store.sessions.filter(s => s.date >= from);
+  const from = days[0], to = days[days.length-1], rides = Store.sessions.filter(s => s.date >= from && s.date <= to);
   const up = rides.filter(s => rideNotesOf(s).includes("eyesup")).length, wg = rides.filter(s => rideNotesOf(s).includes("wheel")).length, n = up + wg;
   const bar = n ? `<div style="display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line)"><div style="width:${up/n*100}%;background:var(--good)"></div><div style="width:${wg/n*100}%;background:var(--s3)"></div></div>` : "";
   return `<div class="stack g6"><div class="row between small"><b>Vision</b><span class="muted">${up} Eyes Up · ${wg} Wheel Gazing</span></div>${bar}</div>`;
@@ -440,26 +440,12 @@ TEAM.clicks.push(async (a, t) => {
 TEAM.clicks.push(async (a, t) => { if (a!=="water") return false; const ds = todayKey(), ex = dailyFor(ds), before = (ex||{}).water || 0;
   const ml = Math.max(0, before + Number(t.dataset.d||0)), save = v => { const cur = dailyFor(ds); return Store.put("daily", Object.assign({}, cur||{}, {id: cur ? cur.id : "d"+ds.replace(/-/g,""), date:ds, water:v, savedAt: cur ? cur.savedAt : Date.now()})); };
   await save(ml); toast(`${+(ml/1000).toFixed(2)} L`, {undo: () => save(before)}); return true; });
-/* ----- Daily Check-In: evening section (mood tonight, grateful for), editable any time that day.
-   Mood Tonight is saved with the check-in; Grateful For goes to the Life store only. ----- */
-{ const _ode = openDaily; openDaily = (ds, preset) => { _ode(ds, preset); ds = ds || todayKey(); const st = overlay._daily || {}; const ex = dailyFor(ds) || {};
-    const btn = overlay.querySelector('[data-act="savedaily"]'); if (!btn) return;
-    if (st.moodPM == null && ex.moodPM != null) st.moodPM = ex.moodPM;
-    btn.insertAdjacentHTML("beforebegin", `<div id="dq-eve" class="stack" style="gap:12px;border-top:1px solid var(--line);padding-top:14px"><span class="label">Evening</span>
-      <div class="field"><label>Mood Tonight</label><div class="scale" id="dq-pm">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-pressed="${st.moodPM===n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>Low</span><span>Great</span></div></div>
-      <div class="field"><label for="dq-g">Grateful For</label><input id="dq-g" maxlength="120" value="${esc(lifeNote(ds).grateful || "")}"></div></div>`);
-    const g = $("#dq-pm"); tintScale(g, "mood");
-    g.addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = Number(b.dataset.v); st.moodPM = st.moodPM===v ? null : v; g.querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(Number(x.dataset.v)===st.moodPM))); });
-  }; }
-{ const _sde = saveDaily; saveDaily = async ds => { const st = overlay._daily; const gv = dqField("dq-g");
-    if (st) delete st.grateful;
-    if (gv!=null){ const v = String(gv).trim(), n = Object.assign({}, Life.notes[ds]); if (v) n.grateful = v; else delete n.grateful; if (Object.keys(n).length) Life.notes[ds] = n; else delete Life.notes[ds]; try { await Life.save(); } catch(e){} }
-    return _sde(ds); }; }
-function openEvening(ds){ openDaily(ds); const e = $("#dq-eve"); if (e) e.scrollIntoView({block:"start"}); }
+/* One mood a day (Dec 10): no Evening section. Old moodPM and Grateful For entries stay in the data and backups. */
+function openEvening(ds){ openDaily(ds); }
 /* ----- Daily Check-In: Race Plate layout (big date plate, Bed / Wake / Weight row, flat list, word for the chosen value) ----- */
 const DQ_WORDS = Object.assign({mood:["low","meh","okay","good","great"]}, SCALE_WORDS);
 const dqWord = (k, v) => v ? (DQ_WORDS[k] || DQ_WORDS.mood)[v-1] : "";
-function dqClock(t){ if (!t) return `<b class="dqnone">--:--</b>`; const c = clock12(t).split(" "); return `<b>${esc(c[0])}<em>${esc(c[1]||"")}</em></b>`; }
+function dqClock(t, ghost){ if (!t){ if (!ghost) return `<b class="dqnone">--:--</b>`; const g = clock12(ghost).split(" "); return `<b class="dqghost">${esc(g[0])}<em>${esc(g[1]||"")}</em></b>`; } const c = clock12(t).split(" "); return `<b>${esc(c[0])}<em>${esc(c[1]||"")}</em></b>`; }
 { const _odp = openDaily; openDaily = (ds, preset) => { _odp(ds, preset); ds = ds || todayKey();
     const sh = overlay.querySelector(".sheet"), head = overlay.querySelector(".sheethead"), note = $("#dq-note"); if (!sh || !head || !note) return;
     sh.classList.add("dqsheet"); const st = overlay._daily || {}, d = parseYmd(ds), today = todayKey();
@@ -472,9 +458,17 @@ function dqClock(t){ if (!t) return `<b class="dqnone">--:--</b>`; const c = clo
     // Bed / Wake / Weight on one row; the tiles drive the existing time pickers and weight input
     const sb = $("#sb-times"), wt = $("#dq-wt"), sleepF = sb.closest(".field"), wtF = wt && wt.closest(".field");
     const row = document.createElement("div"); row.className = "dqtimes";
-    row.innerHTML = `<button type="button" class="dqt" data-dqt="bed"><small>Bed</small><span></span></button><button type="button" class="dqt" data-dqt="wake"><small>Wake</small><span></span></button>${wt?`<label class="dqt" for="dq-wt"><small>Weight</small><span class="dqwt"></span></label>`:""}`;
-    const paint = () => { row.querySelector('[data-dqt="bed"] span').innerHTML = dqClock(st.bed); row.querySelector('[data-dqt="wake"] span').innerHTML = dqClock(st.wake); };
-    paint(); sleepF.before(row); sleepF.hidden = true;
+    const tg = sleepTargets(), TG = {bed: tg.bed, wake: tg.up};
+    const tile = (k, t) => `<div class="dqt dqtw"><button type="button" class="dqtime" data-dqt="${k}"><small>${t}</small><span></span></button><span class="dqstep"><button type="button" data-dqs="${k}" data-v="-15" aria-label="${t} 15 min earlier">−</button><button type="button" data-dqs="${k}" data-v="15" aria-label="${t} 15 min later">+</button></span></div>`;
+    row.innerHTML = `${tile("bed", "Bed")}${tile("wake", "Wake")}${wt?`<label class="dqt" for="dq-wt"><small>Weight</small><span class="dqwt"></span></label>`:""}`;
+    const paint = () => { ["bed", "wake"].forEach(k => { row.querySelector(`[data-dqt="${k}"] span`).innerHTML = dqClock(st[k], TG[k]); });
+      const on = st.bed===TG.bed && st.wake===TG.wake, ob = row.parentNode && row.parentNode.querySelector(".dqontg"); if (ob) ob.setAttribute("aria-pressed", String(on)); };
+    sleepF.before(row); sleepF.hidden = true;
+    row.insertAdjacentHTML("afterend", `<div class="dqtgrow"><button type="button" class="btn sm ghost dqontg" data-dqs="tg" data-v="0">On Target</button></div>`); paint();
+    const hmAdd = (t, d) => { const m = ((hm2m(t) + d) % 1440 + 1440) % 1440; return String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0"); };
+    row.parentNode.addEventListener("click", e => { const b = e.target.closest("[data-dqs]"); if (!b) return; const k = b.dataset.dqs;
+      if (k==="tg"){ st.bed = TG.bed; st.wake = TG.wake; } else st[k] = hmAdd(st[k] || TG[k], Number(b.dataset.v));
+      st.sleepH = sleepHours(st); paint(); });
     if (wt){ row.querySelector(".dqwt").append(wt); row.querySelector(".dqwt").insertAdjacentHTML("beforeend", "<em>kg</em>"); wtF.remove(); }
     row.addEventListener("click", e => { const b = e.target.closest("[data-dqt]"); if (b) sb.querySelector(`[data-sbt="${b.dataset.dqt}"]`).click(); });
     new MutationObserver(paint).observe(sb, {childList:true, subtree:true});

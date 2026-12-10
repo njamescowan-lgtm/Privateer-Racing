@@ -260,10 +260,9 @@ function habitsRow(c){
 function checkinRow(c){
   const d = dailyFor(ymd(c.today));
   const chev = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
-  const am = !!(d && (d.energy || d.sore || d.stress || d.mood || d.bed || d.wake));
-  const pm = !!(d && d.moodPM) || !!lifeNote(ymd(c.today)).grateful;
+  const am = !!(d && (d.energy || d.sore || d.stress || d.mood || d.bed || d.wake)), sk = dailyStreakInfo().n;
   const half = (side, on) => `<span class="cihalf ${side}${on?" on":""}"><i></i></span>`;
-  return `<button class="todayrow cirow${am&&pm?" done":""}" data-act="daily"><span class="ciarc" aria-hidden="true">${half("l",am)}${half("r",pm)}<span class="cihz"></span></span><span class="grow"><b>Daily Alignment</b><span class="cipips"><em class="${am?"on":""}">AM</em><em class="${pm?"on":""}">PM</em></span></span>${chev}</button>`;
+  return `<button class="todayrow cirow${am?" done":""}" data-act="daily"><span class="ciarc" aria-hidden="true">${half("l",am)}${half("r",am)}<span class="cihz"></span></span><span class="grow"><b>Daily Alignment</b>${sk>1?`<span class="cistreak num">${sk} days running</span>`:""}</span>${chev}</button>`;
 }
 
 /* ----- Team tab and role homes ----- */
