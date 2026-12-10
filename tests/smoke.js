@@ -15,7 +15,7 @@ const OPENERS = [
   ["openPreview", "A"], ["openPreview", "B"], ["openPreview", "C"], ["openBench"], ["openBike"], ["openBike", "t-b1"], ["openCrash"],
   ["openRace", "t-r1"], ["openRace", "t-r0"], ["openRaceEdit"], ["openRaces"], ["openGoals"], ["openRGoal"], ["openNiggle"], ["openNiggle", "t-n1"],
   ["openChecklist"], ["openAssess"], ["openReview"], ["openTools"], ["openSkillsPicker"], ["openEvidence"], ["openCafTrial"],
-  ["openReset"], ["openBreath", "box"], ["openSetupTest", "t-b1"], ["openLinePlan"], ["openRtr"], ["openMove", "A", "@D+1"]
+  ["openReset"], ["openBreath", "box"], ["openSetupTest", "t-b1"], ["openLinePlan"], ["openRtr"], ["openMove", "A", "@D+1"], ["openWeekly"], ["openWeekly", -1]
 ];
 let failures = [];
 // a function defined in two files silently replaces the first one, so names must be unique
@@ -338,22 +338,29 @@ let failures = [];
       await app(async k => { const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; Life.rates = o.r; Life.hnotes = o.n; await Life.save(); }, keep);
       if (r.join() !== "1,New Name,4,a note,a note") throw new Error(`rename merge ${r}`);
     });
-    await step("Life habits log inside the Daily Alignment", async () => {
+    await step("Weekly Alignment logs habits and Daily Alignment has none", async () => {
       const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days, r:Life.rates, n:Life.hnotes}));
-      await app(async () => { Life.habits = [{k:"al1", t:"Align Habit", tg:2, rate:1}]; Life.days = {}; Life.rates = {}; Life.hnotes = {}; await Life.save(); closeOverlay(); openDaily(); });
-      if (!(await page.textContent(".sheet")).includes("Daily Alignment")) throw new Error("sheet should be Daily Alignment");
-      await page.click('[data-dql="tog"][data-k="al1"]'); await page.waitForTimeout(150);
-      await page.click('[data-dql="rate"][data-k="al1"][data-r="3"]'); await page.waitForTimeout(150);
-      await page.fill('.dqlnote[data-k="al1"]', "from alignment"); await page.dispatchEvent('.dqlnote[data-k="al1"]', "change"); await page.waitForTimeout(150);
+      await app(async () => { Life.habits = [{k:"al1", t:"Align Habit", tg:1, rate:1}]; Life.days = {}; Life.rates = {}; Life.hnotes = {}; await Life.save(); closeOverlay(); openDaily(); });
+      if (await page.$("#dq-life, [data-wkx]")) throw new Error("Daily Alignment should not log habits");
+      if ((await page.$$(".dqsec")).length !== 2) throw new Error("Daily Alignment needs Morning and Evening");
+      await app(() => { closeOverlay(); tab = "today"; render(); });
+      await page.click('[data-act="weekly"]');
+      if (!(await page.textContent(".sheet")).includes("Weekly Alignment")) throw new Error("sheet should be Weekly Alignment");
+      const t = await app(() => todayKey());
+      await page.click(`[data-wkx="tap"][data-k="al1"][data-d="${t}"]`); await page.waitForTimeout(150);
+      await page.click('[data-wkx="rate"][data-k="al1"][data-r="3"]'); await page.waitForTimeout(150);
+      await page.fill('.wknote[data-k="al1"]', "from weekly"); await page.dispatchEvent('.wknote[data-k="al1"]', "change"); await page.waitForTimeout(150);
+      if (!(await page.$('.wkrow.full[data-k="al1"]'))) throw new Error("flag should be raised at target");
       const before = await app(() => { const d = dailyFor(todayKey()) || {}; return [d.water || 0, !!d.vit, (Store.mind||[]).filter(m => m.date===todayKey() && isMed(m)).length]; });
-      await page.click('[data-dql="water"]'); await page.click('[data-dql="vit"]'); await page.click('[data-dql="med"]'); await page.waitForTimeout(200);
-      await app(() => dqAutosave()); await page.waitForTimeout(200);
+      for (const k of ["water", "vit", "med"]) { await page.click(`[data-wkx="tap"][data-k="${k}"][data-d="${t}"]`); await page.waitForTimeout(150); }
       const after = await app(() => { const d = dailyFor(todayKey()) || {}; return [d.water || 0, !!d.vit, (Store.mind||[]).filter(m => m.date===todayKey() && isMed(m)).length]; });
-      if (after[0] !== before[0] + 250 || after[1] === before[1] || (before[2] ? after[2] !== before[2] - 1 : after[2] !== 1)) throw new Error(`alignment base ${before} -> ${after}`);
-      await page.click('[data-dql="vit"]'); await page.waitForTimeout(100); await app(async b => { const t = todayKey(), d = dailyFor(t); await Store.put("daily", Object.assign({}, d, {water: b[0]})); }, before);
+      if (after[0] !== before[0] + 250 || after[1] === before[1] || (before[2] ? after[2] !== before[2] - 1 : after[2] !== 1)) throw new Error(`weekly base ${before} -> ${after}`);
+      if (!(await page.$('[data-wkx="tap"][data-k="lights"][disabled]'))) throw new Error("Lights Out should fill itself");
+      await page.click('[data-wkx="wk"][data-v="-1"]'); if (!(await page.$('.dqtoday[data-wkx="wk"]'))) throw new Error("Back To This Week missing");
+      await app(async b => { const t = todayKey(), d = dailyFor(t); await Store.put("daily", Object.assign({}, d, {water: b[0], vit: b[1]})); }, before);
       const r = await app(() => { const t = todayKey(); return [lifeDone(t, "al1"), lifeRate(t, "al1"), lifeHNote(t, "al1")]; });
       await app(async k => { closeOverlay(); const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; Life.rates = o.r; Life.hnotes = o.n; await Life.save(); }, keep);
-      if (r.join() !== "true,3,from alignment") throw new Error(`alignment life ${r}`);
+      if (r.join() !== "true,3,from weekly") throw new Error(`weekly life ${r}`);
     });
     await step("Life Week view steps back to past weeks", async () => {
       await app(() => { closeOverlay(); tab = "life"; lifeRange = "wk"; lifeWkOff = 0; render(); });
