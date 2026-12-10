@@ -609,3 +609,4 @@ main .recap [data-act="recapwk"]{visibility:hidden}
 .wkp{background:linear-gradient(to top,color-mix(in srgb,var(--s4) 60%,var(--surface2)) var(--wf,0%),var(--surface2) 0);position:relative;z-index:1}
 .wkband{grid-column:1/-1;grid-row:2;align-self:stretch;margin:-4px;border-radius:12px;background:color-mix(in srgb,var(--g2) 30%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--g2) 70%,transparent)}
 .wkrow.full .wkn b{color:var(--g2)}
+.wkrow.full .wkp.on{background:var(--g2)}.wkrow.full .wkp.mini{background:linear-gradient(to top,var(--g2) 50%,var(--surface2) 50%)}
