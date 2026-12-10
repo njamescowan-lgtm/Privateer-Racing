@@ -42,7 +42,7 @@ let failures = [];
     }, SAMPLE));
     await page.reload(); await page.waitForFunction(() => window.PR_EVAL && window.PR_EVAL("Store.ready"));
     await step("boot", async () => { const n = await app(() => Store.sessions.length); if (n < 3) throw new Error("sample data did not persist"); });
-    for (const t of ["today", "cal", "team", "race", "life", "log"]) await step(`tab ${t}`, () => page.click(`#tab-${t}`));
+    for (const t of ["today", "cal", "race", "life", "log"]) await step(`tab ${t}`, () => page.click(`#tab-${t}`));
     for (const r of ["wk", "4wk"]) await step(`progress ${r}`, () => app(r => { tab = "log"; logSub = "progress"; progRange = r; render(); }, r));
     await step("progress season", async () => { await app(() => { tab = "log"; logSub = "progress"; progRange = "season"; render(); }); const t = await page.textContent("main"); for (const w of ["DH-Bike Hours", "Streaks", "Benchmarks"]) if (!t.includes(w)) throw new Error(`${w} missing on Season`);
       if (await page.$(".plegend")) throw new Error("legend should be gone");
@@ -58,7 +58,7 @@ let failures = [];
       if ((await page.getAttribute('[data-act="savedaily"]', "data-d")) !== y) throw new Error("prev arrow should open yesterday");
       if (!(await page.$(".dqtoday"))) throw new Error("Back To Today missing on a past day");
       await app(() => { overlay._daily.bed = "23:00"; overlay._daily.wake = "06:45"; overlay._daily.energy = 4; });
-      await page.click('[data-act="savedaily"]'); await page.waitForTimeout(150);
+      await app(() => dqAutosave()); await page.waitForTimeout(150);
       const d = await app(y => dailyFor(y), y);
       if (d.water !== 1750 || !d.vit || d.bed !== "23:00" || d.energy !== 4) throw new Error("past-day save lost or missed data: " + JSON.stringify(d));
       if (!(await app(y => lightsOut(y), y))) throw new Error("Lights Out should count the edited night");
@@ -113,7 +113,7 @@ let failures = [];
       await Store.del("sessions", "t-shift", {quiet:1});
     }));
     await step("settings lists safety copies", () => app(async () => { openSettings(); await new Promise(r => setTimeout(r, 300)); if (!document.querySelector('#snaplist [data-act="snaprestore"]')) throw new Error("no copies listed"); closeOverlay(); }));
-    if (process.env.SHOTS) for (const t of ["today", "cal", "team", "race", "life", "log"]) { await page.click(`#tab-${t}`); await page.waitForTimeout(300); await page.screenshot({path: path.join(process.env.SHOTS, `${scheme}-${t}.png`), fullPage: true}); }
+    if (process.env.SHOTS) for (const t of ["today", "cal", "race", "life", "log"]) { await page.click(`#tab-${t}`); await page.waitForTimeout(300); await page.screenshot({path: path.join(process.env.SHOTS, `${scheme}-${t}.png`), fullPage: true}); }
     await step("season blocks: B races train through, 7-week A block", () => app(() => {
       const keep = Store.races; const sun = w => ymd(addDays(START, w*7+6));
       Store.races = [{id:"b1", name:"B1", date:sun(30), days:1, pri:"B"}, {id:"b2", name:"B2", date:sun(36), days:1, pri:"B"}, {id:"a1", name:"A1", date:sun(40), days:1, pri:"A"}];
@@ -215,14 +215,19 @@ let failures = [];
       if (await page.$('[data-act="tgstep"][data-k="vit"]')) throw new Error("Life targets should not be in Settings");
       if (await page.$("#tgform")) throw new Error("Save form should be gone");
       const tap = async (k, d, n) => { for (let i=0;i<n;i++) await page.click(`[data-act="tgstep"][data-k="${k}"][data-d="${d}"]`); };
-      await tap("ride", 1, 1); const s0 = await app(() => habTarget("str")); await tap("str", 1, 1); await tap("bed", -1, 2); await tap("up", 1, 1);
+      await tap("ride", 1, 1); const s0 = await app(() => habTarget("str")); await tap("str", 1, 1);
       await app(() => { closeOverlay(); tab = "life"; render(); document.querySelectorAll("details").forEach(d => d.open = true); });
+      await tap("bed", -1, 2); await tap("up", 1, 1);
       const v0 = await app(() => habTarget("vit")); await tap("vit", 1, 6 - v0); await tap("waterL", 1, 2); await tap("med", -1, 1);
       const r = await app(() => [habTarget("vit"), Store.settings.waterGoal, mindGoal(), habTarget("ride"), document.getElementById("tg-vit").textContent, habTarget("str"), habitGrid(monWeek(0)).includes(">Strength<") && !habitGrid(monWeek(0)).includes(">Water<"), sleepTargets().bed, sleepTargets().up]);
       await app(async () => { const ht = Object.assign({}, Store.settings.habitTargets); delete ht.vit; delete ht.ride; delete ht.str; await Store.setSettings({sleepTargets: {}, habitTargets: ht, waterGoal: 3000, mindGoal: 4}); closeOverlay(); });
       if (r[2] !== 3 || r[3] !== 2 || r[4] !== "6" || r[5] !== Math.min(7, s0 + 1) || !r[6] || r[7] !== "23:00" || r[8] !== "06:45") throw new Error(`steppers ${r}`);
       const mc = await app(() => mindCard.toString()); if (mc.includes("mindgoal")) throw new Error("meditation goal chips should live in Settings only");
       if (r[0] !== 6 || r[1] !== 3500) throw new Error(`targets not saved ${r}`);
+    });
+    await step("Water row shows exact 250 ml totals", async () => {
+      const t = await app(async () => { const ds = todayKey(), ex = dailyFor(ds); await Store.put("daily", Object.assign({}, ex||{}, {id: ex ? ex.id : "d"+ds.replace(/-/g,""), date:ds, water:1250})); const h = habitsRow({today: new Date()}); await Store.put("daily", Object.assign({}, dailyFor(ds), {water: (ex||{}).water || 0})); return h; });
+      if (!t.includes("1.25 of ")) throw new Error("water total rounded: " + t.slice(0, 200));
     });
     await step("rest days use the Rest Day Water target", async () => {
       const r = await app(() => { const days = Array.from({length:21}, (_,i) => ymd(addDays(new Date(), i))); const rest = days.find(isRestDay), train = days.find(k => plannedFor(parseYmd(k)).some(it => !it.opt)); return [rest, train, rest && waterGoal(rest), train && waterGoal(train)]; });
@@ -284,6 +289,61 @@ let failures = [];
       const got = []; const on = d => got.push(d.suggestedFilename()); page.on("download", on);
       await app(() => doBackup()); await page.waitForTimeout(1000); page.off("download", on);
       if (got.length !== 1) throw new Error(`one backup file expected, got ${got}`);
+    });
+    await step("check-in saves as you tap and stays open", async () => {
+      const keep = await app(() => JSON.stringify(dailyFor(todayKey())));
+      await app(() => { closeOverlay(); openDaily(); });
+      if (await page.isVisible('[data-act="savedaily"]')) throw new Error("Save button should be gone");
+      await page.click('.scale[data-dq="stress"] [data-v="2"]'); await page.waitForTimeout(300);
+      await page.fill("#dq-note", "autosave note"); await page.dispatchEvent("#dq-note", "change"); await page.waitForTimeout(300);
+      const r = await app(() => { const d = dailyFor(todayKey()) || {}; return [d.stress, d.note, !!document.querySelector(".sheet")]; });
+      await app(async k => { closeOverlay(); const o = JSON.parse(k), t = todayKey(); Store.daily = Store.daily.filter(x => x.date !== t); if (o) Store.daily.push(o); await Store.saveLocal(); }, keep);
+      if (r.join() !== "2,autosave note,true") throw new Error(`autosave ${r}`);
+    });
+    await step("check-in streak forgives one missed day a week", async () => {
+      const r = await app(async () => { const keep = Store.daily.slice();
+        try { const t = new Date(); Store.daily = []; let skipped = 0;
+          for (let i=1;i<=12;i++){ const d = addDays(t, -i); if ((d.getDay()+6)%7 === 2 && i > 1){ skipped++; continue; } Store.daily.push({id:"t"+i, date:ymd(d)}); }
+          return [dailyStreak(), 12 - skipped]; } finally { Store.daily = keep; } });
+      if (r[0] !== r[1]) throw new Error(`streak should survive one miss a week: ${r}`);
+    });
+    await step("sleep and weight targets live on Life, training targets in Settings", async () => {
+      const r = await app(() => { const l = targetsList(true), s = targetsList(); return [l.includes("Race Weight") && l.includes("Bedtime") && l.includes("Wake Time"), s.includes("Race Weight") || s.includes("Bedtime"), s.includes("Strength")]; });
+      if (r.join() !== "true,false,true") throw new Error(`targets ${r}`);
+    });
+    await step("Mini logs count and show half filled", async () => {
+      const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days}));
+      const r = await app(async () => { const t = todayKey(); Life.habits = [{k:"mm1", t:"Mini Habit", tg:2, when:"After Coffee"}]; Life.days = {}; await Life.save();
+        await lifeMiniLog("mm1"); await medMiniLog("med"); tab = "life"; lifeRange = "wk"; render();
+        const html = document.querySelector("main").innerHTML;
+        const res = [lifeDone(t, "mm1"), lifeMini(t, "mm1"), medMini(t), lifeCount("mm1", monWeek(0)), html.includes("linear-gradient"), html.includes("After Coffee"), !!document.querySelector(".habtile.mini")];
+        Store.mind = Store.mind.filter(m => !(m.mini && m.date===t)); await Store.saveLocal(); return res; });
+      await app(async k => { const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; await Life.save(); }, keep);
+      if (r.join() !== "true,true,true,1,true,true,true") throw new Error(`mini ${r}`);
+    });
+    await step("long-press a Life habit tile logs a Mini, tap clears it", async () => {
+      const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days}));
+      await app(async () => { Life.habits = [{k:"lp1", t:"Press Habit", tg:3}]; Life.days = {}; await Life.save(); tab = "life"; render(); });
+      const box = await page.locator('.habtile[data-k="lp1"]').boundingBox();
+      await page.mouse.move(box.x + 20, box.y + 20); await page.mouse.down(); await page.waitForTimeout(800); await page.mouse.up(); await page.waitForTimeout(200);
+      const a = await app(() => lifeMini(todayKey(), "lp1"));
+      await page.click('.habtile[data-k="lp1"]'); await page.waitForTimeout(200);
+      const b = await app(() => lifeDone(todayKey(), "lp1"));
+      await app(async k => { const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; await Life.save(); }, keep);
+      if (a !== true || b !== false) throw new Error(`long-press ${a} ${b}`);
+    });
+    await step("Crew lives on the Race tab", async () => {
+      if (await page.$("#tab-team")) throw new Error("Crew tab should be gone");
+      await page.click("#tab-race"); const t = await page.textContent("main"); if (!t.includes("Head Coach") || !t.includes("Crew")) throw new Error("crew rows missing on Race");
+      await page.click('main [data-act="role"][data-k="mech"]'); if ((await page.getAttribute("#tab-race", "aria-selected")) !== "true") throw new Error("Race tab should stay lit on a crew page");
+      await page.click('[data-act="teamback"]'); const t2 = await page.textContent("main"); if (!t2.includes("Head Coach")) throw new Error("back should land on Race");
+    });
+    await step("shortcut opens the check-in, and an hour away opens on Today", async () => {
+      const away = await app(() => { closeOverlay(); tab = "life"; lsSet("dh-seen", Date.now() - 2*3600*1000); const a = backFromAway() && tab==="today"; tab = "life"; lsSet("dh-seen", Date.now() - 60*1000); const b = !backFromAway() && tab==="life"; return [a, b]; });
+      await page.goto(url + "?go=checkin"); await page.waitForFunction(() => window.PR_EVAL && window.PR_EVAL("Store.ready")); await page.waitForTimeout(300);
+      const r = await app(() => [!!document.querySelector('#overlay [data-act="savedaily"]'), location.search]);
+      await app(() => closeOverlay());
+      if (away.join() !== "true,true" || r.join() !== "true,") throw new Error(`shortcut/away ${away} ${r}`);
     });
     await step("a Life habit with rating on asks for 1 to 5 after a tap, and the rating rides in the backup", async () => {
       const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days, r:Life.rates}));

@@ -10,8 +10,45 @@
   "background_color": "#0D0D0D",
   "theme_color": "#0D0D0D",
   "icons": [
-    {"src": "noquarter-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "noquarter-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "noquarter-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "noquarter-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "noquarter-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "noquarter-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Daily Check-In",
+      "short_name": "Check-In",
+      "url": "./?go=checkin"
+    },
+    {
+      "name": "Commute (Same)",
+      "short_name": "Commute",
+      "url": "./?go=commute"
+    },
+    {
+      "name": "+250 ml Water",
+      "short_name": "Water",
+      "url": "./?go=water"
+    },
+    {
+      "name": "Log Activity",
+      "short_name": "Log",
+      "url": "./?go=log"
+    }
   ]
 }

@@ -299,8 +299,60 @@ TEAM.home.psych.push({o:17, fn:c => `<section class="card row between g12"><div 
 { const _osp = openSkillsPicker; openSkillsPicker = () => { _osp(); const add = () => { const at = overlay.querySelector('[data-skat="dry"][aria-pressed="true"]'); if (at && !$("#sk-pov")) at.closest(".field").insertAdjacentHTML("afterend", `<button class="btn ghost block" type="button" id="sk-pov" data-act="pov">POV Study</button>`); };
     add(); new MutationObserver(add).observe(overlay, {childList:true, subtree:true}); }; }
 
+/* ============ Daily-use batch ============ */
+/* ----- Daily Check-In saves as you tap; after 5 pm today's sheet opens at Evening ----- */
+let dqQueue = Promise.resolve(), dqSaved = false;
+const dqOpen = () => overlay.querySelector('.dqsheet [data-act="savedaily"]') || overlay.querySelector('[data-act="savedaily"]');
+function dqAutosave(){
+  const btn = dqOpen(); if (!btn) return dqQueue; const ds = btn.dataset.d || todayKey();
+  const snap = {}; ["dq-note", "dq-wt", "dq-g"].forEach(id => { const e = $("#"+id); if (e) snap[id] = e.value; });
+  dqQueue = dqQueue.then(async () => { dqSnap = snap; dqQuiet = true; try { await saveDaily(ds); dqSaved = true; } finally { dqSnap = null; dqQuiet = false; } });
+  return dqQueue;
+}
+{ const _odq = openDaily; openDaily = (ds, preset) => { _odq(ds, preset); ds = ds || todayKey(); dqSaved = false;
+    const btn = overlay.querySelector('[data-act="savedaily"]'); if (btn) btn.hidden = true;
+    if (ds===todayKey() && new Date().getHours() >= 17 && !preset){ const e = $("#dq-eve"); if (e) setTimeout(() => e.scrollIntoView({block:"start"}), 0); } }; }
+{ let tmr = null;
+  const inDq = el => !!(el && el.closest && (el.closest("#overlay") || el.closest("#tpop")) && dqOpen());
+  document.addEventListener("click", e => { if (!inDq(e.target)) return; const a = e.target.closest("[data-act]"); const act = a && a.dataset.act;
+    if (act==="close" || act==="daily" || act==="dniggle"){ if (dqSaved && act==="close") setTimeout(dqStreakToast, 0); return; }
+    if (e.target.closest("[data-v],[data-sbt],[data-dqt],#tpop button")) setTimeout(dqAutosave, 0); });
+  document.addEventListener("change", e => { if (inDq(e.target) && e.target.matches("input,textarea")) dqAutosave(); });
+  document.addEventListener("input", e => { if (!inDq(e.target) || !e.target.matches("input,textarea")) return; clearTimeout(tmr); tmr = setTimeout(dqAutosave, 800); });
+}
+/* ----- Open on Today after an hour away ----- */
+const AWAY_MS = 3600*1000;
+function backFromAway(){ const seen = Number(lsGet("dh-seen", 0)) || 0;
+  if (seen && Date.now()-seen > AWAY_MS && !run && !overlay.innerHTML && tab!=="today"){ tab = "today"; lsSet("dh-tab", tab); return true; } return false; }
+backFromAway();
+const markSeen = () => lsSet("dh-seen", Date.now());
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState==="hidden"){ markSeen(); return; }
+  if (backFromAway()){ render(); window.scrollTo(0,0); }
+  markSeen(); });
+window.addEventListener("pagehide", markSeen);
+/* ----- Home-screen shortcuts (long-press the app icon): ?go=checkin | water | commute | log ----- */
+function fireAct(act, data){ const b = document.createElement("button"); b.hidden = true; b.dataset.act = act; Object.assign(b.dataset, data||{}); document.body.append(b); b.click(); b.remove(); }
+function runShortcut(){
+  let go = null; try { go = new URLSearchParams(location.search).get("go"); } catch(e){}
+  if (!go) return; try { history.replaceState(null, "", location.pathname); } catch(e){}
+  if (run) return;
+  if (go==="checkin") openDaily();
+  else if (go==="water"){ tab = "life"; lsSet("dh-tab", tab); render(); fireAct("water", {d:"250"}); }
+  else if (go==="commute"){ tab = "today"; lsSet("dh-tab", tab); render(); fireAct(lastCommute() ? "comsame" : "comlog"); }
+  else if (go==="log") openActivity({});
+}
+/* ----- Crew lives on the Race tab (five tabs) ----- */
+function crewListHtml(c){
+  const chev = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+  return `<div class="crewlist">${ROLES.map(r => { const s = roleStatus(r.k, c); return `<button class="rolecard rolerow" data-act="role" data-k="${r.k}"><span class="ico">${roleIco(r.k)}</span><span class="grow"><b>${esc(r.name)}</b> <span class="muted">· ${esc(s.t||r.sub)}</span></span>${chev}</button>`; }).join("")}</div>`;
+}
+{ const _rr = renderRace; renderRace = () => { _rr(); view.insertAdjacentHTML("beforeend", `<section class="stack g8"><span class="label">Crew</span>${crewListHtml(current())}</section>`); }; }
+{ const _rt = renderTeam; renderTeam = c => { if (teamRole && ROLES.some(r=>r.k===teamRole)) return _rt(c); tab = "race"; lsSet("dh-tab", tab); renderRace(); }; }
+{ const _rnd = render; render = () => { _rnd(); if (tab==="team"){ const rb = $("#tab-race"); if (rb) rb.setAttribute("aria-selected", "true"); } }; }
+
 render();
-Store.init();
+Store.init().then(() => runShortcut());
 // resume an interrupted session
 const saved = lsGet("dh-run", null);
 if (saved && saved.steps && (Date.now()-saved.startedAt) < 6*3600*1000){

@@ -21,6 +21,7 @@ const Life = { habits:[], days:{}, notes:{}, rates:{}, lastBackup:null, savedAt:
 };
 { const _ll = Store.loadLocal; Store.loadLocal = async function(){ await _ll.call(this); await Life.load(); }; }
 const lifeDone = (ds, k) => !!((Life.days[ds]||{})[k]);
+const lifeMini = (ds, k) => (Life.days[ds]||{})[k]==="m"; // smallest version: counts toward the target, shown half filled
 const lifeNote = ds => Life.notes[ds] || {};
 const lifeCount = (k, days) => days.filter(ds => lifeDone(ds, k)).length;
 const lifeHabit = k => Life.habits.find(h => h.k===k);
@@ -35,16 +36,16 @@ MIGRATIONS.push(["lifeGrateful", async () => {
 
 /* ----- Life tab ----- */
 function lifeTile(h, ds, days){
-  const on = lifeDone(ds, h.k), n = lifeCount(h.k, days);
-  return `<button type="button" class="habtile" data-act="lifetap" data-k="${esc(h.k)}" aria-pressed="${on}"><b>${on?"✓ ":""}${esc(h.t)}</b><span>${n}/${h.tg}${n>=h.tg?" · on track":""}</span></button>`;
+  const on = lifeDone(ds, h.k), mini = lifeMini(ds, h.k), n = lifeCount(h.k, days);
+  return `<button type="button" class="habtile${mini?" mini":""}" data-act="lifetap" data-lp="lifemini" data-k="${esc(h.k)}" aria-pressed="${on}"><b>${on?"✓ ":""}${esc(h.t)}</b><span>${n}/${h.tg}${n>=h.tg?" · on track":""}${mini?" · Mini":""}</span>${h.when?`<small class="habwhen">${esc(h.when)}</small>`:""}</button>`;
 }
 function medRow(c){
   const n = medWeek(c).length, g = mindGoal();
   return `<div class="todayrow habrow" style="cursor:default"><span class="grow mw0"><b>Meditation</b> <span class="muted">· ${n} of ${g}</span>${stripeGauge(n/g)}</span>
-    <button class="btn sm ghost" data-act="mindlog" data-k="happier">Happier</button><button class="btn sm primary" data-act="mindlog" data-k="med">Meditation</button></div>`;
+    <button class="btn sm ghost" data-act="mindlog" data-lp="medmini" data-k="happier">Happier</button><button class="btn sm primary" data-act="mindlog" data-lp="medmini" data-k="med">Meditation</button></div>`;
 }
 function lifeTargets(){
-  return targetsList(true) + `<span class="label">Life Habits</span><div class="tglist">${Life.habits.map(h => `<div class="tgrow"><span>${esc(h.t)} <button type="button" class="linkbtn small" data-act="lifedel" data-k="${esc(h.k)}">Remove</button> <button type="button" class="linkbtn small" data-act="liferateon" data-k="${esc(h.k)}" aria-pressed="${!!h.rate}" aria-label="Rating" style="vertical-align:middle;color:${h.rate?"var(--s1)":"var(--muted)"}">${CHILI.replace(/34/g,"18")}</button></span><div class="tgstep"><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="-1" aria-label="Lower ${esc(h.t)}">−</button><output class="num">${esc(h.tg)}</output><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="1" aria-label="Raise ${esc(h.t)}">+</button></div></div>`).join("")}</div>
+  return targetsList(true) + `<span class="label">Life Habits</span><div class="tglist">${Life.habits.map(h => `<div class="tgrow"><span>${esc(h.t)} <button type="button" class="linkbtn small" data-act="lifedel" data-k="${esc(h.k)}">Remove</button> <button type="button" class="linkbtn small" data-act="liferateon" data-k="${esc(h.k)}" aria-pressed="${!!h.rate}" aria-label="Rating" style="vertical-align:middle;color:${h.rate?"var(--s1)":"var(--muted)"}">${CHILI.replace(/34/g,"18")}</button><input class="lifewhen" data-k="${esc(h.k)}" maxlength="24" value="${esc(h.when||"")}" placeholder="When" aria-label="When: ${esc(h.t)}"></span><div class="tgstep"><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="-1" aria-label="Lower ${esc(h.t)}">−</button><output class="num">${esc(h.tg)}</output><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="1" aria-label="Raise ${esc(h.t)}">+</button></div></div>`).join("")}</div>
     <form class="row g8 lifeadd"><div class="field f1" style="margin:0"><input id="life-new" maxlength="30" aria-label="New Habit"></div><button class="btn sm primary">Add Habit</button></form>`;
 }
 let lifeRange = lsGet("dh-lrange", "wk");
@@ -67,6 +68,7 @@ function renderLife(c){
 async function mergeLife(b){
   let added = 0;
   (b.habits||[]).forEach(x => { if (!x || !x.k || !x.t) return; const m = Life.habits.find(h => h.k===x.k || h.t.toLowerCase()===String(x.t).toLowerCase()); if (m) return; Life.habits.push(Object.assign({k:String(x.k), t:String(x.t).slice(0,30), tg: Math.min(7, Math.max(1, Number(x.tg)||1))}, x.rate ? {rate:1} : {})); added++; });
+  (b.habits||[]).forEach(x => { const m = x && x.when && Life.habits.find(h => h.k===x.k || h.t.toLowerCase()===String(x.t||"").toLowerCase()); if (m && !m.when) m.when = String(x.when).slice(0,24); });
   (b.habits||[]).forEach(x => { const m = x && x.rate && Life.habits.find(h => h.k===x.k || h.t.toLowerCase()===String(x.t||"").toLowerCase()); if (m) m.rate = 1; });
   Object.entries(b.days||{}).forEach(([ds, o]) => { Life.days[ds] = Object.assign({}, o, Life.days[ds]); });
   Object.entries(b.notes||{}).forEach(([ds, o]) => { Life.notes[ds] = Object.assign({}, o, Life.notes[ds]); });
@@ -106,3 +108,25 @@ TEAM.clicks.push(async (a, t) => {
     toast(`${h.t} removed`, {undo: async () => { Life.habits.splice(Math.min(i, Life.habits.length), 0, h); await Life.save(); }}); return true; }
   return false;
 });
+
+/* ----- Mini: long-press a Life habit tile or the Meditation buttons to log the smallest version. It counts toward the target and shows half filled. ----- */
+async function lifeMiniLog(k){ const ds = todayKey(); if (!lifeHabit(k)) return;
+  const o = Object.assign({}, Life.days[ds]), before = o[k]; o[k] = "m"; Life.days[ds] = o; await Life.save();
+  toast(`${lifeHabit(k).t} · Mini`, {undo: async () => { const p = Object.assign({}, Life.days[ds]); if (before) p[k] = before; else delete p[k]; if (Object.keys(p).length) Life.days[ds] = p; else delete Life.days[ds]; await Life.save(); }}); }
+async function medMiniLog(k){ try { await Store.put("mind", {date:todayKey(), type:k, min:1, mini:1, note:"Mini", savedAt:Date.now()}); } catch(e){ toast("Couldn't save. Try again."); return; }
+  const n = medWeek(current()).length, g = mindGoal(); toast(`${mindType(k).t} · Mini · ${n} of ${g} this week`); }
+const medMini = ds => { const ms = (Store.mind||[]).filter(m => m.date===ds && isMed(m)); return ms.length > 0 && ms.every(m => m.mini); };
+{ let lp = null;
+  const end = () => { if (lp){ clearTimeout(lp.t); lp = null; } };
+  document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("[data-lp]"); if (!b) return; end();
+    lp = {b, x:e.clientX, y:e.clientY, t:setTimeout(async () => { const k = b.dataset.k, w = b.dataset.lp; b.dataset.lpFired = "1"; lp = null; try { navigator.vibrate && navigator.vibrate(30); } catch(_){}
+      if (w==="lifemini") await lifeMiniLog(k); else if (w==="medmini") await medMiniLog(k); }, 550)}; });
+  document.addEventListener("pointermove", e => { if (lp && Math.hypot(e.clientX-lp.x, e.clientY-lp.y) > 12) end(); });
+  ["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, end));
+  document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest("[data-lp]")) e.preventDefault(); });
+  // the click that follows a long-press must not also toggle the habit
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-lp]"); if (b && b.dataset.lpFired){ delete b.dataset.lpFired; e.stopPropagation(); e.preventDefault(); } }, true);
+}
+/* ----- Habit anchor: optional short "When" per Life habit, typed in Targets ----- */
+document.addEventListener("change", async e => { const el = e.target.closest && e.target.closest(".lifewhen"); if (!el) return;
+  const h = lifeHabit(el.dataset.k); if (!h) return; const v = el.value.trim().slice(0,24); if (v) h.when = v; else delete h.when; await Life.save(); });

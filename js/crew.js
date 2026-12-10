@@ -77,7 +77,12 @@ const DAILY_Q = [
   {k:"mood", t:"Mood", lo:"Low", hi:"Great"}];
 function dailyLine(d){ if (!d) return ""; return [d.sleepH?`slept ${Math.round(d.sleepH*10)/10} h`:"", d.energy?`energy ${SCALE_WORDS.energy[d.energy-1]}`:"", d.sore?`soreness ${SCALE_WORDS.sore[d.sore-1]}`:""].filter(Boolean).join(", "); }
 let nigReturn = null;
-function dailyStreak(){ let n = 0; for (let i=0;i<60;i++){ const k = ymd(addDays(new Date(), -i)); if (dailyFor(k)) n++; else if (i===0) continue; else break; } return n; }
+// check-in streak: today never breaks it, and one missed day per Mon-Sun week is forgiven (a grace day)
+function dailyStreakInfo(){ let n = 0, graceNow = false; const used = new Set(), t = new Date(), wkNow = ymd(addDays(t, -((t.getDay()+6)%7)));
+  for (let i=0;i<400;i++){ const d = addDays(t, -i), k = ymd(d); if (dailyFor(k)){ n++; continue; } if (i===0) continue;
+    const wk = ymd(addDays(d, -((d.getDay()+6)%7))); if (!used.has(wk)){ used.add(wk); if (wk===wkNow) graceNow = true; continue; } break; }
+  return {n, graceNow}; }
+function dailyStreak(){ return dailyStreakInfo().n; }
 // the weekly recap can read the week's daily check-ins when there's no weekly one
 function weekFromDaily(wk){
   const start = addDays(START, (wk-(Store.settings.offset||0))*7); const ks = Array.from({length:7}, (_,i)=>ymd(addDays(start,i)));
@@ -248,7 +253,7 @@ function briefMore(c){
 function stripeGauge(frac){ const f = Math.max(0, Math.min(1, frac||0)), n = Math.floor(f*4 + 1e-9);
   return `<span class="sgauge${f>=1?" full":""}" aria-hidden="true">${[1,2,3,4].map(i => `<i class="${i<=n?`on s${i}`:""}"></i>`).join("")}<em><svg viewBox="0 0 24 24"><path d="${SKULL_P}"/></svg></em></span>`; }
 function habitsRow(c){
-  const ds = ymd(c.today), d = dailyFor(ds)||{}, ml = d.water || 0, goal = waterGoal(ds), L = v => (Math.round(v/100)/10).toString(), vit = !!d.vit;
+  const ds = ymd(c.today), d = dailyFor(ds)||{}, ml = d.water || 0, goal = waterGoal(ds), L = v => String(Math.round(v/10)/100), vit = !!d.vit;
   return `<div class="todayrow habrow" style="cursor:default"><span class="grow mw0"><b>Water</b> <span class="muted">· ${L(ml)} of ${L(goal)} L</span>${stripeGauge(ml/goal)}</span>
     <button class="btn sm ${vit?"ghost":""}" data-act="vittap" aria-pressed="${vit}">${vit?"✓ Vitamins":"Vitamins"}</button><button class="btn sm primary" data-act="water" data-d="250">+250 ml</button></div>`;
 }
@@ -283,7 +288,7 @@ function renderTeam(c){
 }
 function renderRole(k, c){
   const r = ROLES.find(x=>x.k===k);
-  let h = `<div class="stack g6"><button class="linkbtn small self-start" data-act="teamback">‹ Crew</button><div class="row g12"><span class="ico big">${roleIco(k)}</span><div class="mw0"><h2 class="t28">${esc(r.name)}</h2></div></div></div>`;
+  let h = `<div class="stack g6"><button class="linkbtn small self-start" data-act="teamback">‹ Race</button><div class="row g12"><span class="ico big">${roleIco(k)}</span><div class="mw0"><h2 class="t28">${esc(r.name)}</h2></div></div></div>`;
   TEAM.home[k].slice().sort((a,b)=>a.o-b.o).forEach(s => { try { h += s.fn(c) || ""; } catch(e){ console.warn("home", k, e); } });
   view.innerHTML = h;
   hydratePhotos(view);
@@ -318,7 +323,7 @@ TEAM.home.psych.push({o:50, fn:c => `<section class="card stack"><span class="la
 async function teamClick(a, t){
   switch(a){
     case "role": teamRole = t.dataset.k; lsSet("dh-role", teamRole); tab = "team"; lsSet("dh-tab", tab); closeOverlay(); render(); window.scrollTo(0,0); return true;
-    case "teamback": teamRole = null; lsSet("dh-role", null); render(); window.scrollTo(0,0); return true;
+    case "teamback": teamRole = null; lsSet("dh-role", null); tab = "race"; lsSet("dh-tab", tab); render(); window.scrollTo(0,0); return true;
     case "daily": openDaily(t.dataset.d); return true;
     case "savedaily": await saveDaily(t.dataset.d || todayKey()); return true;
     case "goals": openGoals(); return true;
