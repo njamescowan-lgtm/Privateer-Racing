@@ -31,8 +31,8 @@
   ],
   "shortcuts": [
     {
-      "name": "Daily Check-In",
-      "short_name": "Check-In",
+      "name": "Daily Alignment",
+      "short_name": "Alignment",
       "url": "./?go=checkin"
     },
     {

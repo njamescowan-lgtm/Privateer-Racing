@@ -263,7 +263,7 @@ function checkinRow(c){
   const am = !!(d && (d.energy || d.sore || d.stress || d.mood || d.bed || d.wake));
   const pm = !!(d && d.moodPM) || !!lifeNote(ymd(c.today)).grateful;
   const half = (side, on) => `<span class="cihalf ${side}${on?" on":""}"><i></i></span>`;
-  return `<button class="todayrow cirow${am&&pm?" done":""}" data-act="daily"><span class="ciarc" aria-hidden="true">${half("l",am)}${half("r",pm)}<span class="cihz"></span></span><span class="grow"><b>Daily Check-In</b><span class="cipips"><em class="${am?"on":""}">AM</em><em class="${pm?"on":""}">PM</em></span></span>${chev}</button>`;
+  return `<button class="todayrow cirow${am&&pm?" done":""}" data-act="daily"><span class="ciarc" aria-hidden="true">${half("l",am)}${half("r",pm)}<span class="cihz"></span></span><span class="grow"><b>Daily Alignment</b><span class="cipips"><em class="${am?"on":""}">AM</em><em class="${pm?"on":""}">PM</em></span></span>${chev}</button>`;
 }
 
 /* ----- Team tab and role homes ----- */
@@ -300,9 +300,9 @@ TEAM.home.coach.push({o:30, fn:c => focusCard()});
 TEAM.home.coach.push({o:40, fn:c => recapCard(progWk==null ? c.wk : progWk, c)});
 // Trainer
 TEAM.home.trainer.push({o:5, fn:c => rtrBanner()});
-TEAM.home.trainer.push({o:10, fn:c => { const ds = recentDaily(7); if (!ds.length) return `<section class="card row between g12"><div class="grow0"><span class="label">Readiness</span></div><button class="btn sm primary" data-act="daily">Check in</button></section>`;
+TEAM.home.trainer.push({o:10, fn:c => { const ds = recentDaily(7); if (!ds.length) return `<section class="card row between g12"><div class="grow0"><span class="label">Readiness</span></div><button class="btn sm primary" data-act="daily">Align</button></section>`;
   const sl = ds.map(x=>x.sleepH).filter(Boolean); const avg = sl.length ? (sl.reduce((a,b)=>a+b,0)/sl.length).toFixed(1) : null; const short = ds.slice(-3).filter(x=>x.sleepH && x.sleepH<7).length;
-  return `<section class="card stack"><span class="label">Sleep and recovery · last 7 days</span><div class="grid3"><div><div class="big">${avg??"–"}</div><div class="small muted">avg sleep (h)</div></div><div><div class="big">${ds.length}</div><div class="small muted">check-ins</div></div><div><div class="big">${dailyStreak()}</div><div class="small muted">day streak</div></div></div>${short>=3?`<div class="advice warn">Under 7 hours three nights running. Sleep is the cheapest speed you'll find: aim for an earlier night.</div>`:""}</section>`; }});
+  return `<section class="card stack"><span class="label">Sleep and recovery · last 7 days</span><div class="grid3"><div><div class="big">${avg??"–"}</div><div class="small muted">avg sleep (h)</div></div><div><div class="big">${ds.length}</div><div class="small muted">alignments</div></div><div><div class="big">${dailyStreak()}</div><div class="small muted">day streak</div></div></div>${short>=3?`<div class="advice warn">Under 7 hours three nights running. Sleep is the cheapest speed you'll find: aim for an earlier night.</div>`:""}</section>`; }});
 TEAM.home.trainer.push({o:20, fn:c => loadCard(c)});
 TEAM.home.trainer.push({o:30, fn:c => skillsCard(c)});
 TEAM.home.trainer.push({o:40, fn:c => testsCard()});
@@ -622,7 +622,7 @@ function readinessCard(c){
   const d = dailyFor(ymd(c.today)); const r = readiness(d);
   if (!r) return "";
   const adv = r.band==="good" ? "Train as planned. Push the quality." : r.band==="ok" ? "Normal session. Drop the finisher if you're dragging." : "Do the 10-minute version or mobility. Recovery today is training.";
-  return `<section class="card stack"><div class="row between"><span class="label">Readiness today</span><span class="chip" style="${r.band==="good"?"background:color-mix(in srgb,var(--good) 18%,var(--surface));color:var(--good)":r.band==="low"?"background:color-mix(in srgb,var(--danger) 16%,var(--surface));color:var(--danger)":""}">${r.label} · ${r.score}</span></div><div class="small">${esc(adv)}</div><div class="small muted">From your check-in: ${esc(dailyLine(d))}${d.stress?`, stress ${SCALE_WORDS.stress[d.stress-1]}`:""}.</div></section>`;
+  return `<section class="card stack"><div class="row between"><span class="label">Readiness today</span><span class="chip" style="${r.band==="good"?"background:color-mix(in srgb,var(--good) 18%,var(--surface));color:var(--good)":r.band==="low"?"background:color-mix(in srgb,var(--danger) 16%,var(--surface));color:var(--danger)":""}">${r.label} · ${r.score}</span></div><div class="small">${esc(adv)}</div><div class="small muted">From your alignment: ${esc(dailyLine(d))}${d.stress?`, stress ${SCALE_WORDS.stress[d.stress-1]}`:""}.</div></section>`;
 }
 TEAM.home.trainer.push({o:9, fn:c => readinessCard(c)});
 TEAM.status.trainer.push(c => { const r = readiness(dailyFor(ymd(c.today))); return r && r.band==="low" ? {t:`Readiness low (${r.score}): short version today`, dot:true} : null; });
