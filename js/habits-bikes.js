@@ -273,7 +273,7 @@ function checkinStrips(days){
   const grid = `display:grid;grid-template-columns:72px repeat(${n},minmax(0,1fr));gap:${n<=7?4:2}px;align-items:center;font-size:13px`;
   const rows = CHECKIN_ROWS.map(([k,t]) => { const vals = days.map(ds => (dailyFor(ds)||{})[k]||null); const got = vals.filter(Boolean); const avg = got.length ? Math.round(got.reduce((a,b)=>a+b,0)/got.length) : null;
     return `<span style="white-space:nowrap;display:flex;align-items:center;gap:5px"><i title="Average" style="display:block;flex:none;width:8px;height:8px;border-radius:50%;background:${scaleCol(k, avg)}"></i>${esc(t)}</span>${vals.map((v,i)=>{ const st = `display:block;height:${cell}px;border-radius:${n<=7?5:3}px;background:${scaleCol(k, v)}`, ttl = `${esc(fmtDow(parseYmd(days[i])))}: ${v||"not logged"}`; return n<=7 && days[i] <= todayKey() ? `<button type="button" class="daytap" data-act="daily" data-d="${days[i]}" aria-label="${ttl}" style="${st};border:0;padding:0;width:100%"></button>` : `<i title="${ttl}" style="${st}"></i>`; }).join("")}`; }).join("");
-  return `<div class="stack g6"><div class="row between small"><b>Check-in</b></div><div style="${grid}"><span></span>${dayHeader(days)}${rows}</div></div>`;
+  return `<div class="stack g6"><div class="row between small"><b>Alignment</b></div><div style="${grid}"><span></span>${dayHeader(days)}${rows}</div></div>`;
 }
 // Goal reached: the row's squares turn green and the black flag goes up on the count
 const FLAG_SVG = `<svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M1.5 1v12" stroke="currentColor" stroke-width="1.6"/><path d="M2.5 1.5h8l-2 3 2 3h-8z" fill="currentColor"/></svg>`;
@@ -465,7 +465,7 @@ function dqClock(t){ if (!t) return `<b class="dqnone">--:--</b>`; const c = clo
     sh.classList.add("dqsheet"); const st = overlay._daily || {}, d = parseYmd(ds), today = todayKey();
     const nav = head.querySelector(".dqnav"), back = head.querySelector(".dqtoday"); nav.querySelector(".label").remove();
     const plate = document.createElement("div"); plate.className = "dqhead";
-    plate.innerHTML = `<div class="dqtop"><div class="dqttl"><span class="dqslash" aria-hidden="true"><i></i><i></i><i></i><i></i></span><h2>Daily Check-In</h2></div>${closeBtn}</div>
+    plate.innerHTML = `<div class="dqtop"><div class="dqttl"><span class="dqslash" aria-hidden="true"><i></i><i></i><i></i><i></i></span><h2>Daily Alignment</h2></div>${closeBtn}</div>
       <div class="dqplate"><div class="dqpl" aria-label="${esc(fmtDow(d))}"><span class="dqdd num">${String(d.getDate()).padStart(2,"0")}</span><span class="dqmm"><span>${DOW[d.getDay()]}</span><span>${MON[d.getMonth()]}</span></span></div></div>`;
     plate.querySelector(".dqplate").append(nav); if (back) plate.append(back);
     head.replaceWith(plate);

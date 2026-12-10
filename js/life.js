@@ -149,3 +149,21 @@ document.addEventListener("change", async e => { const el = e.target.closest && 
 document.addEventListener("change", async e => { const el = e.target.closest && e.target.closest(".lifewhen"); if (!el) return;
   const h = lifeHabit(el.dataset.k); if (!h) return; const v = el.value.trim().slice(0,24); if (v) h.when = v; else delete h.when; await Life.save(); });
 document.addEventListener("change", e => { const el = e.target; if (el && el.id==="lh-note") setLifeHNote(el.dataset.d, el.dataset.k, el.value); });
+/* ----- Life habits inside the Daily Alignment (Evening): same private Life store as the tiles ----- */
+function dqLifeHtml(ds){
+  if (!Life.habits.length) return "";
+  return `<span class="label">Life</span>${Life.habits.map(h => { const on = lifeDone(ds, h.k), mini = lifeMini(ds, h.k), r = lifeRate(ds, h.k);
+    return `<div class="dqlh stack g6"><div class="row between g8"><b class="grow mw0">${esc(h.t)}${mini?` <span class="small muted">· Mini</span>`:""}</b><button type="button" class="btn sm ${on?"primary":"ghost"}" data-dql="tog" data-d="${esc(ds)}" data-k="${esc(h.k)}" aria-pressed="${on}">${on?"✓ Done":"Done"}</button></div>
+      ${on ? `${h.rate ? `<div class="row g6" style="color:var(--s1)">${[1,2,3,4,5].map(n => `<button type="button" data-dql="rate" data-d="${esc(ds)}" data-k="${esc(h.k)}" data-r="${n}" aria-label="${n}" aria-pressed="${r===n}" style="width:40px;height:40px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--surface2);color:${r && n<=r ? "var(--s1)" : "color-mix(in srgb, var(--muted) 45%, transparent)"}">${CHILI.replace(/34/g,"24")}</button>`).join("")}</div>` : ""}
+      <div class="field" style="margin:0"><input class="dqlnote" data-d="${esc(ds)}" data-k="${esc(h.k)}" maxlength="80" value="${esc(lifeHNote(ds, h.k))}" placeholder="Note" aria-label="Note: ${esc(h.t)}"></div>` : ""}</div>`; }).join("")}`;
+}
+{ const _odl = openDaily; openDaily = (ds, preset) => { _odl(ds, preset); ds = ds || todayKey(); const eve = $("#dq-eve"); if (!eve || !Life.habits.length) return;
+    eve.insertAdjacentHTML("beforeend", `<div id="dq-life" class="stack g8" style="border-top:1px solid var(--line);padding-top:12px">${dqLifeHtml(ds)}</div>`); }; }
+const dqLifeDraw = ds => { const box = $("#dq-life"); if (box) box.innerHTML = dqLifeHtml(ds); };
+document.addEventListener("click", async e => { const b = e.target.closest && e.target.closest("[data-dql]"); if (!b) return; const ds = b.dataset.d, k = b.dataset.k; if (!lifeHabit(k) || ds > todayKey()) return;
+  if (b.dataset.dql==="tog"){ const o = Object.assign({}, Life.days[ds]);
+    if (o[k]){ delete o[k]; [Life.rates, Life.hnotes].forEach(m => { if (m[ds]){ delete m[ds][k]; if (!Object.keys(m[ds]).length) delete m[ds]; } }); } else o[k] = 1;
+    if (Object.keys(o).length) Life.days[ds] = o; else delete Life.days[ds]; }
+  else if (b.dataset.dql==="rate"){ const v = Number(b.dataset.r); if (!(v>=1 && v<=5)) return; const cur = lifeRate(ds, k); const o = Object.assign({}, Life.rates[ds]); if (cur===v) delete o[k]; else o[k] = v; if (Object.keys(o).length) Life.rates[ds] = o; else delete Life.rates[ds]; }
+  await Life.save(); dqLifeDraw(ds); });
+document.addEventListener("change", e => { const el = e.target; if (el && el.classList && el.classList.contains("dqlnote")) setLifeHNote(el.dataset.d, el.dataset.k, el.value); });

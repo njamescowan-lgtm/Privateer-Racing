@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION when files change so phones pick up the update.
-const VERSION = "dh-v83";
+const VERSION = "dh-v84";
 const JS = ["program", "core", "views", "garage-skills", "race", "crew", "runner", "backup-commute", "habits-bikes", "life", "boot"].map(n => `js/${n}.js`);
 const FILES = ["./", "index.html", "css/app.css", ...JS, "noquarter.webmanifest", "noquarter-192.png", "noquarter-512.png", "noquarter-maskable-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, {cache:"reload"})))).then(() => self.skipWaiting())); });

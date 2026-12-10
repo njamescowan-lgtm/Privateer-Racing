@@ -338,6 +338,17 @@ let failures = [];
       await app(async k => { const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; Life.rates = o.r; Life.hnotes = o.n; await Life.save(); }, keep);
       if (r.join() !== "1,New Name,4,a note,a note") throw new Error(`rename merge ${r}`);
     });
+    await step("Life habits log inside the Daily Alignment", async () => {
+      const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days, r:Life.rates, n:Life.hnotes}));
+      await app(async () => { Life.habits = [{k:"al1", t:"Align Habit", tg:2, rate:1}]; Life.days = {}; Life.rates = {}; Life.hnotes = {}; await Life.save(); closeOverlay(); openDaily(); });
+      if (!(await page.textContent(".sheet")).includes("Daily Alignment")) throw new Error("sheet should be Daily Alignment");
+      await page.click('[data-dql="tog"][data-k="al1"]'); await page.waitForTimeout(150);
+      await page.click('[data-dql="rate"][data-k="al1"][data-r="3"]'); await page.waitForTimeout(150);
+      await page.fill('.dqlnote[data-k="al1"]', "from alignment"); await page.dispatchEvent('.dqlnote[data-k="al1"]', "change"); await page.waitForTimeout(150);
+      const r = await app(() => { const t = todayKey(); return [lifeDone(t, "al1"), lifeRate(t, "al1"), lifeHNote(t, "al1")]; });
+      await app(async k => { closeOverlay(); const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; Life.rates = o.r; Life.hnotes = o.n; await Life.save(); }, keep);
+      if (r.join() !== "true,3,from alignment") throw new Error(`alignment life ${r}`);
+    });
     await step("long-press a Life habit tile logs a Mini, tap clears it", async () => {
       const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days}));
       await app(async () => { Life.habits = [{k:"lp1", t:"Press Habit", tg:3}]; Life.days = {}; await Life.save(); tab = "life"; render(); });

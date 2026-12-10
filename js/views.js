@@ -2,7 +2,7 @@
 /* The check-in saves as you tap: an autosave takes a snapshot of the text fields (dqSnap) and saves quietly (dqQuiet), so the sheet stays open */
 let dqSnap = null, dqQuiet = false;
 const dqField = id => dqSnap ? dqSnap[id] : ($("#"+id) ? $("#"+id).value : undefined);
-function dqStreakToast(){ const s = dailyStreakInfo(); toast(s.n>1 ? `Checked in · ${s.n} days running${s.graceNow?" · grace day used":""}` : "Checked in"); }
+function dqStreakToast(){ const s = dailyStreakInfo(); toast(s.n>1 ? `Aligned · ${s.n} days running${s.graceNow?" · grace day used":""}` : "Aligned"); }
 async function saveDaily(ds){
   const st = overlay._daily || {}; const ex = dailyFor(ds), nv = dqField("dq-note");
   const doc = Object.assign({}, ex||{}, st, {id: ex ? ex.id : "d"+ds.replace(/-/g,""), date:ds, note: nv!=null ? String(nv).trim() : ((ex||{}).note||""), savedAt: ex ? ex.savedAt : Date.now()});
@@ -16,7 +16,7 @@ function openDaily(ds, preset){
   const scale = q => `<div class="field"><label>${esc(q.t)}</label><div class="scale" data-dq="${q.k}">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-pressed="${st[q.k]===n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>${esc(q.lo)}</span><span>${esc(q.hi)}</span></div></div>`;
   const today = todayKey(), dPrev = ymd(addDays(parseYmd(ds), -1)), dNext = ymd(addDays(parseYmd(ds), 1)), oldest = ymd(addDays(parseYmd(today), -7));
   const dayBtn = (d, dis, lbl, path) => `<button type="button" class="iconbtn" data-act="daily" data-d="${d}" aria-label="${lbl}" ${dis?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></button>`;
-  openSheet(`<div class="sheethead"><div><div class="dqnav">${dayBtn(dPrev, ds<=oldest, "Previous day", "M15 6l-6 6 6 6")}<span class="label">${esc(fmtDow(parseYmd(ds)))}</span>${dayBtn(dNext, ds>=today, "Next day", "M9 6l6 6-6 6")}</div><h2 class="t30">Daily Check-In</h2>${ds<today?`<button type="button" class="linkbtn small dqtoday" data-act="daily" data-d="${today}">Back To Today</button>`:""}</div>${closeBtn}</div>
+  openSheet(`<div class="sheethead"><div><div class="dqnav">${dayBtn(dPrev, ds<=oldest, "Previous day", "M15 6l-6 6 6 6")}<span class="label">${esc(fmtDow(parseYmd(ds)))}</span>${dayBtn(dNext, ds>=today, "Next day", "M9 6l6 6-6 6")}</div><h2 class="t30">Daily Alignment</h2>${ds<today?`<button type="button" class="linkbtn small dqtoday" data-act="daily" data-d="${today}">Back To Today</button>`:""}</div>${closeBtn}</div>
     
     <div class="field"><label>Sleep last night (hours)</label><div class="daychips" id="dq-sleep">${SLEEP_OPTS.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${st.sleepH===v}">${l}</button>`).join("")}</div>${!ex.date && last.sleepH?`<div class="small muted">Last time: ${esc(last.sleepH)} h</div>`:""}</div>
     ${qs.map(scale).join("")}
