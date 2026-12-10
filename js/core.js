@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "dh-v90"; // keep in step with VERSION in sw.js
+const APP_VERSION = "dh-v91"; // keep in step with VERSION in sw.js
 /* ============ Helpers ============ */
 const $ = (s, r=document) => r.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
