@@ -20,7 +20,12 @@ const Life = { habits:[], days:{}, notes:{}, rates:{}, hnotes:{}, lastBackup:nul
   }
 };
 { const _ll = Store.loadLocal; Store.loadLocal = async function(){ await _ll.call(this); await Life.load(); }; }
-const lifeDone = (ds, k) => !!((Life.days[ds]||{})[k]);
+// an "avoid" habit counts every day from its start date as done, unless a slip ("x") was logged that day
+const lifeSlip = (ds, k) => (Life.days[ds]||{})[k]==="x";
+const lifeDone = (ds, k) => { const h = Life.habits.find(x => x.k===k); if (h && h.avoid) return !!h.since && ds >= h.since && ds <= todayKey() && !lifeSlip(ds, k); return !!((Life.days[ds]||{})[k]); };
+function avoidStreak(h){ const today = todayKey(); if (!h || !h.since || h.since > today) return {n:0, best:0};
+  let run = 0, best = 0; for (let d = parseYmd(h.since); ymd(d) <= today; d = addDays(d, 1)){ if (lifeSlip(ymd(d), h.k)) run = 0; else { run++; if (run > best) best = run; } }
+  return {n: run, best}; }
 const lifeMini = (ds, k) => (Life.days[ds]||{})[k]==="m"; // smallest version: counts toward the target, shown half filled
 const lifeNote = ds => Life.notes[ds] || {};
 const lifeCount = (k, days) => days.filter(ds => lifeDone(ds, k)).length;
@@ -36,7 +41,7 @@ MIGRATIONS.push(["lifeGrateful", async () => {
 
 /* ----- Life tab ----- */
 function lifeTargets(){
-  return targetsList(true) + `<span class="label">Life Habits</span><div class="tglist">${Life.habits.map(h => `<div class="tgrow"><span><input class="lifename" data-k="${esc(h.k)}" maxlength="30" value="${esc(h.t)}" aria-label="Name: ${esc(h.t)}"> <button type="button" class="linkbtn small" data-act="lifedel" data-k="${esc(h.k)}">Remove</button> <button type="button" class="linkbtn small" data-act="liferateon" data-k="${esc(h.k)}" aria-pressed="${!!h.rate}" aria-label="Rating" style="vertical-align:middle;color:${h.rate?"var(--s1)":"var(--muted)"}">${CHILI.replace(/34/g,"18")}</button><input class="lifewhen" data-k="${esc(h.k)}" maxlength="24" value="${esc(h.when||"")}" placeholder="When" aria-label="When: ${esc(h.t)}"></span><div class="tgstep"><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="-1" aria-label="Lower ${esc(h.t)}">−</button><output class="num">${esc(h.tg)}</output><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="1" aria-label="Raise ${esc(h.t)}">+</button></div></div>`).join("")}</div>
+  return targetsList(true) + `<span class="label">Life Habits</span><div class="tglist">${Life.habits.map(h => `<div class="tgrow"><span><input class="lifename" data-k="${esc(h.k)}" maxlength="30" value="${esc(h.t)}" aria-label="Name: ${esc(h.t)}"> <button type="button" class="linkbtn small" data-act="lifedel" data-k="${esc(h.k)}">Remove</button> <button type="button" class="linkbtn small" data-act="liferateon" data-k="${esc(h.k)}" aria-pressed="${!!h.rate}" aria-label="Rating" style="vertical-align:middle;color:${h.rate?"var(--s1)":"var(--muted)"}">${CHILI.replace(/34/g,"18")}</button><button type="button" class="linkbtn small" data-act="lifeavoid" data-k="${esc(h.k)}" aria-pressed="${!!h.avoid}" aria-label="Avoid" style="vertical-align:middle;color:${h.avoid?"var(--danger)":"var(--muted)"}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></button>${h.avoid ? `<input type="date" class="lifesince" data-k="${esc(h.k)}" value="${esc(h.since||"")}" max="${todayKey()}" aria-label="Since: ${esc(h.t)}">` : `<input class="lifewhen" data-k="${esc(h.k)}" maxlength="24" value="${esc(h.when||"")}" placeholder="When" aria-label="When: ${esc(h.t)}">`}</span>${h.avoid ? "" : `<div class="tgstep"><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="-1" aria-label="Lower ${esc(h.t)}">−</button><output class="num">${esc(h.tg)}</output><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="1" aria-label="Raise ${esc(h.t)}">+</button></div>`}</div>`).join("")}</div>
     <form class="row g8 lifeadd"><div class="field f1" style="margin:0"><input id="life-new" maxlength="30" aria-label="New Habit"></div><button class="btn sm primary">Add Habit</button></form>`;
 }
 let lifeMoOff = 0; // Monthly Alignment: 0 = this calendar month, -1 = last month
@@ -68,6 +73,7 @@ async function mergeLife(b){
   let added = 0;
   (b.habits||[]).forEach(x => { if (!x || !x.k || !x.t) return; const m = Life.habits.find(h => h.k===x.k || h.t.toLowerCase()===String(x.t).toLowerCase()); if (m) return; Life.habits.push(Object.assign({k:String(x.k), t:String(x.t).slice(0,30), tg: Math.min(7, Math.max(1, Number(x.tg)||1))}, x.rate ? {rate:1} : {})); added++; });
   (b.habits||[]).forEach(x => { const m = x && x.when && Life.habits.find(h => h.k===x.k || h.t.toLowerCase()===String(x.t||"").toLowerCase()); if (m && !m.when) m.when = String(x.when).slice(0,24); });
+  (b.habits||[]).forEach(x => { const m = x && x.avoid && Life.habits.find(h => h.k===x.k || h.t.toLowerCase()===String(x.t||"").toLowerCase()); if (m && !m.avoid){ m.avoid = 1; m.tg = 7; if (/^\d{4}-\d\d-\d\d$/.test(x.since||"")) m.since = x.since; } });
   (b.habits||[]).forEach(x => { const m = x && x.rate && Life.habits.find(h => h.k===x.k || h.t.toLowerCase()===String(x.t||"").toLowerCase()); if (m) m.rate = 1; });
   Object.entries(b.days||{}).forEach(([ds, o]) => { Life.days[ds] = Object.assign({}, o, Life.days[ds]); });
   Object.entries(b.notes||{}).forEach(([ds, o]) => { Life.notes[ds] = Object.assign({}, o, Life.notes[ds]); });
@@ -103,6 +109,7 @@ document.addEventListener("submit", async e => {
 TEAM.clicks.push(async (a, t) => {
   if (a==="lifetab"){ tab = "life"; lsSet("dh-tab", tab); closeOverlay(); render(); window.scrollTo(0,0); return true; }
   if (a==="lifetap" || a==="lifeday"){ const ds = a==="lifeday" ? t.dataset.d : todayKey(), k = t.dataset.k; if (!ds || ds > todayKey() || !lifeHabit(k)) return true;
+    if (lifeHabit(k).avoid) return true;
     if (lifeDone(ds, k)){ openLifeEntry(ds, k); return true; }
     Life.days[ds] = Object.assign({}, Life.days[ds], {[k]: 1});
     await Life.save(); if (lifeHabit(k).rate) openLifeRate(ds, k); return true; }
@@ -113,6 +120,7 @@ TEAM.clicks.push(async (a, t) => {
   if (a==="liferate"){ const ds = t.dataset.d, k = t.dataset.k, v = Number(t.dataset.v); if (!lifeHabit(k) || !(v>=1 && v<=5)) return true;
     const ni = $("#lh-note"); if (ni) await setLifeHNote(ds, k, ni.value);
     Life.rates[ds] = Object.assign({}, Life.rates[ds], {[k]: v}); await Life.save(); closeOverlay(); return true; }
+  if (a==="lifeavoid"){ const h = lifeHabit(t.dataset.k); if (!h) return true; if (h.avoid) delete h.avoid; else { h.avoid = 1; h.tg = 7; if (!h.since) h.since = todayKey(); } await Life.save(); return true; }
   if (a==="liferateon"){ const h = lifeHabit(t.dataset.k); if (!h) return true; if (h.rate) delete h.rate; else h.rate = 1; await Life.save(); return true; }
   if (a==="lifemo"){ const d = Number(t.dataset.d); lifeMoOff = d===0 ? 0 : Math.max(moMinOff(), Math.min(0, lifeMoOff + d)); render(); window.scrollTo(0,0); return true; }
   if (a==="lifetg"){ const h = lifeHabit(t.dataset.k); if (!h) return true; h.tg = Math.min(7, Math.max(1, h.tg + Number(t.dataset.d))); await Life.save(); return true; }
@@ -145,6 +153,7 @@ document.addEventListener("change", async e => { const el = e.target.closest && 
   if (!v || Life.habits.some(x => x!==h && x.t.toLowerCase()===v.toLowerCase())){ el.value = h.t; if (v) toast("Already on the list"); return; }
   if (v !== h.t){ h.t = v; await Life.save(); } });
 /* ----- Habit anchor: optional short "When" per Life habit, typed in Targets ----- */
+document.addEventListener("change", async e => { const el = e.target.closest && e.target.closest(".lifesince"); if (!el) return; const h = lifeHabit(el.dataset.k); if (!h || !/^\d{4}-\d\d-\d\d$/.test(el.value) || el.value > todayKey()) return; h.since = el.value; await Life.save(); });
 document.addEventListener("change", async e => { const el = e.target.closest && e.target.closest(".lifewhen"); if (!el) return;
   const h = lifeHabit(el.dataset.k); if (!h) return; const v = el.value.trim().slice(0,24); if (v) h.when = v; else delete h.when; await Life.save(); });
 document.addEventListener("change", e => { const el = e.target; if (el && el.id==="lh-note") setLifeHNote(el.dataset.d, el.dataset.k, el.value); });

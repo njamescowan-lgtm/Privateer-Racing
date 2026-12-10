@@ -10,11 +10,15 @@ function wkItems(){
     {k:"lights", t:"Lights Out", ico:"moon", tg: habTarget("lights"), on: lightsOut, auto:1},
     {k:"wake", t:"Wake Up", ico:"sun", tg: habTarget("wake"), on: wakeUp, auto:1},
     {k:"med", t:"Meditation", ico:"med", tg: mindGoal(), on: ds => (Store.mind||[]).some(m => m.date===ds && isMed(m)), mini: medMini},
-    ...Life.habits.map(h => ({k:h.k, t:h.t, when:h.when, ico:habIco(h), tg:h.tg, rate:!!h.rate, life:1, on: ds => lifeDone(ds, h.k), mini: ds => lifeMini(ds, h.k)}))
+    ...Life.habits.filter(h => !h.avoid).concat(Life.habits.filter(h => h.avoid)).map(h => ({k:h.k, t:h.t, when:h.when, ico:habIco(h), tg:h.tg, rate:!!h.rate, avoid:!!h.avoid, life:1, on: ds => lifeDone(ds, h.k), mini: ds => lifeMini(ds, h.k)}))
   ];
 }
-function wkStats(days){ const today = todayKey(), its = wkItems(); its.forEach(it => { it.n = days.filter(ds => ds<=today && it.on(ds)).length; it.full = it.tg > 0 && it.n >= it.tg; }); return its; }
+function wkStats(days){ const today = todayKey(), its = wkItems(); its.forEach(it => { it.n = days.filter(ds => ds<=today && it.on(ds)).length; it.full = it.tg > 0 && it.n >= it.tg;
+  if (it.avoid){ const h = lifeHabit(it.k), live = days.filter(ds => ds<=today && h.since && ds>=h.since); it.full = live.length > 0 && !live.some(ds => lifeSlip(ds, it.k)); } }); return its; }
 function wkDrawer(ds, it){
+  if (it.avoid){ const slip = lifeSlip(ds, it.k), st = avoidStreak(lifeHabit(it.k));
+    return `<div class="dqdrawer"><div class="row between g8"><span class="label">${esc(fmtDow(parseYmd(ds)))}${slip?" · Slip":""}</span><span class="small muted num">Best ${st.best}</span></div>
+      ${slip ? `<button type="button" class="linkbtn small" data-wkx="unslip" data-d="${esc(ds)}" data-k="${esc(it.k)}">Remove Slip</button><div class="field" style="margin:0"><input class="wknote" data-d="${esc(ds)}" data-k="${esc(it.k)}" maxlength="80" value="${esc(lifeHNote(ds, it.k))}" placeholder="Note" aria-label="Note: ${esc(it.t)}"></div>` : `<button type="button" class="slipbtn" data-wkx="slip" data-d="${esc(ds)}" data-k="${esc(it.k)}">Log A Slip</button>`}</div>`; }
   const r = lifeRate(ds, it.k);
   return `<div class="dqdrawer"><div class="row between g8"><span class="label">${esc(fmtDow(parseYmd(ds)))}${lifeMini(ds, it.k)?" · Mini":""}</span><button type="button" class="linkbtn small" data-wkx="remove" data-d="${esc(ds)}" data-k="${esc(it.k)}">Remove</button></div>
     ${it.rate ? `<div class="dqrate">${[1,2,3,4,5].map(n => `<button type="button" data-wkx="rate" data-d="${esc(ds)}" data-k="${esc(it.k)}" data-r="${n}" aria-label="${n}" aria-pressed="${r===n}" class="${r && n<=r ? "on" : ""}">${lico("chili", 24)}</button>`).join("")}</div>` : ""}
@@ -32,11 +36,11 @@ function wkHtml(page){
     ${wkOff<0 ? `<button type="button" class="linkbtn small dqtoday" data-wkx="wk" data-v="0">Back To This Week</button>` : ""}
     <div class="wkfleet" aria-label="${raised} of ${its.length} flags raised">${its.map(it => flagPole(it.tg ? it.n/it.tg : 0, true)).join("")}<span class="wkcount num">${raised}<small>/${its.length}</small></span></div></div>`;
   h += `<div class="wkrows"><div class="wkdays">${days.map(ds => `<span class="${ds===today?"now":""}">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}</div>`;
-  h += its.map(it => { const open = wkOpen && wkOpen.k===it.k && days.includes(wkOpen.d) && it.on(wkOpen.d) ? wkOpen.d : null;
+  h += its.map(it => { const open = wkOpen && wkOpen.k===it.k && days.includes(wkOpen.d) && (it.on(wkOpen.d) || (it.avoid && lifeSlip(wkOpen.d, it.k))) ? wkOpen.d : null;
     const some = it.n > 0 || (it.frac && days.some(ds => ds <= today && it.frac(ds) > 0));
-    return `<div class="wkrow${it.full?" full":some?" some":""}${wkJust.has(it.k)?" just":""}" data-k="${esc(it.k)}"><span class="wkname"><span class="ico">${lico(it.ico, 18)}</span><b>${esc(it.t)}</b>${it.when?`<small class="muted">${esc(it.when)}</small>`:""}</span><span class="wkn num"><b>${it.n}</b>/${it.tg}</span>
-      ${it.full ? `<span class="wkband" aria-hidden="true"></span>` : ""}${days.map((ds, di) => { const on = it.on(ds), mini = it.mini && it.mini(ds), fut = ds > today, f = it.frac ? it.frac(ds) : 0;
-        return `<button type="button" class="wkp${on?" on":""}${mini?" mini":""}${ds===today?" now":""}${fut?" fut":""}${open===ds?" sel":""}" ${fut||it.auto?"disabled":""} data-wkx="tap" data-d="${ds}" data-k="${esc(it.k)}" aria-pressed="${on}" aria-label="${esc(it.t)} ${esc(fmtDow(parseYmd(ds)))}"${ds===today && !on && (it.life || it.k==="med") ? ` data-lp="${it.life?"lifemini":"medmini"}"` : ""} style="grid-row:2;grid-column:${di+1}${!on && f>0 ? `;--wf:${Math.round(f*100)}%` : ""}"></button>`; }).join("")}
+    return `<div class="wkrow${it.full?" full":some?" some":""}${wkJust.has(it.k)?" just":""}" data-k="${esc(it.k)}"><span class="wkname"><span class="ico">${lico(it.ico, 18)}</span><b>${esc(it.t)}</b>${it.when?`<small class="muted">${esc(it.when)}</small>`:""}</span>${it.avoid ? `<span class="wkn num avn"><b>${avoidStreak(lifeHabit(it.k)).n}</b><small>Days</small></span>` : `<span class="wkn num"><b>${it.n}</b>/${it.tg}</span>`}
+      ${it.full ? `<span class="wkband" aria-hidden="true"></span>` : ""}${days.map((ds, di) => { const on = it.on(ds), mini = it.mini && it.mini(ds), fut = ds > today, f = it.frac ? it.frac(ds) : 0, slip = it.avoid && lifeSlip(ds, it.k), pre = it.avoid && !fut && !on && !slip;
+        return `<button type="button" class="wkp${on?" on":""}${slip?" slip":""}${mini?" mini":""}${ds===today?" now":""}${fut?" fut":""}${open===ds?" sel":""}" ${fut||it.auto||pre?"disabled":""} data-wkx="tap" data-d="${ds}" data-k="${esc(it.k)}" aria-pressed="${on}" aria-label="${esc(it.t)} ${esc(fmtDow(parseYmd(ds)))}"${ds===today && !on && !it.avoid && (it.life || it.k==="med") ? ` data-lp="${it.life?"lifemini":"medmini"}"` : ""} style="grid-row:2;grid-column:${di+1}${!on && f>0 ? `;--wf:${Math.round(f*100)}%` : ""}"></button>`; }).join("")}
       ${open ? wkDrawer(open, it) : ""}</div>`; }).join("") + `</div>`;
   return h;
 }
@@ -59,6 +63,10 @@ document.addEventListener("click", async e => {
   if (w==="tap" && k==="med"){ const meds = (Store.mind||[]).filter(m => m.date===ds && isMed(m));
     if (meds.length) await Store.del("mind", meds[meds.length-1].id, {msg:"Meditation removed"}); else await Store.put("mind", {date:ds, type:"med", min:10, note:"", savedAt:Date.now()}); wkDraw(); return; }
   const h = lifeHabit(k); if (!h) return;
+  if (h.avoid){ if (w==="tap"){ wkOpen = wkOpen && wkOpen.d===ds && wkOpen.k===k ? null : {d:ds, k}; wkDraw(); return; }
+    if (w==="slip" || w==="unslip"){ const o = Object.assign({}, Life.days[ds]); if (w==="slip") o[k] = "x"; else { delete o[k]; if (Life.hnotes[ds]){ delete Life.hnotes[ds][k]; if (!Object.keys(Life.hnotes[ds]).length) delete Life.hnotes[ds]; } }
+      if (Object.keys(o).length) Life.days[ds] = o; else delete Life.days[ds]; if (w==="unslip") wkOpen = null; await Life.save(); wkDraw(); return; }
+    return; }
   if (w==="tap"){ if (lifeDone(ds, k)){ wkOpen = wkOpen && wkOpen.d===ds && wkOpen.k===k ? null : {d:ds, k}; wkDraw(); return; }
     wkOpen = h.rate ? {d:ds, k} : null; await wkSetLife(ds, k, true); wkDraw(); return; }
   if (w==="rate"){ const v = Number(b.dataset.r); if (!(v>=1 && v<=5)) return; const o = Object.assign({}, Life.rates[ds]); if (o[k]===v) delete o[k]; else o[k] = v;
