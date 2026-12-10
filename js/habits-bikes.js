@@ -4,7 +4,7 @@ const HABITS = [
   {k:"vit", t:"Vitamins", s:"Vitamins", def:5},
   {k:"water", t:"Water", s:"Water", def:6}];
 const RIDE_DEF = 1;
-document.head.insertAdjacentHTML("beforeend", `<style>.habtile{flex:1 1 30%;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-align:left;font:inherit;font-size:15px;line-height:1.2}.habtile span{font-size:13px;color:var(--muted)}.habtile[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}</style>`);
+document.head.insertAdjacentHTML("beforeend", `<style>.habtile{flex:1 1 30%;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-align:left;font:inherit;font-size:15px;line-height:1.2}.habtile span{font-size:13px;color:var(--muted)}.habtile[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}.habtile.mini{background:linear-gradient(to top,color-mix(in srgb,var(--accent) 16%,var(--surface)) 50%,var(--surface) 50%)}.habtile .habwhen{font-size:11px;color:var(--muted);font-family:var(--display);text-transform:uppercase;letter-spacing:.04em}.lifewhen{display:block;margin-top:4px;width:100%;max-width:180px;font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}</style>`);
 const habTarget = k => { const h = HABITS.find(x=>x.k===k); const v = (Store.settings.habitTargets||{})[k]; return v!=null ? v : (h ? h.def : k==="ride" ? RIDE_DEF : k==="str" ? lettersOf(current()).length : k==="lights" ? LIGHTS_DEF : 0); };
 const LIGHTS_DEF = 5;
 const sleepTargets = () => Object.assign({up:"06:30", bed:"23:30"}, Store.settings.sleepTargets||{});
@@ -84,11 +84,13 @@ const moodCol = v => scaleCol("mood", v);
 function habitRows(kind){
   if (kind==="life") return HABITS.map(h => ({t:h.s, k:h.k, on: ds => habDone(dailyFor(ds), h.k), tg: habTarget(h.k)}))
     .concat([{t:"Lights Out", on: lightsOut, tg: habTarget("lights")},
-             {t:"Meditation", on: ds => (Store.mind||[]).some(m=>m.date===ds && isMed(m)), tg: mindGoal()}],
-            Life.habits.map(h => ({t:h.t, k:h.k, act:"lifeday", on: ds => lifeDone(ds, h.k), tg: h.tg})));
+             {t:"Meditation", on: ds => (Store.mind||[]).some(m=>m.date===ds && isMed(m)), mini: ds => medMini(ds), tg: mindGoal()}],
+            Life.habits.map(h => ({t:h.t, k:h.k, act:"lifeday", on: ds => lifeDone(ds, h.k), mini: ds => lifeMini(ds, h.k), tg: h.tg})));
   return [{t:"Strength", on: ds => Store.sessions.some(s=>s.date===ds && isStrength(s)), tg: habTarget("str")},
           {t:"Ride", on: ds => Store.sessions.some(s=>s.date===ds && (s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act)))), tg: habTarget("ride")}];
 }
+// a done day is a solid square; a Mini day is the same colour, half filled with an outline
+function cellBg(on, mini, col){ if (!on) return "background:var(--surface2)"; if (!mini) return `background:${col}`; return `background:linear-gradient(to top, ${col} 50%, var(--surface2) 50%);box-shadow:inset 0 0 0 1.5px ${col}`; }
 function habitGrid(days, kind){
   const rows = habitRows(kind); rows.forEach(r => r.done = days.map(r.on));
   const onTrack = rows.filter(r => r.done.filter(Boolean).length >= r.tg).length;
@@ -96,7 +98,7 @@ function habitGrid(days, kind){
   return `<div class="stack g6"><div class="row between small"><b>${kind==="life"?"Habits":"Training"}</b><span class="muted">${onTrack} of ${rows.length} on track${kind==="life"?"":` · ${logged} day${logged===1?"":"s"} logged`}</span></div>
     <div style="display:grid;grid-template-columns:minmax(0,1fr) repeat(7,22px) 56px;gap:4px;align-items:center;font-size:13px">
       <span></span>${days.map(ds=>`<span class="muted tc">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}<span></span>
-      ${rows.map(r => { const n = r.done.filter(Boolean).length; return `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.t)}</span>${r.done.map((x,i)=>{ const st = `display:block;width:22px;height:22px;border-radius:5px;background:${x?goalCell(n>=r.tg):"var(--surface2)"}`; return r.k && days[i] <= todayKey() ? `<button type="button" class="habcell" data-act="${r.act||"habday"}" data-k="${r.k}" data-d="${days[i]}" aria-pressed="${x}" aria-label="${esc(r.t)} ${esc(fmtDow(parseYmd(days[i])))}" style="${st};border:0;padding:0"></button>` : `<i style="${st}"></i>`; }).join("")}${goalTag(n, r.tg)}`; }).join("")}
+      ${rows.map(r => { const n = r.done.filter(Boolean).length; return `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.t)}</span>${r.done.map((x,i)=>{ const st = `display:block;width:22px;height:22px;border-radius:5px;${cellBg(x, x && r.mini && r.mini(days[i]), goalCell(n>=r.tg))}`; return r.k && days[i] <= todayKey() ? `<button type="button" class="habcell" data-act="${r.act||"habday"}" data-k="${r.k}" data-d="${days[i]}" aria-pressed="${x}" aria-label="${esc(r.t)} ${esc(fmtDow(parseYmd(days[i])))}" style="${st};border:0;padding:0"></button>` : `<i style="${st}"></i>`; }).join("")}${goalTag(n, r.tg)}`; }).join("")}
     </div>
 </div>`;
 }
@@ -290,10 +292,10 @@ function habitGridN(days, kind){
   return `<div class="stack g6"><div class="row between small"><b>${kind==="life"?"Habits":"Training"}</b><span class="muted">${onTrack} of ${rows.length} on target</span></div>
     <div style="display:grid;grid-template-columns:72px repeat(${n},minmax(0,1fr)) 56px;gap:${n<=7?"4px":"6px 2px"};align-items:center;font-size:13px"><span${wide?' style="grid-row:1;grid-column:1"':""}></span>${head}<span${wide?` style="grid-row:1;grid-column:${n+2}"`:""}></span>
     ${rows.map((r,ri) => { const c = r.done.filter(Boolean).length, tg = T(r), R = ri+2;
-      if (!wide) return `<span>${esc(r.t)}</span>${r.done.map(x=>`<i style="display:block;height:${cell}px;border-radius:5px;background:${x?goalCell(c>=tg):"var(--surface2)"}"></i>`).join("")}${goalTag(c, tg)}`;
+      if (!wide) return `<span>${esc(r.t)}</span>${r.done.map((x,i)=>`<i style="display:block;height:${cell}px;border-radius:5px;${cellBg(x, x && r.mini && r.mini(days[i]), goalCell(c>=tg))}"></i>`).join("")}${goalTag(c, tg)}`;
       const met = weeks.map(w => Array.from({length:7}, (_,k) => r.on(ymd(addDays(parseYmd(w.m), k)))).filter(Boolean).length >= r.tg);
       const wkOf = i => weeks.findIndex(w => i >= w.a && i <= w.b);
-      return `<span style="grid-row:${R};grid-column:1">${esc(r.t)}</span>${weeks.map((w,wi) => met[wi] ? `<span class="wkmet" style="grid-row:${R};grid-column:${w.a+2} / ${w.b+3}"></span>` : "").join("")}${r.done.map((x,i)=>`<i style="grid-row:${R};grid-column:${i+2};position:relative;display:block;height:${cell}px;border-radius:3px;background:${x?goalCell(c>=tg || met[wkOf(i)]):"var(--surface2)"}"></i>`).join("")}<span style="grid-row:${R};grid-column:${n+2};justify-self:end">${goalTag(c, tg)}</span>`; }).join("")}</div></div>`;
+      return `<span style="grid-row:${R};grid-column:1">${esc(r.t)}</span>${weeks.map((w,wi) => met[wi] ? `<span class="wkmet" style="grid-row:${R};grid-column:${w.a+2} / ${w.b+3}"></span>` : "").join("")}${r.done.map((x,i)=>`<i style="grid-row:${R};grid-column:${i+2};position:relative;display:block;height:${cell}px;border-radius:3px;${cellBg(x, x && r.mini && r.mini(days[i]), goalCell(c>=tg || met[wkOf(i)]))}"></i>`).join("")}<span style="grid-row:${R};grid-column:${n+2};justify-self:end">${goalTag(c, tg)}</span>`; }).join("")}</div></div>`;
 }
 function sleepChartN(days){
   if (days.length <= 7) return sleepChart(days);
@@ -449,9 +451,9 @@ TEAM.clicks.push(async (a, t) => { if (a!=="water") return false; const ds = tod
     const g = $("#dq-pm"); tintScale(g, "mood");
     g.addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = Number(b.dataset.v); st.moodPM = st.moodPM===v ? null : v; g.querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(Number(x.dataset.v)===st.moodPM))); });
   }; }
-{ const _sde = saveDaily; saveDaily = async ds => { const st = overlay._daily; const gi = $("#dq-g");
+{ const _sde = saveDaily; saveDaily = async ds => { const st = overlay._daily; const gv = dqField("dq-g");
     if (st) delete st.grateful;
-    if (gi){ const v = gi.value.trim(), n = Object.assign({}, Life.notes[ds]); if (v) n.grateful = v; else delete n.grateful; if (Object.keys(n).length) Life.notes[ds] = n; else delete Life.notes[ds]; try { await Life.save(); } catch(e){} }
+    if (gv!=null){ const v = String(gv).trim(), n = Object.assign({}, Life.notes[ds]); if (v) n.grateful = v; else delete n.grateful; if (Object.keys(n).length) Life.notes[ds] = n; else delete Life.notes[ds]; try { await Life.save(); } catch(e){} }
     return _sde(ds); }; }
 function openEvening(ds){ openDaily(ds); const e = $("#dq-eve"); if (e) e.scrollIntoView({block:"start"}); }
 /* ----- Daily Check-In: Race Plate layout (big date plate, Bed / Wake / Weight row, flat list, word for the chosen value) ----- */

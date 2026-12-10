@@ -1,8 +1,12 @@
 "use strict";
+/* The check-in saves as you tap: an autosave takes a snapshot of the text fields (dqSnap) and saves quietly (dqQuiet), so the sheet stays open */
+let dqSnap = null, dqQuiet = false;
+const dqField = id => dqSnap ? dqSnap[id] : ($("#"+id) ? $("#"+id).value : undefined);
+function dqStreakToast(){ const s = dailyStreakInfo(); toast(s.n>1 ? `Checked in · ${s.n} days running${s.graceNow?" · grace day used":""}` : "Checked in"); }
 async function saveDaily(ds){
-  const st = overlay._daily || {}; const ex = dailyFor(ds);
-  const doc = Object.assign({}, ex||{}, st, {id: ex ? ex.id : "d"+ds.replace(/-/g,""), date:ds, note:($("#dq-note")||{value:""}).value.trim(), savedAt: ex ? ex.savedAt : Date.now()});
-  try { await Store.put("daily", doc); closeOverlay(); toast(dailyStreak()>1 ? `Checked in · ${dailyStreak()} days running` : "Checked in"); } catch(e){ toast("Couldn't save. Try again."); }
+  const st = overlay._daily || {}; const ex = dailyFor(ds), nv = dqField("dq-note");
+  const doc = Object.assign({}, ex||{}, st, {id: ex ? ex.id : "d"+ds.replace(/-/g,""), date:ds, note: nv!=null ? String(nv).trim() : ((ex||{}).note||""), savedAt: ex ? ex.savedAt : Date.now()});
+  try { await Store.put("daily", doc); if (!dqQuiet){ closeOverlay(); dqStreakToast(); } } catch(e){ toast("Couldn't save. Try again."); }
 }
 function openDaily(ds, preset){
   ds = ds || todayKey(); const ex = dailyFor(ds) || {};
@@ -176,7 +180,7 @@ function weightCard(){
 { const _odw = openDaily; openDaily = (ds, preset) => { _odw(ds, preset); ds = ds || todayKey();
     const ex = (Store.weights||[]).find(w => w.id===`wt-${ds}-ci`); const f = overlay.querySelector(".field"); if (!f || !overlay.querySelector("#dq-note")) return;
     f.insertAdjacentHTML("afterend", `<div class="field"><label for="dq-wt">Body Weight (kg)</label><input id="dq-wt" type="number" inputmode="decimal" step="0.1" min="40" max="150" value="${esc(ex?ex.kg:"")}" placeholder="${esc(Store.settings.weight||"")}"></div>`); }; }
-{ const _sdw = saveDaily; saveDaily = async ds => { const el = $("#dq-wt"); const v = el ? Number(el.value) : 0;
+{ const _sdw = saveDaily; saveDaily = async ds => { const wv = dqField("dq-wt"); const v = wv!=null && String(wv).trim()!=="" ? Number(wv) : 0;
     if (v >= 40 && v <= 150){ const kg = Math.round(v*10)/10, id = `wt-${ds}-ci`, ex = (Store.weights||[]).find(w => w.id===id); const n = new Date();
       const time = ex ? ex.time : ds===todayKey() ? `${String(n.getHours()).padStart(2,"0")}:${String(n.getMinutes()).padStart(2,"0")}` : null;
       if (!ex || ex.kg !== kg) await Store.put("weights", {id, date:ds, time, kg, savedAt: ex ? ex.savedAt : Date.now()});
@@ -354,11 +358,11 @@ function seasonGridCard(c){
 }
 /* Targets: one list, a stepper on the right of each row, saved on every tap */
 const TG_ROWS = [
-  {g:"", k:"wt", t:"Race Weight", u:"kg", step:0.5, min:40, max:150},
+  {g:"", life:1, k:"wt", t:"Race Weight", u:"kg", step:0.5, min:40, max:150},
   {g:"", life:1, k:"waterL", t:"Daily Water", u:"L", step:0.25, min:1, max:8},
   {g:"", life:1, k:"waterRestL", t:"Rest Day Water", u:"L", step:0.25, min:1, max:8},
-  {g:"", k:"bed", t:"Bedtime", clock:1, step:15},
-  {g:"", k:"up", t:"Wake Time", clock:1, step:15},
+  {g:"", life:1, k:"bed", t:"Bedtime", clock:1, step:15},
+  {g:"", life:1, k:"up", t:"Wake Time", clock:1, step:15},
   {g:"Days a Week", life:1, k:"vit", t:"Vitamins", step:1, min:1, max:7},
   {g:"Days a Week", life:1, k:"water", t:"Water", step:1, min:1, max:7},
   {g:"Days a Week", life:1, k:"lights", t:"Lights Out", step:1, min:1, max:7},
