@@ -280,7 +280,7 @@ function checkinStrips(days){
 // Goal reached: the row's squares turn green and the black flag goes up on the count
 const FLAG_SVG = `<svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M1.5 1v12" stroke="currentColor" stroke-width="1.6"/><path d="M2.5 1.5h8l-2 3 2 3h-8z" fill="currentColor"/></svg>`;
 const goalTag = (n, tg) => n >= tg ? `<span class="goalflag" title="Goal reached">${FLAG_SVG}${n}/${tg}</span>` : `<span class="num" style="text-align:right">${n}/${tg}</span>`;
-const goalCell = met => "var(--s4)"; // done days are gold; a goal-met week gets the green band (.wkmet)
+const goalCell = met => met ? "var(--g2)" : "var(--s4)"; // done days gold; on a goal-met week they turn green inside the green band (.wkmet)
 function habitGridN(days, kind){
   const n = days.length, f = n/7, cell = n<=7 ? 22 : 12, wide = n > 7;
   const rows = habitRows(kind);
