@@ -600,3 +600,4 @@ main .recap [data-act="recapwk"]{visibility:hidden}
 .mawk small{font-size:11px;color:var(--muted);white-space:nowrap}
 .mawk.now{background:var(--ink);color:var(--bg)}.mawk.now small{color:inherit;opacity:.7}
 .mawk.fut{opacity:.35;cursor:default}
+.todayacts .btn small{font-size:12px;opacity:.75;font-weight:700;margin-left:8px}

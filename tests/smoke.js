@@ -333,7 +333,7 @@ let failures = [];
       if (await page.$("#dq-life, [data-wkx]")) throw new Error("Daily Alignment should not log habits");
       if (await page.$("#dq-eve, #dq-pm, #dq-g")) throw new Error("Daily Alignment should have no Evening section");
       await app(() => { closeOverlay(); tab = "today"; render(); });
-      await page.click('[data-act="weekly"]');
+      await page.click('#tab-weekly');
       if (!(await page.textContent("main")).includes("Weekly Alignment") || (await page.getAttribute("#tab-weekly", "aria-selected")) !== "true") throw new Error("Weekly Alignment row should open the Weekly page");
       const t = await app(() => todayKey());
       await page.click(`[data-wkx="tap"][data-k="al1"][data-d="${t}"]`); await page.waitForTimeout(150);
@@ -365,7 +365,8 @@ let failures = [];
     });
     await step("Today: Weekly Alignment row has +250 ml, Daily Alignment card shows the streak", async () => {
       await app(() => { closeOverlay(); tab = "today"; render(); });
-      if (!(await page.$('.wkrowwrap [data-act="water"]'))) throw new Error("+250 ml missing on the Weekly row");
+      if (!(await page.$('.todayacts [data-act="water"]'))) throw new Error("+250 ml missing on Today");
+      if (await page.$('main [data-act="weekly"]')) throw new Error("Weekly row should be gone from Today");
       if (await page.$(".cipips")) throw new Error("AM / PM chips should be gone");
     });
     await step("tabs: Weekly page goes back to the first log, Monthly is calendar months, history on Plan, season on Race", async () => {
