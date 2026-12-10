@@ -330,6 +330,14 @@ let failures = [];
       await app(async k => { const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; await Life.save(); }, keep);
       if (r.join() !== "Short,true") throw new Error(`rename ${r}`);
     });
+    await step("a private merge file can rename a habit by key and bring notes", async () => {
+      const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days, r:Life.rates, n:Life.hnotes}));
+      const r = await app(async () => { Life.habits = [{k:"q3", t:"Old Name", tg:2, rate:1}]; Life.days = {}; Life.rates = {}; Life.hnotes = {}; await Life.save();
+        await mergeLife({app:"privateer-life", habits:[{k:"q3", t:"New Name", tg:2, rate:1, rename:true}], days:{"2026-01-05":{q3:1}}, rates:{"2026-01-05":{q3:4}}, hnotes:{"2026-01-05":{q3:"a note"}}});
+        const b = await backupData(); return [Life.habits.length, Life.habits[0].t, lifeRate("2026-01-05", "q3"), lifeHNote("2026-01-05", "q3"), b.life.hnotes["2026-01-05"].q3]; });
+      await app(async k => { const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; Life.rates = o.r; Life.hnotes = o.n; await Life.save(); }, keep);
+      if (r.join() !== "1,New Name,4,a note,a note") throw new Error(`rename merge ${r}`);
+    });
     await step("long-press a Life habit tile logs a Mini, tap clears it", async () => {
       const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days}));
       await app(async () => { Life.habits = [{k:"lp1", t:"Press Habit", tg:3}]; Life.days = {}; await Life.save(); tab = "life"; render(); });
@@ -337,7 +345,11 @@ let failures = [];
       await page.mouse.move(box.x + 20, box.y + 20); await page.mouse.down(); await page.waitForTimeout(800); await page.mouse.up(); await page.waitForTimeout(200);
       const a = await app(() => lifeMini(todayKey(), "lp1"));
       await page.click('.habtile[data-k="lp1"]'); await page.waitForTimeout(200);
-      const b = await app(() => lifeDone(todayKey(), "lp1"));
+      await page.fill("#lh-note", "short note"); await page.dispatchEvent("#lh-note", "change"); await page.waitForTimeout(150);
+      const nt = await app(() => lifeHNote(todayKey(), "lp1"));
+      if (nt !== "short note") throw new Error(`entry note ${nt}`);
+      await page.click('[data-act="liferemove"]'); await page.waitForTimeout(200);
+      const b = await app(() => lifeDone(todayKey(), "lp1") || !!lifeHNote(todayKey(), "lp1"));
       await app(async k => { const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; await Life.save(); }, keep);
       if (a !== true || b !== false) throw new Error(`long-press ${a} ${b}`);
     });

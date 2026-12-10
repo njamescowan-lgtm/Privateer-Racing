@@ -4,15 +4,15 @@
    Nothing here is in COLLS or settings, so crew pages and briefs never read it. It is saved in the one backup file under "life".
    Water, Vitamins, Meditation, Lights Out and Mood Tonight stay in the race data (the crew reads them)
    and are only shown and logged here. */
-const Life = { habits:[], days:{}, notes:{}, rates:{}, lastBackup:null, savedAt:0,
+const Life = { habits:[], days:{}, notes:{}, rates:{}, hnotes:{}, lastBackup:null, savedAt:0,
   async load(){
     let d = null; try { d = await IDB.get("kv", "life"); } catch(e){ d = null; }
     const ls = lsGet("dh-life-v1", null);
     if (ls && (!d || (ls.savedAt||0) > (d.savedAt||0))) d = ls;
     d = d || {};
-    this.habits = d.habits || []; this.days = d.days || {}; this.notes = d.notes || {}; this.rates = d.rates || {}; this.lastBackup = d.lastBackup || null; this.savedAt = d.savedAt || 0;
+    this.habits = d.habits || []; this.days = d.days || {}; this.notes = d.notes || {}; this.rates = d.rates || {}; this.hnotes = d.hnotes || {}; this.lastBackup = d.lastBackup || null; this.savedAt = d.savedAt || 0;
   },
-  data(){ return {app:"privateer-life", version:1, exportedAt:new Date().toISOString(), habits:this.habits, days:this.days, notes:this.notes, rates:this.rates, lastBackup:this.lastBackup, savedAt:this.savedAt}; },
+  data(){ return {app:"privateer-life", version:1, exportedAt:new Date().toISOString(), habits:this.habits, days:this.days, notes:this.notes, rates:this.rates, hnotes:this.hnotes, lastBackup:this.lastBackup, savedAt:this.savedAt}; },
   async save(){
     this.savedAt = Date.now(); const d = this.data(); lsSet("dh-life-v1", d);
     try { await IDB.set("kv", "life", d); } catch(e){ console.warn("Life save failed", e); }
@@ -37,7 +37,7 @@ MIGRATIONS.push(["lifeGrateful", async () => {
 /* ----- Life tab ----- */
 function lifeTile(h, ds, days){
   const on = lifeDone(ds, h.k), mini = lifeMini(ds, h.k), n = lifeCount(h.k, days);
-  return `<button type="button" class="habtile${mini?" mini":""}" data-act="lifetap" data-lp="lifemini" data-k="${esc(h.k)}" aria-pressed="${on}"><b>${on?"✓ ":""}${esc(h.t)}</b><span>${n}/${h.tg}${n>=h.tg?" · on track":""}${mini?" · Mini":""}</span>${h.when?`<small class="habwhen">${esc(h.when)}</small>`:""}</button>`;
+  return `<button type="button" class="habtile${mini?" mini":""}" data-act="lifetap" data-lp="lifemini" data-k="${esc(h.k)}" aria-pressed="${on}"><b>${on?"✓ ":""}${esc(h.t)}</b><span>${n}/${h.tg}${n>=h.tg?" · on track":""}${mini?" · Mini":""}</span>${lifeHNote(ds, h.k)?`<small class="habnote">${esc(lifeHNote(ds, h.k))}</small>`:""}${h.when?`<small class="habwhen">${esc(h.when)}</small>`:""}</button>`;
 }
 function medRow(c){
   const n = medWeek(c).length, g = mindGoal();
@@ -73,18 +73,27 @@ async function mergeLife(b){
   Object.entries(b.days||{}).forEach(([ds, o]) => { Life.days[ds] = Object.assign({}, o, Life.days[ds]); });
   Object.entries(b.notes||{}).forEach(([ds, o]) => { Life.notes[ds] = Object.assign({}, o, Life.notes[ds]); });
   Object.entries(b.rates||{}).forEach(([ds, o]) => { Life.rates[ds] = Object.assign({}, o, Life.rates[ds]); });
+  Object.entries(b.hnotes||{}).forEach(([ds, o]) => { Life.hnotes[ds] = Object.assign({}, o, Life.hnotes[ds]); });
+  // a private merge file can rename a habit it names by key ("rename": true)
+  (b.habits||[]).forEach(x => { if (!x || !x.rename || !x.t) return; const m = Life.habits.find(h => h.k===x.k); if (m) m.t = String(x.t).slice(0,30); });
   await Life.save();
   return added;
 }
 /* optional 1-5 rating on a Life habit (per habit, off by default) */
 const CHILI = `<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M14.5 5.5c-.3-1.6.6-3 2-3.5" fill="none" stroke="#3E9A4B" stroke-width="2" stroke-linecap="round"/><path d="M12.6 6.8c2.2-1.5 5.3-.6 6 2 .8 3-1.6 6.6-5.6 9.4-3.4 2.4-7.7 3.6-9.6 2.6-.9-.5-.5-1.4.4-1.9 3-1.6 5.3-3.6 6.5-6.4.8-1.9 1-4.3 2.3-5.7z" fill="currentColor"/></svg>`;
 const lifeRate = (ds, k) => (Life.rates[ds]||{})[k] || null;
+const lifeHNote = (ds, k) => (Life.hnotes[ds]||{})[k] || "";
+async function setLifeHNote(ds, k, v){ v = String(v||"").trim().slice(0,80); const o = Object.assign({}, Life.hnotes[ds]); if (v) o[k] = v; else delete o[k];
+  if (Object.keys(o).length) Life.hnotes[ds] = o; else delete Life.hnotes[ds]; await Life.save(); }
+/* one entry: optional note, rating if the habit has it, Remove */
 function openLifeRate(ds, k){
-  const h = lifeHabit(k); if (!h) return; const cur = lifeRate(ds, k);
-  openSheet(`<div class="sheethead"><div><span class="label">${esc(fmtDow(parseYmd(ds)))}</span><h2 class="t30">${esc(h.t)}</h2></div>${closeBtn}</div>
-    <div class="row between" style="color:var(--s1)">${[1,2,3,4,5].map(n => `<button type="button" data-act="liferate" data-d="${esc(ds)}" data-k="${esc(k)}" data-v="${n}" aria-label="${n}" aria-pressed="${cur===n}" style="width:60px;height:60px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--surface2);color:${cur && n<=cur ? "var(--s1)" : "color-mix(in srgb, var(--muted) 45%, transparent)"}">${CHILI}</button>`).join("")}</div>
-    <button class="btn ghost block" data-act="close">Skip</button>`);
+  const h = lifeHabit(k); if (!h) return; const cur = lifeRate(ds, k), done = lifeDone(ds, k);
+  openSheet(`<div class="sheethead"><div><span class="label">${esc(fmtDow(parseYmd(ds)))}${lifeMini(ds, k)?" · Mini":""}</span><h2 class="t30">${esc(h.t)}</h2></div>${closeBtn}</div>
+    <div class="field"><label for="lh-note">Note</label><input id="lh-note" data-d="${esc(ds)}" data-k="${esc(k)}" maxlength="80" value="${esc(lifeHNote(ds, k))}"></div>
+    ${h.rate ? `<div class="row between" style="color:var(--s1)">${[1,2,3,4,5].map(n => `<button type="button" data-act="liferate" data-d="${esc(ds)}" data-k="${esc(k)}" data-v="${n}" aria-label="${n}" aria-pressed="${cur===n}" style="width:60px;height:60px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--surface2);color:${cur && n<=cur ? "var(--s1)" : "color-mix(in srgb, var(--muted) 45%, transparent)"}">${CHILI}</button>`).join("")}</div>` : ""}
+    <div class="row g8"><button class="btn primary f1" data-act="close">Done</button>${done?`<button class="btn ghost f1" data-act="liferemove" data-d="${esc(ds)}" data-k="${esc(k)}">Remove</button>`:""}</div>`);
 }
+const openLifeEntry = openLifeRate;
 document.addEventListener("submit", async e => {
   const f = e.target.closest && e.target.closest(".lifeadd"); if (!f) return; e.preventDefault();
   const t = f.querySelector("input").value.trim(); if (!t) return;
@@ -95,11 +104,15 @@ document.addEventListener("submit", async e => {
 TEAM.clicks.push(async (a, t) => {
   if (a==="lifetab"){ tab = "life"; lsSet("dh-tab", tab); closeOverlay(); render(); window.scrollTo(0,0); return true; }
   if (a==="lifetap" || a==="lifeday"){ const ds = a==="lifeday" ? t.dataset.d : todayKey(), k = t.dataset.k; if (!ds || ds > todayKey() || !lifeHabit(k)) return true;
-    const o = Object.assign({}, Life.days[ds]), on = !o[k]; if (on) o[k] = 1; else delete o[k];
+    if (lifeDone(ds, k)){ openLifeEntry(ds, k); return true; }
+    Life.days[ds] = Object.assign({}, Life.days[ds], {[k]: 1});
+    await Life.save(); if (lifeHabit(k).rate) openLifeRate(ds, k); return true; }
+  if (a==="liferemove"){ const ds = t.dataset.d, k = t.dataset.k; const o = Object.assign({}, Life.days[ds]); delete o[k];
     if (Object.keys(o).length) Life.days[ds] = o; else delete Life.days[ds];
-    if (!on && Life.rates[ds]){ delete Life.rates[ds][k]; if (!Object.keys(Life.rates[ds]).length) delete Life.rates[ds]; }
-    await Life.save(); if (on && lifeHabit(k).rate) openLifeRate(ds, k); return true; }
+    [Life.rates, Life.hnotes].forEach(m => { if (m[ds]){ delete m[ds][k]; if (!Object.keys(m[ds]).length) delete m[ds]; } });
+    closeOverlay(); await Life.save(); toast("Removed"); return true; }
   if (a==="liferate"){ const ds = t.dataset.d, k = t.dataset.k, v = Number(t.dataset.v); if (!lifeHabit(k) || !(v>=1 && v<=5)) return true;
+    const ni = $("#lh-note"); if (ni) await setLifeHNote(ds, k, ni.value);
     Life.rates[ds] = Object.assign({}, Life.rates[ds], {[k]: v}); await Life.save(); closeOverlay(); return true; }
   if (a==="liferateon"){ const h = lifeHabit(t.dataset.k); if (!h) return true; if (h.rate) delete h.rate; else h.rate = 1; await Life.save(); return true; }
   if (a==="liferange"){ lifeRange = t.dataset.v==="4wk" ? "4wk" : "wk"; lsSet("dh-lrange", lifeRange); render(); return true; }
@@ -135,3 +148,4 @@ document.addEventListener("change", async e => { const el = e.target.closest && 
 /* ----- Habit anchor: optional short "When" per Life habit, typed in Targets ----- */
 document.addEventListener("change", async e => { const el = e.target.closest && e.target.closest(".lifewhen"); if (!el) return;
   const h = lifeHabit(el.dataset.k); if (!h) return; const v = el.value.trim().slice(0,24); if (v) h.when = v; else delete h.when; await Life.save(); });
+document.addEventListener("change", e => { const el = e.target; if (el && el.id==="lh-note") setLifeHNote(el.dataset.d, el.dataset.k, el.value); });

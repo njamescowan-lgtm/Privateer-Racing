@@ -79,7 +79,7 @@ async function doRestore(how){
   if (!pendingRestore) return;
   const b = pendingRestore; let added = 0, updated = 0;
   if (!(await safetyCopy(how==="replace" ? "Before Restore" : "Before Merge"))){ toast("Couldn't save a safety copy first, so nothing changed."); return; }
-  if (b.life && typeof Life !== "undefined"){ if (how==="replace"){ Life.habits = []; Life.days = {}; Life.notes = {}; } await mergeLife(b.life); }
+  if (b.life && typeof Life !== "undefined"){ if (how==="replace"){ Life.habits = []; Life.days = {}; Life.notes = {}; Life.rates = {}; Life.hnotes = {}; } await mergeLife(b.life); }
   if (how==="replace"){
     COLLS.forEach(cn => Store[cn] = b[cn]||[]); Store.settings = Object.assign({offset:0}, b.settings||{});
   } else {
