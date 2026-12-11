@@ -42,7 +42,7 @@ function renderHistory(){
 // Weekly is a tab now, so Today keeps only the two one-tap actions: log an activity, add water
 // the water pill fills left to right toward today's goal and turns green when it's reached
 weeklyRow = () => { if (!wkFullPrev) wkFullPrev = wkFullNow(); const ds = todayKey(), ml = (dailyFor(ds)||{}).water || 0, f = Math.min(1, ml / waterGoal(ds));
-  return `<div class="row g8 todayacts"><button class="btn ghost f1" data-act="quicklog">+ Log Activity</button><button class="btn wpill${f>=1?" done":""}" style="--wf:${Math.round(f*100)}%" data-act="water" data-d="250" aria-label="Add 250 ml water, ${+(ml/1000).toFixed(2)} of ${+(waterGoal(ds)/1000).toFixed(2)} L">+250 ml<small class="num">${+(ml/1000).toFixed(2)} L</small></button></div>`; };
+  return `<div class="row g8 todayacts"><button class="btn ghost f1" data-act="quicklog">+ Log Activity</button><button class="btn wpill${f>=1?" done":""}" style="--wf:${Math.round(f*100)}%" data-act="water" data-d="250" aria-label="Add 250 ml water, ${+(ml/1000).toFixed(2)} of ${+(waterGoal(ds)/1000).toFixed(2)} L">+250 ml<small class="num">${+(ml/1000).toFixed(2)} / ${+(waterGoal(ds)/1000).toFixed(2)} L</small></button></div>`; };
 TEAM.clicks.unshift(async (a, t) => {
   if (a==="weekly"){ tab = "weekly"; wkOff = 0; wkOpen = null; lsSet("dh-tab", tab); render(); window.scrollTo(0,0); return true; }
   if (a==="gowk"){ tab = "weekly"; wkOff = Math.max(wkMinOff(), Math.min(0, Number(t.dataset.v)||0)); wkOpen = null; lsSet("dh-tab", tab); render(); window.scrollTo(0,0); return true; }
