@@ -62,7 +62,7 @@ function renderLife(c){
     <div class="mawks">${weeks.map((m,i) => m <= todayKey() ? `<button type="button" class="mawk${m===tm?" now":""}" data-act="gowk" data-v="${Math.round((parseYmd(m) - thisMon)/(7*86400000))}" aria-label="Week ${wn[i]}, ${esc(fmtD(parseYmd(m)))}"><b>W${wn[i]}</b><small>${esc(fmtD(parseYmd(m)))}</small></button>` : `<span class="mawk fut"><b>W${wn[i]}</b><small>${esc(fmtD(parseYmd(m)))}</small></span>`).join("")}</div></div>`;
   h += `<section class="card stack g14">${habitGridN(days)}${timeRowsN(days)}<div class="row between small"><b>DH-Bike Hours</b><span class="muted">${dhHrs(dhMinutes(days[0], last))} h</span></div></section>`;
   h += `<section class="card stack g14">${habitGridN(days, "life")}</section>`;
-  h += `<section class="card stack g14">${sleepChartN(days)}${checkinStrips(days)}${weightRowN(days)}</section>`;
+  h += `<section class="card stack g14">${sleepChartN(days)}${checkinStrips(days)}</section>`;
   h += weightCard();
   view.innerHTML = h;
 }
