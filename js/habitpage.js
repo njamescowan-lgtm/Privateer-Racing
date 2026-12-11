@@ -37,7 +37,7 @@ const hpSeg = (act, k, opts, on) => `<div class="seg" style="display:flex">${opt
 function habPageHtml(k){
   const b = BUILTIN[k], h = b ? null : lifeHabit(k); if (!b && !h) return "";
   const m = b ? habMeta(k) : h, ic = b ? m.ico : habIco(h), g = habGroup(k), ek = esc(k), name = b ? m.t : h.t;
-  let x = `<div class="sheethead"><div><span class="label">Habit</span><h2 class="t30">${esc(name)}${b && b.auto ? ` <span class="chip hpauto">Auto</span>` : ""}</h2></div>${closeBtn}</div><section class="card stack g14">`;
+  let x = `<div class="hphead"><div class="dqtop"><div class="dqttl"><span class="dqslash" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="hpkind">Habit</span>${b && b.auto ? `<span class="chip hpauto">Auto</span>` : ""}</div>${closeBtn}</div><div class="hpplate"><span class="hpico">${lico(ic, 40)}</span><h2 class="hptitle">${esc(name)}</h2></div></div><section class="card stack g14">`;
   x += `<div class="field" style="margin:0"><label for="hp-name">Name</label><input id="hp-name" class="${b ? "hpname" : "lifename"}" data-k="${ek}" maxlength="30" value="${esc(name)}"></div>`;
   x += `<div class="stack g6"><span class="label">Group</span>${hpSeg("grp", k, HAB_GROUPS.map(v => [v, v]), g)}</div>`;
   if (!(b && b.nowhen) && !(h && h.avoid)) x += `<div class="field" style="margin:0"><label for="hp-when">When</label><input id="hp-when" class="${b ? "hpwhen" : "lifewhen"}" data-k="${ek}" maxlength="24" value="${esc(m.when||"")}" placeholder="When"></div>`;
