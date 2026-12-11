@@ -15,7 +15,7 @@ const OPENERS = [
   ["openPreview", "A"], ["openPreview", "B"], ["openPreview", "C"], ["openBench"], ["openBike"], ["openBike", "t-b1"], ["openCrash"],
   ["openRace", "t-r1"], ["openRace", "t-r0"], ["openRaceEdit"], ["openRaces"], ["openGoals"], ["openRGoal"], ["openNiggle"], ["openNiggle", "t-n1"],
   ["openChecklist"], ["openAssess"], ["openReview"], ["openTools"], ["openSkillsPicker"], ["openEvidence"], ["openCafTrial"],
-  ["openReset"], ["openBreath", "box"], ["openSetupTest", "t-b1"], ["openLinePlan"], ["openRtr"], ["openMove", "A", "@D+1"], ["openWeekly"], ["openWeekly", -1]
+  ["openReset"], ["openBreath", "box"], ["openSetupTest", "t-b1"], ["openLinePlan"], ["openRtr"], ["openMove", "A", "@D+1"], ["openWeekly"], ["openWeekly", -1], ["openHabit", "water"], ["openHabit", "wake"], ["openHabit", "str"], ["openAddHabit"]
 ];
 let failures = [];
 // a function defined in two files silently replaces the first one, so names must be unique
@@ -197,18 +197,17 @@ let failures = [];
       const r = await app(() => { const days = monWeek(0); return [typeof lightsOut, habitGrid(days, "life").includes("Lights Out"), wkItems().some(it => it.t==="Lights Out"), TG_ROWS.some(x => x.k==="lights")]; });
       if (r.join() !== "undefined,false,false,false") throw new Error(`lights out still showing ${r}`);
     });
-    await step("habit targets live in Settings, not on the Progress card", async () => {
+    await step("habit targets live on each Habit page", async () => {
       await app(() => { tab = "log"; logSub = "progress"; render(); });
       if (await page.$('[data-act="habtg"]')) throw new Error("target steppers still on Progress");
       await app(() => openSettings());
-      if (await page.$('[data-act="tgstep"][data-k="vit"]')) throw new Error("Life targets should not be in Settings");
+      if (await page.$('[data-act="tgstep"]')) throw new Error("Targets should be gone from Settings");
       if (await page.$("#tgform")) throw new Error("Save form should be gone");
       const tap = async (k, d, n) => { for (let i=0;i<n;i++) await page.click(`[data-act="tgstep"][data-k="${k}"][data-d="${d}"]`); };
-      await tap("ride", 1, 1); const s0 = await app(() => habTarget("str")); await tap("str", 1, 1);
-      await app(() => { closeOverlay(); tab = "life"; render(); document.querySelectorAll("details").forEach(d => d.open = true); });
-      await tap("bed", -1, 2); await tap("up", 1, 1);
-      const v0 = await app(() => habTarget("vit")); await tap("vit", 1, 6 - v0); await tap("waterL", 1, 2); await tap("med", -1, 1);
-      const r = await app(() => [habTarget("vit"), Store.settings.waterGoal, mindGoal(), habTarget("ride"), document.getElementById("tg-vit").textContent, habTarget("str"), habitGrid(monWeek(0)).includes(">Strength<") && !habitGrid(monWeek(0)).includes(">Water<"), sleepTargets().bed, sleepTargets().up]);
+      await app(() => openHabit("ride")); await tap("ride", 1, 1); const s0 = await app(() => habTarget("str")); await app(() => openHabit("str")); await tap("str", 1, 1);
+      await app(() => openHabit("wake")); await tap("bed", -1, 2); await tap("up", 1, 1);
+      const v0 = await app(() => habTarget("vit")); await app(() => openHabit("vit")); await tap("vit", 1, 6 - v0); await app(() => openHabit("water")); await tap("waterL", 1, 2); await app(() => openHabit("med")); await tap("med", -1, 1);
+      const r = await app(() => [habTarget("vit"), Store.settings.waterGoal, mindGoal(), habTarget("ride"), String(habTarget("vit")), habTarget("str"), habitGrid(monWeek(0)).includes(">Strength<") && !habitGrid(monWeek(0)).includes(">Water<"), sleepTargets().bed, sleepTargets().up]);
       await app(async () => { const ht = Object.assign({}, Store.settings.habitTargets); delete ht.vit; delete ht.ride; delete ht.str; await Store.setSettings({sleepTargets: {}, habitTargets: ht, waterGoal: 3000, mindGoal: 4}); closeOverlay(); });
       if (r[2] !== 3 || r[3] !== 2 || r[4] !== "6" || r[5] !== Math.min(7, s0 + 1) || !r[6] || r[7] !== "23:00" || r[8] !== "06:45") throw new Error(`steppers ${r}`);
       const mc = await app(() => mindCard.toString()); if (mc.includes("mindgoal")) throw new Error("meditation goal chips should live in Settings only");
@@ -221,7 +220,7 @@ let failures = [];
     await step("rest days use the Rest Day Water target", async () => {
       const r = await app(() => { const days = Array.from({length:21}, (_,i) => ymd(addDays(new Date(), i))); const rest = days.find(isRestDay), train = days.find(k => plannedFor(parseYmd(k)).some(it => !it.opt)); return [rest, train, rest && waterGoal(rest), train && waterGoal(train)]; });
       if (!r[0] || !r[1] || r[2] !== 2500 || r[3] < 3000) throw new Error(`water goals ${r}`);
-      await app(() => { tab = "life"; render(); document.querySelectorAll("details").forEach(d => d.open = true); }); await page.click('[data-act="tgstep"][data-k="waterRestL"][data-d="-1"]');
+      await app(() => openHabit("water")); await page.click('[data-act="tgstep"][data-k="waterRestL"][data-d="-1"]');
       const g = await app(k => waterGoal(k), r[0]); await app(async () => { await Store.setSettings({waterRest: 2500}); closeOverlay(); });
       if (g !== 2250) throw new Error(`rest day stepper ${g}`);
     });
@@ -305,13 +304,33 @@ let failures = [];
       await app(async k => { const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; await Life.save(); }, keep);
       if (r.join() !== "true,true,true,1,true,true,true") throw new Error(`mini ${r}`);
     });
-    await step("rename a Life habit in Targets keeps its days", async () => {
+    await step("rename a Life habit on its Habit page keeps its days", async () => {
       const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days}));
-      await app(async () => { Life.habits = [{k:"rn1", t:"Long Name Day", tg:3}]; Life.days = {[todayKey()]:{rn1:1}}; await Life.save(); tab = "life"; render(); document.querySelectorAll("details").forEach(d => d.open = true); });
+      await app(async () => { Life.habits = [{k:"rn1", t:"Long Name Day", tg:3}]; Life.days = {[todayKey()]:{rn1:1}}; await Life.save(); openHabit("rn1"); });
       await page.fill('.lifename[data-k="rn1"]', "Short"); await page.dispatchEvent('.lifename[data-k="rn1"]', "change"); await page.waitForTimeout(200);
       const r = await app(() => [lifeHabit("rn1").t, lifeDone(todayKey(), "rn1")]);
       await app(async k => { const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; await Life.save(); }, keep);
       if (r.join() !== "Short,true") throw new Error(`rename ${r}`);
+    });
+    await step("Habit page: add, group, rename and hide habits", async () => {
+      const keep = await app(() => JSON.stringify({h:Life.habits, m:Store.settings.habMeta||{}}));
+      await app(() => { closeOverlay(); tab = "weekly"; wkOff = 0; render(); });
+      await page.click('.wkadd'); await page.fill('#hp-new', "Stretch"); await page.click('.hpadd button'); await page.waitForTimeout(250);
+      const k = await app(() => (Life.habits.find(h => h.t==="Stretch")||{}).k); if (!k) throw new Error("add habit");
+      if (!(await page.$('#hpbox .lifename'))) throw new Error("new habit should open its page");
+      await page.click(`[data-hp="grp"][data-k="${k}"][data-v="Training"]`); await page.click(`[data-hp="ico"][data-k="${k}"][data-v="star"]`);
+      await page.click('[data-hp="tg"][data-v="1"]');
+      const r1 = await app(k => { const h = lifeHabit(k), it = wkItems(); return [h.g, h.ico, h.tg, it[it.length-1].k===k || it.filter(x=>x.g==="Training").some(x=>x.k===k), it[0].k]; }, k);
+      if (r1.join() !== "Training,star,4,true,wake") throw new Error(`group/icon/order ${r1}`);
+      await app(() => openHabit("vit")); await page.fill('.hpname', "Multi"); await page.dispatchEvent('.hpname', "change"); await page.waitForTimeout(150);
+      await page.click('[data-hp="hide"][data-k="vit"]');
+      const r2 = await app(() => [wkItems().some(x => x.k==="vit"), habitRows("life").some(r => r.t==="Multi" || r.t==="Vitamins"), habMeta("vit").t]);
+      if (r2.join() !== "false,false,Multi") throw new Error(`hide/rename ${r2}`);
+      await app(() => openAddHabit()); await page.$eval('[data-hp="show"][data-k="vit"]', b => b.click()); await page.waitForTimeout(150);
+      if (!(await app(() => wkItems().some(x => x.k==="vit" && x.t==="Multi")))) throw new Error("show again");
+      await app(k => openHabit(k), k); await page.click(`[data-hp="del"][data-k="${k}"]`);
+      if (await app(k => !!lifeHabit(k), k)) throw new Error("delete");
+      await app(async j => { const o = JSON.parse(j); Life.habits = o.h; await Life.save(); await Store.setSettings({habMeta: o.m}); closeOverlay(); tab = "today"; render(); }, keep);
     });
     await step("a private merge file can rename a habit by key and bring notes", async () => {
       const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days, r:Life.rates, n:Life.hnotes}));

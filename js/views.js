@@ -176,7 +176,7 @@ function weightCard(){
   const inp = (id, val, lbl) => `<div class="field compact" style="flex:1;min-width:0"><label for="${id}">${lbl}</label><input id="${id}" type="number" inputmode="decimal" step="0.1" min="40" max="150" value="${esc(val??"")}" placeholder="kg"></div>`;
   const last = all[all.length-1];
   return `<section class="card stack" id="wtcard"><div class="row between"><span class="label">Race Weight</span><span class="small muted">${togo==null?"":togo<=0?"At race weight":`${togo} kg to go`}</span></div>
-    ${weightChart(ws, goal, all)}</section>`;
+    ${weightChart(ws, goal, all)}<div class="tglist">${tgStepRow("wt", "Goal")}</div></section>`;
 }
 { const _odw = openDaily; openDaily = (ds, preset) => { _odw(ds, preset); ds = ds || todayKey();
     const ex = (Store.weights||[]).find(w => w.id===`wt-${ds}-ci`); const f = overlay.querySelector(".field"); if (!f || !overlay.querySelector("#dq-note")) return;
@@ -233,7 +233,7 @@ function dhSeasonCard(){
   return `<section class="card stack"><span class="label">DH Bike</span><div class="grid3">
     <div><div class="big">${dhHrs(dhMinutes(ymd(START)))}<span class="unit"> h</span></div><div class="small muted">DH-Bike Hours</div></div>
     <div><div class="big">${pd}<span class="unit">/${tg}</span></div><div class="small muted">Park Days</div></div>
-    <div>${flagPole(Math.min(1, pd/tg))}</div></div></section>`;
+    <div>${flagPole(Math.min(1, pd/tg))}</div></div><div class="tglist">${tgStepRow("park", "Park Days Target")}</div></section>`;
 }
 let progRange = lsGet("dh-prange", "wk");
 const loadWeeks = c => { let n = 0; for (let w=0; w<=c.wk; w++) if (Store.sessions.some(s => s.wk===w && sessLoad(s) > 0)) n++; return n; };
@@ -401,7 +401,6 @@ function settingsHtml(){
   let h = "";
   h += `<section class="card stack"><h3 class="t22">Backup</h3><div class="small muted">${Store.settings.lastBackup?`Last backup: ${esc(fmtDow(new Date(Store.settings.lastBackup)))}`:"No backup yet"}</div>
     <div class="row wrap"><button class="btn sm primary" data-act="backup">Save backup file</button><label class="btn sm ghost" for="restore-file">Restore from file</label><input id="restore-file" type="file" accept=".txt,.json,text/plain,application/json" hidden></div><div id="restorebox"></div></section>
-    <section class="card stack"><h3 class="t22">Targets</h3>${targetsList()}</section>
     <section class="card stack"><h3 class="t22">Safety Copies</h3><div id="snaplist" class="stack g6"></div></section>`;
   h += exportCard();
   h += `<div class="small muted tc">Version ${esc(APP_VERSION.replace(/^dh-v/,""))}</div>`;

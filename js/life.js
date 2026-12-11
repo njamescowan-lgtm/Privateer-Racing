@@ -60,11 +60,10 @@ function renderLife(c){
     ${lifeMoOff<0 ? `<button type="button" class="linkbtn small dqtoday" data-act="lifemo" data-d="0">Back To This Month</button>` : ""}
     <div class="wkfleet" aria-label="${met} of ${rows.length} flags raised"><span class="wkcount num">${met}<small>/${rows.length}</small></span>${flagPole(rows.length ? met/rows.length : 0)}</div>
     <div class="mawks">${weeks.map((m,i) => m <= todayKey() ? `<button type="button" class="mawk${m===tm?" now":""}" data-act="gowk" data-v="${Math.round((parseYmd(m) - thisMon)/(7*86400000))}" aria-label="Week ${wn[i]}, ${esc(fmtD(parseYmd(m)))}"><b>W${wn[i]}</b><small>${esc(fmtD(parseYmd(m)))}</small></button>` : `<span class="mawk fut"><b>W${wn[i]}</b><small>${esc(fmtD(parseYmd(m)))}</small></span>`).join("")}</div></div>`;
-  h += `<section class="card stack g14">${habitGridN(days)}${timeRowsN(days)}${visionRowN(days)}<div class="row between small"><b>DH-Bike Hours</b><span class="muted">${dhHrs(dhMinutes(days[0], last))} h</span></div></section>`;
+  h += `<section class="card stack g14">${habitGridN(days)}${timeRowsN(days)}<div class="row between small"><b>DH-Bike Hours</b><span class="muted">${dhHrs(dhMinutes(days[0], last))} h</span></div></section>`;
   h += `<section class="card stack g14">${habitGridN(days, "life")}</section>`;
   h += `<section class="card stack g14">${sleepChartN(days)}${checkinStrips(days)}${weightRowN(days)}</section>`;
   h += weightCard();
-  h += `<details class="ref card" data-life="tg" ${lifeOpen.tg?"open":""}><summary>Targets</summary><div class="stack mt10">${lifeTargets()}</div></details>`;
   view.innerHTML = h;
 }
 

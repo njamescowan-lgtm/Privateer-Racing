@@ -1,0 +1,88 @@
+"use strict";
+/* ============ Habit page: one place to add, edit, group, hide or delete any habit (replaces the Targets lists) ============
+   Built-in habits keep their data where it always was; their name, icon, group, When and Hide live in settings.habMeta.
+   Life habits keep everything on the habit itself in the private Life store (g = group). */
+const HAB_GROUPS = ["Daily", "Life", "Training"];
+const HP_ICOS = ["flag", "heart", "coin", "chili", "book", "walk", "star", "sun", "water", "vit", "med", "str", "ride", "fork", "phone"];
+const BUILTIN = {
+  wake:{t:"Wake Up", ico:"sun", g:"Daily", auto:1, nowhen:1, extra:["up", "bed"]},
+  vit:{t:"Vitamins", ico:"vit", g:"Daily"},
+  water:{t:"Water", ico:"water", g:"Daily", extra:["waterL", "waterRestL"]},
+  med:{t:"Meditation", ico:"med", g:"Daily"},
+  str:{t:"Strength", ico:"str", g:"Training", auto:1},
+  ride:{t:"Ride", ico:"ride", g:"Training", auto:1}};
+const habMeta = k => Object.assign({}, BUILTIN[k], (Store.settings.habMeta||{})[k]);
+async function setHabMeta(k, patch){
+  const all = Object.assign({}, Store.settings.habMeta), o = Object.assign({}, all[k], patch);
+  Object.keys(o).forEach(x => { if (o[x]==null || o[x]==="" || o[x]===BUILTIN[k][x]) delete o[x]; });
+  if (Object.keys(o).length) all[k] = o; else delete all[k];
+  await Store.setSettings({habMeta: all});
+}
+const habGroup = k => BUILTIN[k] ? habMeta(k).g : ((lifeHabit(k)||{}).g || "Life");
+const habHidden = k => !!(BUILTIN[k] && habMeta(k).hide);
+
+/* Weekly: built-ins take their name, icon, group and When from habMeta; hidden ones drop out; rows sort Daily, Life, Training */
+{ const _wi = wkItems; wkItems = () => _wi().filter(it => !habHidden(it.k)).map(it => {
+    if (BUILTIN[it.k]){ const m = habMeta(it.k); Object.assign(it, {t:m.t, ico:m.ico, g:m.g}); if (m.when) it.when = m.when; }
+    else it.g = habGroup(it.k);
+    return it; }).map((it, i) => ({it, i})).sort((a, b) => (HAB_GROUPS.indexOf(a.it.g) - HAB_GROUPS.indexOf(b.it.g)) || (a.i - b.i)).map(x => x.it); }
+/* Monthly: same names, hidden built-ins left out */
+{ const BYT = {"Strength":"str", "Ride":"ride", "Wake Up":"wake", "Meditation":"med", "Vitamins":"vit", "Water":"water"};
+  const _hr = habitRows; habitRows = kind => _hr(kind).filter(r => { const k = r.act==="lifeday" ? null : (BUILTIN[r.k] ? r.k : BYT[r.t]); if (!k) return true; r.t = habMeta(k).t; return !habHidden(k); }); }
+
+/* one stepper row: built-in targets use the shared tgstep rows */
+function tgStepRow(k, label){ const r = TG_ROWS.find(x => x.k===k); if (!r) return "";
+  return `<div class="tgrow"><span>${esc(label || r.t)}</span><div class="tgstep"><button type="button" data-act="tgstep" data-k="${r.k}" data-d="-1" aria-label="Lower ${esc(label || r.t)}">−</button><output id="tg-${r.k}" class="num">${tgOut(r, tgVal(r.k))}</output><button type="button" data-act="tgstep" data-k="${r.k}" data-d="1" aria-label="Raise ${esc(label || r.t)}">+</button></div></div>`; }
+const hpSeg = (act, k, opts, on) => `<div class="seg" style="display:flex">${opts.map(([v, t]) => `<button type="button" class="f1 h40" data-hp="${act}" data-k="${esc(k)}" data-v="${esc(v)}" aria-pressed="${v===on}">${esc(t)}</button>`).join("")}</div>`;
+function habPageHtml(k){
+  const b = BUILTIN[k], h = b ? null : lifeHabit(k); if (!b && !h) return "";
+  const m = b ? habMeta(k) : h, ic = b ? m.ico : habIco(h), g = habGroup(k), ek = esc(k), name = b ? m.t : h.t;
+  let x = `<div class="sheethead"><div><span class="label">Habit</span><h2 class="t30">${esc(name)}${b && b.auto ? ` <span class="chip hpauto">Auto</span>` : ""}</h2></div>${closeBtn}</div><section class="card stack g14">`;
+  x += `<div class="field" style="margin:0"><label for="hp-name">Name</label><input id="hp-name" class="${b ? "hpname" : "lifename"}" data-k="${ek}" maxlength="30" value="${esc(name)}"></div>`;
+  x += `<div class="stack g6"><span class="label">Icon</span><div class="hpicos">${HP_ICOS.map(i => `<button type="button" data-hp="ico" data-k="${ek}" data-v="${i}" aria-pressed="${i===ic}" aria-label="${i}">${lico(i, 22)}</button>`).join("")}</div></div>`;
+  x += `<div class="stack g6"><span class="label">Group</span>${hpSeg("grp", k, HAB_GROUPS.map(v => [v, v]), g)}</div>`;
+  if (!(b && b.nowhen) && !(h && h.avoid)) x += `<div class="field" style="margin:0"><label for="hp-when">When</label><input id="hp-when" class="${b ? "hpwhen" : "lifewhen"}" data-k="${ek}" maxlength="24" value="${esc(m.when||"")}" placeholder="When"></div>`;
+  x += `<div class="tglist">`;
+  if (b) x += tgStepRow(k, "Days a Week") + (b.extra||[]).map(e => tgStepRow(e)).join("");
+  else if (h.avoid) x += `<div class="tgrow"><span>Since</span><input type="date" class="lifesince" data-k="${ek}" value="${esc(h.since||"")}" max="${todayKey()}" aria-label="Since"></div>`;
+  else x += `<div class="tgrow"><span>Days a Week</span><div class="tgstep"><button type="button" data-hp="tg" data-k="${ek}" data-v="-1" aria-label="Lower Days a Week">−</button><output class="num">${esc(h.tg)}</output><button type="button" data-hp="tg" data-k="${ek}" data-v="1" aria-label="Raise Days a Week">+</button></div></div>`;
+  x += `</div>`;
+  if (h) x += `<div class="tglist"><div class="tgrow"><span>Rating</span>${hpSeg("rate", k, [["0","Off"],["1","On"]], h.rate ? "1" : "0")}</div><div class="tgrow"><span>Avoid</span>${hpSeg("avoid", k, [["0","Off"],["1","On"]], h.avoid ? "1" : "0")}</div></div>`;
+  x += `</section><button type="button" class="btn ghost hpbottom${b ? "" : " hpdel"}" data-hp="${b ? "hide" : "del"}" data-k="${ek}">${b ? "Hide Habit" : "Delete Habit"}</button>`;
+  return x;
+}
+function openHabit(k){ const html = habPageHtml(k); if (!html) return; openSheet(`<div id="hpbox" data-k="${esc(k)}">${html}</div>`); }
+const hpDraw = k => { const box = $("#hpbox"); if (box && box.dataset.k===k) box.innerHTML = habPageHtml(k); };
+function openAddHabit(){
+  const hidden = Object.keys(BUILTIN).filter(habHidden);
+  openSheet(`<div class="sheethead"><div><span class="label">Habit</span><h2 class="t30">Add Habit</h2></div>${closeBtn}</div>
+    <form class="row g8 hpadd"><div class="field f1" style="margin:0"><input id="hp-new" maxlength="30" aria-label="Name" placeholder="Name"></div><button class="btn primary">Add</button></form>
+    ${hidden.length ? `<span class="label" style="margin-top:14px;display:block">Hidden</span><div class="tglist">${hidden.map(k => `<div class="tgrow"><span>${esc(habMeta(k).t)}</span><button type="button" class="btn sm ghost" data-hp="show" data-k="${k}">Show</button></div>`).join("")}</div>` : ""}`);
+}
+document.addEventListener("submit", async e => {
+  const f = e.target.closest && e.target.closest(".hpadd"); if (!f) return; e.preventDefault();
+  const t = f.querySelector("input").value.trim().slice(0,30); if (!t) return;
+  if (Life.habits.some(h => h.t.toLowerCase()===t.toLowerCase()) || Object.keys(BUILTIN).some(k => habMeta(k).t.toLowerCase()===t.toLowerCase())){ toast("Already on the list"); return; }
+  const k = "h" + Date.now().toString(36); Life.habits.push({k, t, tg:3}); await Life.save(); openHabit(k);
+});
+document.addEventListener("click", async e => {
+  const el = e.target.closest && e.target.closest("[data-hp]"); if (!el) return; const a = el.dataset.hp, k = el.dataset.k, v = el.dataset.v;
+  if (a==="open"){ openHabit(k); return; }
+  if (a==="add"){ openAddHabit(); return; }
+  if (a==="show"){ await setHabMeta(k, {hide:null}); closeOverlay(); toast(`${habMeta(k).t} is back`); return; }
+  const b = BUILTIN[k], h = b ? null : lifeHabit(k); if (!b && !h) return;
+  if (a==="ico"){ if (b) await setHabMeta(k, {ico:v}); else { h.ico = v; await Life.save(); } hpDraw(k); return; }
+  if (a==="grp"){ if (!HAB_GROUPS.includes(v)) return; if (b) await setHabMeta(k, {g:v}); else { if (v==="Life") delete h.g; else h.g = v; await Life.save(); } hpDraw(k); return; }
+  if (a==="tg" && h){ h.tg = Math.min(7, Math.max(1, h.tg + Number(v))); await Life.save(); hpDraw(k); return; }
+  if (a==="rate" && h){ if (v==="1") h.rate = 1; else delete h.rate; await Life.save(); hpDraw(k); return; }
+  if (a==="avoid" && h){ if (v==="1"){ if (!h.avoid){ h.avoid = 1; h.tg = 7; if (!h.since) h.since = todayKey(); } } else delete h.avoid; await Life.save(); hpDraw(k); return; }
+  if (a==="hide" && b){ await setHabMeta(k, {hide:1}); closeOverlay(); toast(`${habMeta(k).t} hidden`, {undo: () => setHabMeta(k, {hide:null})}); return; }
+  if (a==="del" && h){ const i = Life.habits.indexOf(h); Life.habits.splice(i, 1); await Life.save(); closeOverlay();
+    toast(`${h.t} deleted`, {undo: async () => { Life.habits.splice(Math.min(i, Life.habits.length), 0, h); await Life.save(); }}); return; }
+});
+document.addEventListener("change", async e => { const el = e.target; if (!el.classList) return;
+  if (el.classList.contains("hpname")){ const k = el.dataset.k, val = el.value.trim().slice(0,30); await setHabMeta(k, {t: val || null}); if (!val) el.value = habMeta(k).t; return; }
+  if (el.classList.contains("hpwhen")){ await setHabMeta(el.dataset.k, {when: el.value.trim().slice(0,24) || null}); return; }
+});
+// the page title follows the name once it's saved
+document.addEventListener("change", e => { const el = e.target; if (el && el.id==="hp-name"){ const t = document.querySelector("#hpbox h2"); if (t && el.value.trim()) t.firstChild.textContent = el.value.trim().slice(0,30); } });
