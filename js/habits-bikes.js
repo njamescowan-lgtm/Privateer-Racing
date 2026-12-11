@@ -80,9 +80,8 @@ function habTile(k, t, on, days){
 /* ----- weekly picture: habit grid, sleep chart, mood strips (Log → Progress) ----- */
 const moodCol = v => scaleCol("mood", v);
 function habitRows(kind){
-  if (kind==="life") return HABITS.map(h => ({t:h.s, k:h.k, on: ds => habDone(dailyFor(ds), h.k), tg: habTarget(h.k)}))
-    .concat([{t:"Wake Up", on: wakeUp, tg: habTarget("wake")},
-             {t:"Meditation", on: ds => (Store.mind||[]).some(m=>m.date===ds && isMed(m)), mini: ds => medMini(ds), tg: mindGoal()}],
+  if (kind==="life") return [{t:"Wake Up", on: wakeUp, tg: habTarget("wake")}].concat(HABITS.map(h => ({t:h.s, k:h.k, on: ds => habDone(dailyFor(ds), h.k), tg: habTarget(h.k)})))
+    .concat([{t:"Meditation", on: ds => (Store.mind||[]).some(m=>m.date===ds && isMed(m)), mini: ds => medMini(ds), tg: mindGoal()}],
             Life.habits.map(h => ({t:h.t, k:h.k, act:"lifeday", on: ds => lifeDone(ds, h.k), mini: ds => lifeMini(ds, h.k), tg: h.tg})));
   return [{t:"Strength", on: ds => Store.sessions.some(s=>s.date===ds && isStrength(s)), tg: habTarget("str")},
           {t:"Ride", on: ds => Store.sessions.some(s=>s.date===ds && (s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act)))), tg: habTarget("ride")}];

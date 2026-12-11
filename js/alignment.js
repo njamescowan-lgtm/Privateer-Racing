@@ -14,6 +14,8 @@ const LICO = {
   star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
   fork:'<path d="M7 3v7a2 2 0 0 0 4 0V3M9 10v11M17 21V3c-2 0-3.5 2-3.5 5.5S15 13 17 13"/>',
+  str:'<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>',
+  ride:'<path d="M2 20l7-12 4 6 3-4 6 10H2z"/>',
   phone:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M7 2.5l10 19"/>'
 };
 const HAB_ICOS = ["flag", "heart", "coin", "chili", "book", "walk", "star", "sun", "fork", "phone"];

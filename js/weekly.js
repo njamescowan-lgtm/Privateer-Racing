@@ -1,15 +1,17 @@
 "use strict";
 /* ============ Weekly Alignment: log habits on any day this week, watch the flags rise ============
    Water, Vitamins and Meditation stay in the race data; Life habits, their notes and ratings stay in the private Life store.
-   Wake Up fills itself from the check-in wake time. */
+   Wake Up fills itself from the check-in wake time; Strength and Ride fill themselves from logged sessions. */
 let wkOff = 0, wkOpen = null; // wkOpen = {d, k}: the done day whose note and rating are showing
 function wkItems(){
   return [
-    {k:"water", t:"Water", ico:"water", tg: habTarget("water"), on: ds => habDone(dailyFor(ds), "water"), frac: ds => Math.min(1, ((dailyFor(ds)||{}).water||0) / waterGoal(ds))},
-    {k:"vit", t:"Vitamins", ico:"vit", tg: habTarget("vit"), on: ds => habDone(dailyFor(ds), "vit")},
-    {k:"wake", t:"Wake Up", ico:"sun", tg: habTarget("wake"), on: wakeUp, auto:1},
-    {k:"med", t:"Meditation", ico:"med", tg: mindGoal(), on: ds => (Store.mind||[]).some(m => m.date===ds && isMed(m)), mini: medMini},
-    ...Life.habits.filter(h => !h.avoid).concat(Life.habits.filter(h => h.avoid)).map(h => ({k:h.k, t:h.t, when:h.when, ico:habIco(h), tg:h.tg, rate:!!h.rate, avoid:!!h.avoid, life:1, on: ds => lifeDone(ds, h.k), mini: ds => lifeMini(ds, h.k)}))
+    {g:"Daily", k:"wake", t:"Wake Up", ico:"sun", tg: habTarget("wake"), on: wakeUp, auto:1},
+    {g:"Daily", k:"vit", t:"Vitamins", ico:"vit", tg: habTarget("vit"), on: ds => habDone(dailyFor(ds), "vit")},
+    {g:"Daily", k:"water", t:"Water", ico:"water", tg: habTarget("water"), on: ds => habDone(dailyFor(ds), "water"), frac: ds => Math.min(1, ((dailyFor(ds)||{}).water||0) / waterGoal(ds))},
+    {g:"Daily", k:"med", t:"Meditation", ico:"med", tg: mindGoal(), on: ds => (Store.mind||[]).some(m => m.date===ds && isMed(m)), mini: medMini},
+    ...Life.habits.filter(h => !h.avoid).concat(Life.habits.filter(h => h.avoid)).map(h => ({g:"Life", k:h.k, t:h.t, when:h.when, ico:habIco(h), tg:h.tg, rate:!!h.rate, avoid:!!h.avoid, life:1, on: ds => lifeDone(ds, h.k), mini: ds => lifeMini(ds, h.k)})),
+    {g:"Training", k:"str", t:"Strength", ico:"str", tg: habTarget("str"), on: ds => Store.sessions.some(s => s.date===ds && isStrength(s)), auto:1},
+    {g:"Training", k:"ride", t:"Ride", ico:"ride", tg: habTarget("ride"), on: ds => Store.sessions.some(s => s.date===ds && (s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act)))), auto:1}
   ];
 }
 function wkStats(days){ const today = todayKey(), its = wkItems(); its.forEach(it => { it.n = days.filter(ds => ds<=today && it.on(ds)).length; it.full = it.tg > 0 && it.n >= it.tg;
@@ -33,14 +35,14 @@ function wkHtml(page){
   let h = `<div class="dqhead wkhead"><div class="dqtop"><div class="dqttl"><span class="dqslash" aria-hidden="true"><i></i><i></i><i></i><i></i></span><h2>Weekly Alignment</h2></div>${page ? "" : closeBtn}</div>
     <div class="dqplate"><div class="dqpl"><span class="dqdd num">W${isoWeek(d0)}</span><span class="dqmm"><span>${MON[d0.getMonth()]} ${d0.getDate()}</span><span>To ${d0.getMonth()===d6.getMonth() ? "" : MON[d6.getMonth()]+" "}${d6.getDate()}</span></span></div><div class="dqnav">${arrow(-1, wkOff<=wkMinOff(), "Previous week", "M15 6l-6 6 6 6")}${arrow(1, wkOff>=0, "Next week", "M9 6l6 6-6 6")}</div></div>
     ${wkOff<0 ? `<button type="button" class="linkbtn small dqtoday" data-wkx="wk" data-v="0">Back To This Week</button>` : ""}
-    <div class="wkfleet" aria-label="${raised} of ${its.length} flags raised">${its.map(it => flagPole(it.tg ? it.n/it.tg : 0, true)).join("")}<span class="wkcount num">${raised}<small>/${its.length}</small></span></div></div>`;
+    <div class="wkfleet" aria-label="${raised} of ${its.length} flags raised"><span class="wkcount num">${raised}<small>/${its.length}</small></span>${flagPole(its.length ? raised/its.length : 0)}</div></div>`;
   h += `<div class="wkrows"><div class="wkdays">${days.map(ds => `<span class="${ds===today?"now":""}">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}</div>`;
-  h += its.map(it => { const open = wkOpen && wkOpen.k===it.k && days.includes(wkOpen.d) && (it.on(wkOpen.d) || (it.avoid && lifeSlip(wkOpen.d, it.k))) ? wkOpen.d : null;
+  h += its.map((it, ix) => { const g0 = !ix || its[ix-1].g !== it.g, g1 = ix===its.length-1 || its[ix+1].g !== it.g; const open = wkOpen && wkOpen.k===it.k && days.includes(wkOpen.d) && (it.on(wkOpen.d) || (it.avoid && lifeSlip(wkOpen.d, it.k))) ? wkOpen.d : null;
     const some = it.n > 0 || (it.frac && days.some(ds => ds <= today && it.frac(ds) > 0));
-    return `<div class="wkrow${it.full?" full":some?" some":""}${wkJust.has(it.k)?" just":""}" data-k="${esc(it.k)}"><span class="wkname"><span class="ico">${lico(it.ico, 18)}</span><b>${esc(it.t)}</b>${it.when?`<small class="muted">${esc(it.when)}</small>`:""}</span>${it.avoid ? `<span class="wkn num avn"><b>${avoidStreak(lifeHabit(it.k)).n}</b><small>Days</small></span>` : `<span class="wkn num"><b>${it.n}</b>/${it.tg}</span>`}
+    return `${g0 ? `<div class="wkgrp${it.g==="Training"?" train":""}"><span class="label">${esc(it.g)}</span>` : ""}<div class="wkrow${it.full?" full":some?" some":""}${wkJust.has(it.k)?" just":""}" data-k="${esc(it.k)}"><button type="button" class="wkname" data-hp="open" data-k="${esc(it.k)}"><span class="ico">${lico(it.ico, 18)}</span><b>${esc(it.t)}</b>${it.when?`<small class="muted">${esc(it.when)}</small>`:""}</button>${it.avoid ? `<span class="wkn num avn"><b>${avoidStreak(lifeHabit(it.k)).n}</b><small>Days</small></span>` : `<span class="wkn num"><b>${it.n}</b>/${it.tg}</span>`}
       ${it.full ? `<span class="wkband" aria-hidden="true"></span>` : ""}${days.map((ds, di) => { const on = it.on(ds), mini = it.mini && it.mini(ds), fut = ds > today, f = it.frac ? it.frac(ds) : 0, slip = it.avoid && lifeSlip(ds, it.k), pre = it.avoid && !fut && !on && !slip;
         return `<button type="button" class="wkp${on?" on":""}${slip?" slip":""}${mini?" mini":""}${ds===today?" now":""}${fut?" fut":""}${open===ds?" sel":""}" ${fut||it.auto||pre?"disabled":""} data-wkx="tap" data-d="${ds}" data-k="${esc(it.k)}" aria-pressed="${on}" aria-label="${esc(it.t)} ${esc(fmtDow(parseYmd(ds)))}"${ds===today && !on && !it.avoid && (it.life || it.k==="med") ? ` data-lp="${it.life?"lifemini":"medmini"}"` : ""} style="grid-row:2;grid-column:${di+1}${!on && f>0 ? `;--wf:${Math.round(f*100)}%` : ""}"></button>`; }).join("")}
-      ${open ? wkDrawer(open, it) : ""}</div>`; }).join("") + `</div>`;
+      ${open ? wkDrawer(open, it) : ""}</div>${g1 ? "</div>" : ""}`; }).join("") + `<button type="button" class="btn ghost wkadd" data-hp="add">+ Add Habit</button></div>`;
   return h;
 }
 function openWeekly(off){ wkOff = off!=null ? off : 0; wkOpen = null; openSheet(`<div id="wkbox">${wkHtml()}</div>`); overlay.querySelector(".sheet").classList.add("dqsheet", "wksheet"); }
