@@ -3,7 +3,7 @@
    Built-in habits keep their data where it always was; their name, icon, group, When and Hide live in settings.habMeta.
    Life habits keep everything on the habit itself in the private Life store (g = group). */
 const HAB_GROUPS = ["Daily", "Life", "Training"];
-const HP_ICOS = ["flag", "heart", "coin", "chili", "book", "walk", "star", "sun", "water", "vit", "med", "str", "ride", "fork", "phone"];
+const HP_ICOS = HAB_ICOS;
 const BUILTIN = {
   wake:{t:"Wake Up", ico:"sun", g:"Daily", auto:1, nowhen:1, extra:["up", "bed"]},
   vit:{t:"Vitamins", ico:"vit", g:"Daily"},
