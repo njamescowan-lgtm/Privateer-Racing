@@ -437,11 +437,12 @@ let failures = [];
       if (!r.setLogs || r.restLogs) throw new Error("phase 2 sets should log on the set screen");
       await app(() => { startRun("B"); while (!(run.steps[run.idx].k === "reps" && run.steps[run.idx].st)) enterStep(run.idx+1, false); });
       const key = await app(() => run.steps[run.idx].log.key);
-      await page.click('[data-step="load"][data-i="0"][data-d="2.5"]');
+      await page.click('[data-step="load"][data-i="0"][data-d="5"]');
       await page.click('[data-act="rdone"]'); await page.waitForTimeout(100);
       const v = await app(k => run.steps[run.idx].k === "rest" && run.log[k].load, key);
       await app(() => exitRun()); await app(async () => { await Store.setSettings({gym:false}); });
-      if (v !== 2.5) throw new Error("weight stepper didn't save");
+      if (v !== 5) throw new Error("weight stepper didn't step 5 lb in the gym");
+      if (!(await app(() => summarize([{reps:8, load:25}]).endsWith("25 lb")))) throw new Error("weights should read in lb");
     });
     await step("Plan: week and month views, add, move and remove a planned activity", async () => {
       await app(() => { planView = "week"; planWkOff = 0; tab = "cal"; render(); });

@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "dh-v101"; // keep in step with VERSION in sw.js
+const APP_VERSION = "dh-v102"; // keep in step with VERSION in sw.js
 /* ============ Helpers ============ */
 const $ = (s, r=document) => r.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -155,7 +155,7 @@ function lastFor(stKey, move){
 function summarize(entries){
   if (!entries || !entries.length) return "";
   const unit = entries[0].hold ? "s" : "";
-  return entries.map(e => `${e.reps}${unit}${e.load ? ` × ${e.load}kg` : ""}`).join(", ");
+  return entries.map(e => `${e.reps}${unit}${e.load ? ` × ${e.load} lb` : ""}`).join(", ");
 }
 
 /* after an update, say so once */

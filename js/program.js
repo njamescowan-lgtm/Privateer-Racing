@@ -5,7 +5,7 @@ const PHASES = {1:"Foundation", 2:"Strength", 3:"Power and race endurance", M:"I
 const P1 = {work:[30,35,40,40,45,30], rest:[30,25,20,20,15,30], rounds:[3,3,3,3,3,2],
   notes:["Learn the moves, perfect form","","","Add the harder variation of one move if 40s felt easy","Hardest week of the phase","Deload: no jumps. Retest your benchmarks"]};
 const PAIRS = {sets:[2,3,3,3,3,2],
-  notes:["New moves, moderate effort","","Add 2 to 5 kg (backpack or dumbbells) on loaded moves","Add another 2 to 5 kg, or go to a harder variation","Hardest week of the phase. 3 to 4 sets","Deload: 2 sets, lighter backpack, no jumps. Retest your benchmarks"]};
+  notes:["New moves, moderate effort","","Add 5 to 10 lb (backpack or dumbbells) on loaded moves","Add another 5 to 10 lb, or go to a harder variation","Hardest week of the phase. 3 to 4 sets","Deload: 2 sets, lighter backpack, no jumps. Retest your benchmarks"]};
 
 const WARMUP = [
   ["Cat-cow","Slow, full range through the spine"],

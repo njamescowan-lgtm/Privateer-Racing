@@ -237,7 +237,7 @@ function nextLabel(i){
 }
 const stepLogs = s => s ? (s.logs || (s.log ? [s.log] : [])) : [];
 function logBoxes(st, named){ return stepLogs(st).map((lg, li) => { const v = run.log[lg.key];
-  return `<div class="logbox">${named?`<b>${esc(titleCase(lg.move))}</b>`:""}<div class="lcols"><div class="lcol"><span class="label">${lg.hold?"Seconds Held":"Reps"}${lg.side&&!lg.hold?" Per Side":""}</span>${stepperHtml("reps", v.reps, lg.hold?"s":"", lg.hold?5:1, li)}</div>${lg.load?`<div class="lcol"><span class="label">${run.ctx.gym?"Weight":"Backpack Or Dumbbells"}</span>${stepperHtml("load", v.load, "kg", 2.5, li)}</div>`:""}</div></div>`; }).join(""); }
+  return `<div class="logbox">${named?`<b>${esc(titleCase(lg.move))}</b>`:""}<div class="lcols"><div class="lcol"><span class="label">${lg.hold?"Seconds Held":"Reps"}${lg.side&&!lg.hold?" Per Side":""}</span>${stepperHtml("reps", v.reps, lg.hold?"s":"", lg.hold?5:1, li)}</div>${lg.load?`<div class="lcol"><span class="label">${run.ctx.gym?"Weight":"Backpack Or Dumbbells"}</span>${stepperHtml("load", v.load, "lb", run.ctx.gym?5:2.5, li)}</div>`:""}</div></div>`; }).join(""); }
 function stepperHtml(id, val, unit, step, li){ li = li||0; return `<div class="stepper"><button type="button" data-step="${id}" data-i="${li}" data-d="-${step}" aria-label="Decrease">−</button><output id="out-${id}-${li}" class="num">${esc(val)}${unit?`<small>${esc(unit)}</small>`:""}</output><button type="button" data-step="${id}" data-i="${li}" data-d="${step}" aria-label="Increase">+</button></div>`; }
 function drawRunner(){
   const st = run.steps[run.idx];
@@ -314,7 +314,7 @@ function drawSummary(){
   if (Object.keys(groups).length){
     h += `<div class="card stack"><span class="label">What you did · tap a number to fix it</span>`;
     Object.values(groups).forEach(g => {
-      h += `<div><b>${esc(g.move)}</b><div class="row wrap mt6">${g.rows.sort((a,b)=>a.n-b.n).map(r=>`<label class="chip" style="gap:4px">${r.kind[0]}${r.n} <input type="number" inputmode="decimal" data-fix="${esc(r.key)}" data-f="reps" value="${esc(r.v.reps)}" style="width:48px;border:0;background:transparent;text-align:center;font-weight:700" aria-label="${r.kind} ${r.n} ${r.hold?"seconds":"reps"}">${r.hold?"s":""}${r.load?`× <input type="number" inputmode="decimal" step="0.5" data-fix="${esc(r.key)}" data-f="load" value="${esc(r.v.load)}" style="width:48px;border:0;background:transparent;text-align:center;font-weight:700" aria-label="${r.kind} ${r.n} load kg">kg`:""}</label>`).join("")}</div></div>`;
+      h += `<div><b>${esc(g.move)}</b><div class="row wrap mt6">${g.rows.sort((a,b)=>a.n-b.n).map(r=>`<label class="chip" style="gap:4px">${r.kind[0]}${r.n} <input type="number" inputmode="decimal" data-fix="${esc(r.key)}" data-f="reps" value="${esc(r.v.reps)}" style="width:48px;border:0;background:transparent;text-align:center;font-weight:700" aria-label="${r.kind} ${r.n} ${r.hold?"seconds":"reps"}">${r.hold?"s":""}${r.load?`× <input type="number" inputmode="decimal" step="0.5" data-fix="${esc(r.key)}" data-f="load" value="${esc(r.v.load)}" style="width:48px;border:0;background:transparent;text-align:center;font-weight:700" aria-label="${r.kind} ${r.n} load lb">lb`:""}</label>`).join("")}</div></div>`;
     });
     h += `</div>`;
   }
@@ -339,7 +339,7 @@ async function saveSession(){
     entries.push(e);
   });
   const d = new Date(run.startedAt);
-  const doc = {w:run.L, date:ymd(d), wk:run.ctx.wk, phase:run.ctx.phase, week:run.ctx.week||null, sets:run.ctx.sets||null, dur:run.dur||0, entries, feel:run.feel||null, rpe:run.rpe||null, preset:run.ctx.preset||null, gym:run.ctx.gym?1:null, mini:run.ctx.mini||null, notes:(run.notes||"").trim(), bike:run.bike||null, savedAt:Date.now()};
+  const doc = {w:run.L, date:ymd(d), wk:run.ctx.wk, phase:run.ctx.phase, week:run.ctx.week||null, sets:run.ctx.sets||null, dur:run.dur||0, entries, feel:run.feel||null, rpe:run.rpe||null, preset:run.ctx.preset||null, gym:run.ctx.gym?1:null, mini:run.ctx.mini||null, notes:(run.notes||"").trim(), bike:run.bike||null, lb:1, savedAt:Date.now()};
   const btn = overlay.querySelector('[data-act="savesession"]'); if (btn){ btn.disabled = true; btn.textContent = "Saving…"; }
   try { await Store.put("sessions", doc); run = null; lsDel("dh-run"); previewSets = null; closeOverlay(); tab="today"; render(); toast(doc.feel==="pain" ? "Saved. Use the easier version of anything that hurt next time." : "Saved to your log"); }
   catch(err){ if (btn){ btn.disabled=false; btn.textContent="Save to log"; } toast("Couldn't save. Check your connection and try again."); }
