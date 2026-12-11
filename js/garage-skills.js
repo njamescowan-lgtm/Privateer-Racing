@@ -138,7 +138,7 @@ function openBike(id){
   const b = ex || {name:"", type:"DH", setup:{}, services:SERVICE_DEFAULTS.map(s=>Object.assign({}, s, {last:null})), tracks:[]};
   const su = b.setup||{};
   const fld = (k, label, val, type) => `<div class="field compact"><label for="bk-${k}">${label}</label><input id="bk-${k}" data-k="${k}" type="${type||"text"}" ${type==="number"?'inputmode="decimal" step="any"':""} value="${esc(val??"")}"></div>`;
-  let h = `<div class="sheethead"><div><span class="label">${ex?"Bike":"New bike"}</span><h2 class="t30">${ex?esc(b.name):"Add a bike"}</h2>${ex&&b.nickname&&bikeMM(b)?`<div class="small muted">${esc(bikeMM(b))}</div>`:""}</div>${closeBtn}</div>
+  let h = `<div class="sheethead"${ex?' data-plate="bike"':""}><div><span class="label">${ex?"Bike":"New bike"}</span><h2 class="t30">${ex?esc(b.name):"Add a bike"}</h2>${ex&&b.nickname&&bikeMM(b)?`<div class="small muted">${esc(bikeMM(b))}</div>`:""}</div>${closeBtn}</div>
   <form id="bikeform" class="stack">
     <div class="field"><label for="bk-nick">Nickname</label><input id="bk-nick" maxlength="40" value="${esc(b.nickname||"")}"></div>
     <div class="grid3"><div class="field compact"><label for="bk-make">Make</label><input id="bk-make" maxlength="30" value="${esc(b.make||"")}"></div><div class="field compact"><label for="bk-model">Model</label><input id="bk-model" maxlength="40" value="${esc(b.model||"")}"></div><div class="field compact"><label for="bk-year">Year</label><input id="bk-year" type="number" inputmode="numeric" min="1980" max="2100" value="${esc(b.year||"")}"></div></div>
@@ -185,7 +185,7 @@ function openChecklist(){
   const items = Store.settings.checklist || DEFAULT_CHECK;
   const ticked = new Set();
   const draw = () => {
-    openSheet(`<div class="sheethead"><div><span class="label">Before you ride</span><h2 class="t30">Pre-ride check</h2></div>${closeBtn}</div>
+    openSheet(`<div class="sheethead" data-plate="tire"><div><span class="label">Before you ride</span><h2 class="t30">Pre-ride check</h2></div>${closeBtn}</div>
       <div class="card" style="padding-block:4px">${items.map((it,i)=>`<button type="button" class="check" data-tick="${i}" aria-pressed="${ticked.has(i)}"><span class="box">${ticked.has(i)?"✓":""}</span><span>${esc(it)}</span></button>`).join("")}</div>
       <button class="btn ${ticked.size===items.length?"primary":"ghost"} block" data-act="checkdone">${ticked.size===items.length?"All checked, go ride":`${ticked.size} of ${items.length} checked`}</button>
       <details class="ref card"><summary>Edit the list</summary><div class="stack mt10">${items.map((it,i)=>`<div class="row between small"><span>${esc(it)}</span><button type="button" class="linkbtn" data-act="checkrm" data-i="${i}">Remove</button></div>`).join("")}
@@ -284,7 +284,7 @@ function openAssess(){
   const scores = Object.assign({}, last ? last.scores : {});
   const draw = () => {
     const done = ASSESS.filter(a=>scores[a.k]).length;
-    openSheet(`<div class="sheethead"><div><span class="label">${done} of 6 rated</span><h2 class="t30">Rate your riding</h2></div>${closeBtn}</div>
+    openSheet(`<div class="sheethead" data-plate="star"><div><span class="label">${done} of 6 rated</span><h2 class="t30">Rate your riding</h2></div>${closeBtn}</div>
       
       ${ASSESS.map(a=>`<div class="card stack p12"><span class="label">${esc(a.name)}</span>${a.levels.map((t,i)=>`<button type="button" class="check" data-score="${a.k}" data-v="${i+1}" aria-pressed="${scores[a.k]===i+1}"><span class="box">${i+1}</span><span class="plain">${esc(t)}</span></button>`).join("")}</div>`).join("")}
       <div class="field"><label for="as-notes">Notes (optional)</label><textarea id="as-notes" placeholder="What feels weakest, what you want to work on">${esc(overlay._asNotes||"")}</textarea></div>
@@ -303,7 +303,7 @@ const BREATH = [
 let breath = null;
 function openBreath(k){
   const b = BREATH.find(x=>x.k===k) || BREATH[0];
-  openSheet(`<div class="sheethead"><div><span class="label">Breathing</span><h2 class="t30">${esc(b.name)}</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead" data-plate="breath"><div><span class="label">Breathing</span><h2 class="t30">${esc(b.name)}</h2></div>${closeBtn}</div>
     ${cueChip()}
     <div class="daychips" role="group" aria-label="Duration">${[1,2,3,5].map(m=>`<button type="button" data-act="breathmin" data-k="${b.k}" data-m="${m}" aria-pressed="${(breath&&breath.min||2)===m}">${m} min</button>`).join("")}</div>
     <div style="display:grid;place-items:center;padding-block:20px"><div id="bcirc" style="width:min(70vw,260px);aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--rest) 25%,var(--surface));border:3px solid var(--rest);display:grid;place-items:center;transform:scale(.6);transition:transform 1s linear"><div class="tc"><div id="bphase" style="font-family:var(--display);font-weight:800;font-size:34px">Ready</div><div id="bcount" class="num muted" style="font-size:20px"></div></div></div></div>

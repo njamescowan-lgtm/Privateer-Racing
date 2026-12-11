@@ -238,7 +238,7 @@ function openReset(o){
   const sec = r ? (r.sections||[]).find(s=>s.cue) : null;
   const cue = sec ? sec.cue : cueOfDay();
   const steps = resetSteps(cue); const total = steps.reduce((a,s)=>a+s.secs,0);
-  openSheet(`<div class="sheethead"><div><span class="label">Before you drop in</span><h2 class="t30">Drop-in reset</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead" data-plate="mind"><div><span class="label">Before you drop in</span><h2 class="t30">Drop-in reset</h2></div>${closeBtn}</div>
     <div class="card stack" id="rs-box" style="text-align:center;align-items:center;gap:10px;padding:28px 16px">
       <div id="rs-t" style="font-family:var(--display);font-weight:800;font-size:34px;line-height:1.1">${total} seconds</div>
       <div id="rs-d" class="muted"></div>

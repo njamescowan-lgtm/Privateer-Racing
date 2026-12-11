@@ -293,7 +293,7 @@ function openRace(id, tb){
   const r = raceById(id); if (!r){ closeOverlay(); return; }
   if (tb) raceTab = tb;
   const tabs = [["info","Info"],["day","Race day"],["track","Track"],["practice","Practice"],["result","Result"]];
-  let h = `<div class="sheethead"><div class="mw0"><span class="label">${esc(fmtDow(parseYmd(r.date)))}${r.venue?` · ${esc(r.venue)}`:""}</span><h2 class="t28">${esc(r.name)}</h2></div>${closeBtn}</div>
+  let h = `<div class="sheethead" data-plate="race"><div class="mw0"><span class="label">${esc(fmtDow(parseYmd(r.date)))}${r.venue?` · ${esc(r.venue)}`:""}</span><h2 class="t28">${esc(r.name)}</h2></div>${closeBtn}</div>
     <div class="seg" role="tablist" style="display:flex;overflow-x:auto">${tabs.map(([k,l])=>`<button data-act="racetab" data-id="${esc(r.id)}" data-k="${k}" aria-pressed="${raceTab===k}" style="flex:1;white-space:nowrap;padding:8px 10px">${l}</button>`).join("")}</div>`;
   const twin = venueTwin(r);
   if (twin && !(r.sections||[]).length && !r.twinDismissed) h += `<div class="banner info"><div class="stack g8"><span>You raced here before: <b>${esc(twin.name)}</b> (${esc(fmtD(parseYmd(twin.date)))}). Bring across last time's track map, setup and debrief?</span><div class="row wrap"><button class="btn sm primary" data-act="racecopy" data-id="${esc(r.id)}" data-from="${esc(twin.id)}">Copy them in</button><button class="btn sm ghost" data-act="racetwinno" data-id="${esc(r.id)}">No thanks</button></div></div></div>`;

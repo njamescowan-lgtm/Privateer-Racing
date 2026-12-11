@@ -401,10 +401,23 @@ main>div>h2,main>.row>h2{text-transform:uppercase}
 .season i.p3{background:color-mix(in srgb,var(--s1) 35%,var(--surface2))}
 .season i.past.p1{background:var(--s4)}.season i.past.p2{background:var(--s3)}.season i.past.p3{background:var(--s1)}
 nav.tabs button[aria-selected="true"] svg{box-shadow:inset 0 -3px 0 var(--s3)}
-.sheethead{position:relative;overflow:hidden;background:var(--surface);border-radius:28px;padding:34px 46px 18px 18px;align-items:flex-start;min-height:96px}
-.sheethead>*:not(.stripes){position:relative}
-.sheethead .iconbtn{background:var(--surface2)}
+/* sheet heads: Clean Line (label + title over a four-colour stripe rule) */
+.sheethead{position:relative;align-items:flex-end;padding:6px 2px 16px;margin-bottom:14px}
+.sheethead::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--s1) 0 25%,var(--s2) 25% 50%,var(--s3) 50% 75%,var(--s4) 75%)}
+.sheethead:not([data-sh])>div:first-child{display:flex;flex-direction:column;gap:4px;min-width:0}
+.sheethead .iconbtn{background:var(--surface2);flex:none}
 .sheethead h2{line-height:1}
+/* Race Plate variant: icon tile + big italic name, solid rule */
+.sheethead[data-sh]{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:12px;border-bottom:2px solid var(--ink)}
+.sheethead[data-sh]::after{display:none}
+.sheethead[data-sh]>.dqtop{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sheethead[data-sh] .dqttl{min-width:0}
+.shkick{font:800 15px/1.1 var(--display)!important;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)!important}
+.shplate{display:flex;align-items:center;gap:14px;min-width:0}
+.shico{flex:none;width:64px;height:64px;border-radius:18px;background:var(--ink);color:var(--bg);display:grid;place-items:center}
+.shplate .shtx{display:flex;flex-direction:column;gap:4px;min-width:0}
+.shname{font:italic 800 40px/.95 var(--display)!important;text-transform:uppercase;overflow-wrap:anywhere}
+.shname.long{font-size:30px!important}
 .drband{display:none!important}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 .toast{display:flex;align-items:center;gap:14px}

@@ -238,7 +238,17 @@ function tintScale(group, k){
 }
 const drBand = () => `<div class="drband" aria-hidden="true"><i></i><i></i><i></i><i></i></div>`;
 /* Every sheet head is a title card with the same corner stripes as the Today action card (replaces the small band). */
-function bandSheet(){ overlay.querySelectorAll(".sheethead:not(.dqhead)").forEach(h => { if (!h.querySelector(":scope > .stripes")) h.insertAdjacentHTML("afterbegin", `<span class="stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`); }); }
+/* sheet heads: Clean Line by default (CSS), Race Plate (icon tile + big italic name) where data-plate names an icon */
+function bandSheet(){ overlay.querySelectorAll(".sheethead[data-plate]:not([data-sh])").forEach(h => { h.dataset.sh = "1";
+  const k = h.dataset.plate, tx = h.querySelector(":scope > div"), lab = tx && tx.querySelector(":scope > .label"), h2 = h.querySelector("h2"); if (!tx || !h2) return;
+  const close = [...h.children].filter(e => e !== tx);
+  const top = document.createElement("div"); top.className = "dqtop";
+  const ttl = document.createElement("div"); ttl.className = "dqttl"; ttl.innerHTML = `<span class="dqslash" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`; if (lab){ lab.classList.add("shkick"); ttl.append(lab); }
+  top.append(ttl, ...close);
+  const plate = document.createElement("div"); plate.className = "shplate";
+  plate.innerHTML = `<span class="shico">${typeof LICO !== "undefined" && LICO[k] ? lico(k, 38) : ico(k, 38)}</span>`;
+  h2.removeAttribute("style"); h2.className = "shname" + (h2.textContent.trim().length > 14 ? " long" : ""); tx.classList.add("shtx"); plate.append(tx);
+  h.prepend(top, plate); }); }
 new MutationObserver(() => bandSheet()).observe(overlay, {childList:true, subtree:true});
 /* confidence belongs to a ride, not the day */
 { const i = TEAM.daily.findIndex(q => q.k==="conf"); if (i>=0) TEAM.daily.splice(i, 1); }

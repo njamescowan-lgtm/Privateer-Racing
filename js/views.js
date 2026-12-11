@@ -420,7 +420,7 @@ function openPreview(L){
   const ctx = ctxOf(c);
   if (L==="I"){
     const sug = ivSuggest(c); const k = ivSel || sug; const pr = IV_PRESETS[k]; const mins = Math.round(ivSteps(k).reduce((a,x)=>a+(x.secs||0),0)/60);
-    openSheet(`<div class="sheethead"><div><span class="label">Conditioning</span><h2 class="t30">${INTERVALS.name}</h2></div>${closeBtn}</div>
+    openSheet(`<div class="sheethead" data-plate="interval"><div><span class="label">Conditioning</span><h2 class="t30">${INTERVALS.name}</h2></div>${closeBtn}</div>
       <div class="banner warn m0"><div>${esc(IV_SAFE)}</div></div>
       <div class="card stack g6">${Object.entries(IV_PRESETS).filter(([kk,v])=>!v.hidden || kk===k).map(([kk,v])=>`<button type="button" class="check" data-act="ivsel" data-k="${kk}" aria-pressed="${kk===k}"><span class="box">✓</span><span class="plain"><b>${esc(v.name)}</b>${kk===sug?` <span class="small" style="color:var(--accent)">suggested this week</span>`:""}<br><span class="small muted">${esc(v.sub)}</span></span></button>`).join("")}</div>
       <div class="card"><b>${esc(pr.name)}</b> · about ${mins} min<div class="small muted">${pr.where?`<b>${esc(pr.where)}</b> `:""}${esc(pr.why)} Warm-up and cool-down spins are built in.</div></div>
@@ -431,7 +431,7 @@ function openPreview(L){
   if (L==="S"){
     const sk = skillsFor(ctx);
     if (!sk){ openSheet(`<div class="sheethead"><h2 class="t30">Skills session</h2>${closeBtn}</div><p class="muted">No skills session this week.</p><button class="btn ghost block" data-act="quicklog" data-w="S">Log a skills ride</button>`); return; }
-    openSheet(`<div class="sheethead"><div><span class="label">${esc(planLabel(c))} · on the bike</span><h2 class="t30">${SKILLS_DEF.name}</h2></div>${closeBtn}</div>
+    openSheet(`<div class="sheethead" data-plate="skills"><div><span class="label">${esc(planLabel(c))} · on the bike</span><h2 class="t30">${SKILLS_DEF.name}</h2></div>${closeBtn}</div>
       <p class="muted m0">${esc(SKILLS_DEF.blurb)} ${esc(sk.where)}</p>
       <div class="card"><div class="station"><span class="n">W</span><div><span class="label">Warm-up · 5 to 8 min</span><h4>Easy riding, then 4 attack-position efforts</h4><p>Chin over the stem, hinged at the hips, elbows out, heels down</p></div></div>
       <div class="station"><span class="n">V</span><div><span class="label">Vision · ~8 min</span><h4>${esc(sk.vision.name)}</h4><p>${esc(sk.vision.detail)}</p><span class="tgt">${esc(sk.vision.target)}</span></div></div>
@@ -451,7 +451,7 @@ function openPreview(L){
   ctx.sets = previewSets.n;
   const neckAfter = (L==="C" && c.phase!==3) || c.phase==="M";
   const neckWarm = L==="A" && c.phase===3;
-  let h = `<div class="sheethead"><div><span class="label">${esc(planLabel(c))}</span><h2 class="t30">Workout ${L==="AC"?"A+C":L}: ${esc(def.name)}</h2></div>${closeBtn}</div>
+  let h = `<div class="sheethead" data-plate="str"><div><span class="label">${esc(planLabel(c))}</span><h2 class="t30">Workout ${L==="AC"?"A+C":L}: ${esc(def.name)}</h2></div>${closeBtn}</div>
   <div class="row between wrap g8"><div class="small muted grow0">${esc(def.blurb)}</div><div class="seg" role="group" aria-label="Where"><button data-act="where" data-w="${L}" data-v="home" aria-pressed="${!ctx.gym}">Home</button><button data-act="where" data-w="${L}" data-v="gym" aria-pressed="${!!ctx.gym}">Gym</button></div></div>
   ${nigglePreview(def, ctx)}
   <div class="card stack"><div class="row between wrap"><div><span class="label">Main block</span><div class="fw7">${esc(formatLine(ctx))}</div></div>

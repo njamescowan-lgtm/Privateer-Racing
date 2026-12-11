@@ -715,7 +715,7 @@ function openTrack(key){
   const v = venues().find(x=>x.key===key) || {key, name:key, races:[]}; const doc = trackDoc(key) || {key, name:v.name, lines:[], notes:""};
   const runs = v.races.flatMap(r => (r.runs||[]).map(x => Object.assign({race:r}, x)));
   const best = v.races.filter(r=>r.result&&r.result.time).sort((a,b)=>a.result.time-b.result.time)[0];
-  openSheet(`<div class="sheethead"><div class="mw0"><span class="label">Line scout · track library</span><h2 class="t30">${esc(v.name)}</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead" data-plate="track"><div class="mw0"><span class="label">Line scout · track library</span><h2 class="t30">${esc(v.name)}</h2></div>${closeBtn}</div>
     ${best?`<div class="advice ok">Best here: <b>${esc(fmtTime(best.result.time))}</b> at ${esc(best.name)} (${esc(best.date.slice(0,4))})${pctBehind(best.result)!=null?`, ${pctBehind(best.result).toFixed(1)}% back`:""}.</div>`:""}
     <section class="card stack"><span class="label">Races here</span>${v.races.length?v.races.map(r=>`<div class="dayitem"><span class="tag">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(r.date.slice(0,4))} · ${(r.sections||[]).length} sections · ${(r.runs||[]).length} practice runs${r.result&&r.result.time?` · ${esc(fmtTime(r.result.time))}`:""}</div></div><button class="btn sm ghost" data-act="race" data-id="${esc(r.id)}" data-tab2="track">Open</button></div>`).join(""):`<div class="small muted">No races here yet.</div>`}</section>
     <section class="card stack"><span class="label">Line choices</span>
@@ -806,7 +806,7 @@ function cafCard(){
 function openCafTrial(){
   const st = {focus:null, nerves:null, sleep:null}; const w = wkg();
   const sc = (k, label, lo, hi) => `<div class="field"><label>${label}</label><div class="scale" data-cq="${k}">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>${lo}</span><span>${hi}</span></div></div>`;
-  openSheet(`<div class="sheethead"><div><span class="label">Nutritionist</span><h2 class="t30">Caffeine trial</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead" data-plate="cup"><div><span class="label">Nutritionist</span><h2 class="t30">Caffeine trial</h2></div>${closeBtn}</div>
     <div class="grid2"><div class="field"><label for="cf-mg">Dose (mg)</label><input id="cf-mg" type="number" inputmode="numeric" value="${w?r10(w*2.5):200}"></div><div class="field"><label for="cf-min">Minutes before riding</label><input id="cf-min" type="number" inputmode="numeric" value="60"></div></div>
     <div class="small muted">Coffee is about 80 to 120 mg a cup, a gel 25 to 100 mg, a caffeine pill usually 100 or 200 mg.</div>
     ${sc("focus","Focus on the bike","Foggy","Sharp")}${sc("nerves","Jitters or nerves","Calm","Shaky")}${sc("sleep","Sleep that night","Poor","Normal")}

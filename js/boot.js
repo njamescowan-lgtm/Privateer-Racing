@@ -63,7 +63,7 @@ function openSkillsPicker(){
     const ready = st.at && st.mins && (st.at!=="dry" || st.surf);
     if (ready && !st.drills) st.drills = skpPick(st);
     const pool = st.drills ? skpPool(st) : [];
-    openSheet(`<div class="sheethead"><div><span class="label">Focus · ${esc(SKP_SKILL[st.focus]||"Vision")}</span><h2 class="t30">Skills Session</h2></div>${closeBtn}</div>
+    openSheet(`<div class="sheethead" data-plate="skills"><div><span class="label">Focus · ${esc(SKP_SKILL[st.focus]||"Vision")}</span><h2 class="t30">Skills Session</h2></div>${closeBtn}</div>
       <div class="field"><label>Where Are You?</label>${chips("skat", SKP_PLACES, k=>k===st.at)}</div>
       ${st.at==="dry" ? `<div class="field"><label>Surface</label>${chips("sksurf", SKP_SURF, k=>k===st.surf)}</div><div class="field"><label>With</label>${chips("skgear", SKP_GEAR, k=>st.gear.has(k))}</div>` : ""}
       ${["trail","park","jumps"].includes(st.at) ? `<button class="btn ghost block" type="button" data-act="lineplan">Line plan</button>` : ""}
@@ -110,7 +110,7 @@ function openSetupTest(bid){
     return rated.slice().sort((a,b) => (score(b)-score(a)) || ((a.time||1e9)-(b.time||1e9)))[0]; };
   const draw = () => {
     const b = bike(), V = varOf(), w = winner();
-    openSheet(`<div class="sheethead"><div><span class="label">${esc(b ? b.name : "")}</span><h2 class="t30">Setup Testing</h2></div>${closeBtn}</div>
+    openSheet(`<div class="sheethead" data-plate="tire"><div><span class="label">${esc(b ? b.name : "")}</span><h2 class="t30">Setup Testing</h2></div>${closeBtn}</div>
       ${bikes.length>1 ? `<div class="field"><label>Bike</label><div class="daychips">${bikes.map(x=>`<button type="button" data-sutb="${esc(x.id)}" aria-pressed="${x.id===st.bike}">${esc(x.name)}</button>`).join("")}</div></div>` : ""}
       <div class="field"><label>Change One Thing</label><div class="daychips">${SUT_VARS.map(([k,t])=>`<button type="button" data-sutk="${k}" aria-pressed="${k===st.k}">${esc(t)}</button>`).join("")}</div></div>
       ${V && st.base==null ? `<div class="field"><label for="sut-base">Base ${esc(V[3])}</label><input id="sut-base" type="number" inputmode="decimal" step="any"></div><button class="btn primary block" type="button" id="sut-go">Set Bracket</button>` : ""}
@@ -181,7 +181,7 @@ function openLinePlan(id){
   const grab = () => { const n = $("#lp-name"); if (!n) return; st.name = n.value; st.place = $("#lp-place").value; overlay.querySelectorAll("[data-lpt]").forEach(inp => { st.marks[Number(inp.dataset.lpt)].t = inp.value; }); };
   const draw = () => {
     const y = overlay.querySelector(".sheet") ? overlay.querySelector(".sheet").scrollTop : 0;
-    openSheet(`<div class="sheethead"><div><span class="label">Looking · Braking · Body Position</span><h2 class="t30">Line Plan</h2></div>${closeBtn}</div>
+    openSheet(`<div class="sheethead" data-plate="track"><div><span class="label">Looking · Braking · Body Position</span><h2 class="t30">Line Plan</h2></div>${closeBtn}</div>
       <div class="grid2"><div class="field"><label for="lp-name">Feature or Section</label><input id="lp-name" maxlength="60" value="${esc(st.name)}"></div>
         <div class="field"><label for="lp-place">Track</label><input id="lp-place" maxlength="60" list="lp-venues" value="${esc(st.place)}"><datalist id="lp-venues">${venues().map(v=>`<option value="${esc(v.name)}">`).join("")}</datalist></div></div>
       <div class="field"><label>Gnar-O-Meter</label><div class="daychips">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" data-lpg="${n}" aria-pressed="${st.gnar===n}">${n}</button>`).join("")}</div></div>
@@ -269,7 +269,7 @@ function openPOV(key, mode){
       ${el!=null && len ? `<div class="small"><b>${el>len?"+":"−"}${pvClock(Math.abs(el-len))}</b> vs the video (${pvClock(len)})</div>` : ""}
       <button class="btn primary block" type="button" data-act="povclock">${R.t0 ? "Stop" : el!=null ? "Again" : "Start"}</button></div>
       <div class="field"><label for="pv-len">Video Length</label><input id="pv-len" inputmode="numeric" placeholder="m:ss" value="${len?pvClock(len):""}"></div>`; }
-  openSheet(`<div class="sheethead"><div class="mw0"><span class="label">Mind · Vision</span><h2 class="t30">POV Study</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead" data-plate="mind"><div class="mw0"><span class="label">Mind · Vision</span><h2 class="t30">POV Study</h2></div>${closeBtn}</div>
     <div class="field"><label for="pv-track">Track</label><input id="pv-track" list="pv-venues" maxlength="60" value="${esc(name)}"><datalist id="pv-venues">${vs.map(x=>`<option value="${esc(x.name)}">`).join("")}</datalist></div>
     ${key ? `<div class="field"><label for="pv-url">Video</label><div class="row g8"><input id="pv-url" type="url" inputmode="url" maxlength="300" value="${esc(doc.pov||"")}" placeholder="https://" style="flex:1;min-width:0">${doc.pov?`<a class="btn sm" href="${esc(doc.pov)}" target="_blank" rel="noopener">Open</a>`:""}</div></div>` : ""}
     <div class="daychips">${POV_MODES.map(([k,t])=>`<button type="button" data-pvm="${k}" aria-pressed="${R.mode===k}">${esc(t)}</button>`).join("")}</div>

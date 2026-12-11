@@ -34,7 +34,7 @@ function openBench(id){
   const c = current();
   const ex = id ? Store.benchmarks.find(b=>b.id===id) : Store.benchmarks.find(b=>b.wk===c.wk);
   const rec = ex || {};
-  openSheet(`<div class="sheethead"><div><span class="label">Test fresh, at the start of a session</span><h2 class="t30">Benchmarks</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead" data-plate="test"><div><span class="label">Test fresh, at the start of a session</span><h2 class="t30">Benchmarks</h2></div>${closeBtn}</div>
     <form id="bmform" class="stack">
       <div class="field"><label for="bm-d">Test date</label><input id="bm-d" type="date" value="${esc(rec.date||ymd(new Date()))}"></div>
       <div class="card" style="padding-block:4px">${BENCH.map(b=>`<div class="bmfield"><label for="bm-${b.k}"><b>${esc(b.name)}</b><br><span class="small muted">${esc(b.sub)} (${esc(b.unit)})${b.bar && !hasBar(c) ? ". Needs a pull-up bar: skip until you have one" : ""}</span></label><input id="bm-${b.k}" type="number" inputmode="numeric" min="0" step="1" value="${rec[b.k]!=null?esc(rec[b.k]):""}" placeholder="–">${b.timed?`<div class="sw row"><button type="button" class="btn sm ghost" data-sw="${b.k}">Start stopwatch</button><span class="small muted num" id="sw-${b.k}"></span></div>`:""}</div>`).join("")}</div>
