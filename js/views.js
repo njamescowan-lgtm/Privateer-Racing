@@ -322,7 +322,7 @@ function strengthLogCard(){
     if (!hist.length) return;
     const best = s => { const es = s.entries.filter(e=>e.st===lm.st&&e.move===lm.move); return es.reduce((b,e)=> (!b || (e.load||0)>(b.load||0) || ((e.load||0)===(b.load||0) && e.reps>b.reps)) ? e : b, null); };
     const first = best(hist[0]), last = best(hist[hist.length-1]);
-    rows.push(`<div class="bmrow" style="grid-template-columns:1fr auto"><div class="nm">${esc(lm.move)}<small>${hist.length} session${hist.length>1?"s":""} · first ${esc(first.reps)}${first.load?` × ${esc(first.load)}kg`:""}</small></div><div class="v" style="font-size:20px">${esc(last.reps)}${last.load?`<span style="font-size:15px"> × ${esc(last.load)}kg</span>`:""}</div></div>`);
+    rows.push(`<div class="bmrow" style="grid-template-columns:1fr auto"><div class="nm">${esc(lm.move)}<small>${hist.length} session${hist.length>1?"s":""} · first ${esc(first.reps)}${first.load?` × ${esc(first.load)} lb`:""}</small></div><div class="v" style="font-size:20px">${esc(last.reps)}${last.load?`<span style="font-size:15px"> × ${esc(last.load)} lb</span>`:""}</div></div>`);
   });
   h += rows.length ? `<details class="card ref"><summary><b>Strength Log</b></summary><div class="bm" style="margin-top:8px">${rows.join("")}</div></details>` : "";
   return h;

@@ -149,11 +149,12 @@ nav.tabs button[aria-selected="true"]{color:var(--ink)}
 .stepper button{width:56px;height:56px;font-size:28px;font-weight:600;line-height:1}
 .stepper output{min-width:92px;font-family:var(--display);font-weight:800;font-size:48px;line-height:1;font-variant-numeric:tabular-nums}
 .stepper output small{font-size:18px;font-weight:600;color:var(--muted);margin-left:2px}
-.lcols{display:flex;gap:10px;width:100%;justify-content:center;flex-wrap:wrap}
-.lcol{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1 1 140px}
-.lcols .stepper{gap:6px}
-.lcols .stepper button{width:48px;height:48px;font-size:24px}
-.lcols .stepper output{min-width:64px;font-size:40px}
+.lcols{display:flex;gap:10px;width:100%;justify-content:center}
+.lcol{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1 1 0;min-width:0;max-width:240px}
+.lcols .stepper{gap:4px;width:100%;justify-content:space-between}
+.lcols .stepper button{width:44px;height:44px;font-size:24px;flex:none}
+.lcols .stepper output{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;font-size:34px}
+.lcols .stepper output small{font-size:14px;margin-left:1px}
 .rbody.logs2{justify-content:flex-start;overflow-y:auto;gap:10px}
 .rbody.logs2 .ring{width:min(40vw,150px,20vh)}
 .rbody.logs2 .ring .t{font-size:clamp(36px,11vw,52px)}

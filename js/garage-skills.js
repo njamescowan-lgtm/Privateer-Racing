@@ -355,7 +355,7 @@ function exportData(kind){
       rows.push([s.date, p.phase==="M"?(p.title||"Season"):`P${p.phase} W${p.n}`, sessionTag(s), sessionTitle(s), s.dur?Math.round(s.dur/60):"", s.rpe||"", s.feel?(FEEL.find(f=>f.k===s.feel)||{}).t:"", s.place||"", s.laps||"", s.cond||"", b||"", s.notes||""]); });
     name = "sessions";
   } else if (kind==="sets"){
-    rows = [["Date","Workout","Station","Move","Set or round","Number","Reps or seconds","Backpack kg"]];
+    rows = [["Date","Workout","Station","Move","Set or round","Number","Reps or seconds","Weight lb"]];
     ss.forEach(s => (s.entries||[]).forEach(e => rows.push([s.date, sessionTag(s), e.st, canon(e.move), e.kind, e.n, e.reps, e.load||""])));
     name = "sets-and-reps";
   } else if (kind==="benchmarks"){
