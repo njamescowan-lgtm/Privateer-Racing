@@ -152,9 +152,10 @@ function lastFor(stKey, move){
   const s = list[0];
   return {date:s.date, entries:s.entries.filter(e=>e.st===stKey && canon(e.move)===move)};
 }
+const isDist = t => /\d+\s*m\b/.test(t||""); // carries are logged in metres
 function summarize(entries){
   if (!entries || !entries.length) return "";
-  const unit = entries[0].hold ? "s" : "";
+  const unit = entries[0].hold ? "s" : entries[0].dist ? " m" : "";
   return entries.map(e => `${e.reps}${unit}${e.load ? ` × ${e.load} lb` : ""}`).join(", ");
 }
 
