@@ -175,7 +175,7 @@ function weightCard(){
   const chg = ws.length > 1 ? Math.round((now - ws[0].kg)*10)/10 : null, togo = now && goal ? Math.round((now - goal)*10)/10 : null;
   const inp = (id, val, lbl) => `<div class="field compact" style="flex:1;min-width:0"><label for="${id}">${lbl}</label><input id="${id}" type="number" inputmode="decimal" step="0.1" min="40" max="150" value="${esc(val??"")}" placeholder="kg"></div>`;
   const last = all[all.length-1];
-  return `<section class="card stack" id="wtcard"><div class="row between"><span class="label">Race Weight</span><span class="small muted">${togo==null?"":togo<=0?"At race weight":`${togo} kg to go`}</span></div>
+  return `<section class="card stack" id="wtcard"><div class="row between"><span class="label">Race Weight</span><span class="small muted">${now?`${now} kg`:""}${now && togo!=null?" · ":""}${togo==null?"":togo<=0?"At race weight":`${togo} kg to go`}</span></div>
     ${weightChart(ws, goal, all)}<div class="tglist">${tgStepRow("wt", "Goal")}</div></section>`;
 }
 { const _odw = openDaily; openDaily = (ds, preset) => { _odw(ds, preset); ds = ds || todayKey();
