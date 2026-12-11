@@ -9,7 +9,7 @@ function tipHtml(){ const t = tipList(); if (!t.length) return "";
   return `<div class="mhead">${x.t ? `<b>${esc(x.t)}</b>` : ""}${x.s ? `<span>${esc(x.s)}</span>` : ""}</div>`; }
 
 { const _rt = renderToday; renderToday = c => { _rt(c); const p = view.querySelector(".phasehead"), t = tipHtml(); if (p && t) p.insertAdjacentHTML("afterend", t); }; }
-{ const _wk = wkHtml; wkHtml = page => { const h = _wk(page), m = mottoHtml(); if (!m) return h; const a = h.indexOf(`<div class="dqplate">`), i = a < 0 ? -1 : h.indexOf(`<div class="wkfleet"`, a); return i < 0 ? h : h.slice(0, i) + m + h.slice(i); }; }
+{ const _wk = wkHtml; wkHtml = page => { const h = _wk(page), m = mottoHtml(); if (!m) return h; const a = h.indexOf(`<div class="dqplate">`), i = a < 0 ? -1 : h.indexOf(`<!--wkmotto-->`, a); return i < 0 ? h : h.slice(0, i) + m + h.slice(i); }; }
 /* each time the Weekly page is opened, the next motto */
 { let lastTab = null; const _r = render; render = (...a) => { if (tab==="weekly" && lastTab!=="weekly"){ const n = mottoList().length; if (n){ mottoIdx = (mottoIdx + 1) % n; try { localStorage.setItem("dh-motto", String(mottoIdx)); } catch(e){} } } lastTab = tab; return _r(...a); }; }
 
