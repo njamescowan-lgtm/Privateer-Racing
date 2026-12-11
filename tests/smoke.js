@@ -61,7 +61,6 @@ let failures = [];
       await app(() => dqAutosave()); await page.waitForTimeout(150);
       const d = await app(y => dailyFor(y), y);
       if (d.water !== 1750 || !d.vit || d.bed !== "23:00" || d.energy !== 4) throw new Error("past-day save lost or missed data: " + JSON.stringify(d));
-      if (!(await app(y => lightsOut(y), y))) throw new Error("Lights Out should count the edited night");
       await app(lo => { closeOverlay(); openDaily(lo); }, lo);
       if (!(await page.$eval('.dqnav [aria-label="Previous day"]', b => b.disabled))) throw new Error("prev should stop at 7 days back");
       await page.click(".dqtoday");
@@ -194,14 +193,9 @@ let failures = [];
         const g = habitGrid(monWeek(0), "life"); if (!g.includes(">Meditation<") || g.includes(">Mind<")) throw new Error("Habits row should read Meditation");
       } finally { Store.mind = keep; await Store.saveLocal(); }
     }));
-    await step("Lights Out comes from the check-in bedtime", async () => {
-      const r = await app(async () => {
-        const days = monWeek(0), keep = (Store.daily||[]).slice();
-        Store.daily = keep.filter(d => !days.includes(d.date)).concat([{id:"lt1", date:days[0], bed:"23:30"}, {id:"lt2", date:days[1], bed:"00:30"}, {id:"lt3", date:days[2], bed:"21:45"}, {id:"lt4", date:days[3], bed:"23:45"}]);
-        const out = [lightsOut(days[0]), lightsOut(days[1]), lightsOut(days[2]), lightsOut(days[3]), habTarget("lights"), habitGrid(days, "life").includes(">Lights Out<"), !habitGrid(days).includes(">Lights Out<")];
-        Store.daily = keep; return out;
-      });
-      if (r.join() !== "true,false,true,false,5,true,true") throw new Error(`lights out ${r}`);
+    await step("Lights Out habit is gone", async () => {
+      const r = await app(() => { const days = monWeek(0); return [typeof lightsOut, habitGrid(days, "life").includes("Lights Out"), wkItems().some(it => it.t==="Lights Out"), TG_ROWS.some(x => x.k==="lights")]; });
+      if (r.join() !== "undefined,false,false,false") throw new Error(`lights out still showing ${r}`);
     });
     await step("habit targets live in Settings, not on the Progress card", async () => {
       await app(() => { tab = "log"; logSub = "progress"; render(); });
@@ -344,7 +338,7 @@ let failures = [];
       for (const k of ["water", "vit", "med"]) { await page.click(`[data-wkx="tap"][data-k="${k}"][data-d="${t}"]`); await page.waitForTimeout(150); }
       const after = await app(() => { const d = dailyFor(todayKey()) || {}; return [d.water || 0, !!d.vit, (Store.mind||[]).filter(m => m.date===todayKey() && isMed(m)).length]; });
       if (after[0] !== before[0] + 250 || after[1] === before[1] || (before[2] ? after[2] !== before[2] - 1 : after[2] !== 1)) throw new Error(`weekly base ${before} -> ${after}`);
-      if (!(await page.$('[data-wkx="tap"][data-k="lights"][disabled]'))) throw new Error("Lights Out should fill itself");
+      if (!(await page.$('[data-wkx="tap"][data-k="wake"][disabled]'))) throw new Error("Wake Up should fill itself");
       await page.click('[data-wkx="wk"][data-v="-1"]'); if (!(await page.$('.dqtoday[data-wkx="wk"]'))) throw new Error("Back To This Week missing");
       await app(async b => { const t = todayKey(), d = dailyFor(t); await Store.put("daily", Object.assign({}, d, {water: b[0], vit: b[1]})); }, before);
       const r = await app(() => { const t = todayKey(); return [lifeDone(t, "al1"), lifeRate(t, "al1"), lifeHNote(t, "al1")]; });

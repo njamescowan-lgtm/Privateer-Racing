@@ -1,13 +1,12 @@
 "use strict";
 /* ============ Weekly Alignment: log habits on any day this week, watch the flags rise ============
    Water, Vitamins and Meditation stay in the race data; Life habits, their notes and ratings stay in the private Life store.
-   Lights Out fills itself from the check-in bedtime. */
+   Wake Up fills itself from the check-in wake time. */
 let wkOff = 0, wkOpen = null; // wkOpen = {d, k}: the done day whose note and rating are showing
 function wkItems(){
   return [
     {k:"water", t:"Water", ico:"water", tg: habTarget("water"), on: ds => habDone(dailyFor(ds), "water"), frac: ds => Math.min(1, ((dailyFor(ds)||{}).water||0) / waterGoal(ds))},
     {k:"vit", t:"Vitamins", ico:"vit", tg: habTarget("vit"), on: ds => habDone(dailyFor(ds), "vit")},
-    {k:"lights", t:"Lights Out", ico:"moon", tg: habTarget("lights"), on: lightsOut, auto:1},
     {k:"wake", t:"Wake Up", ico:"sun", tg: habTarget("wake"), on: wakeUp, auto:1},
     {k:"med", t:"Meditation", ico:"med", tg: mindGoal(), on: ds => (Store.mind||[]).some(m => m.date===ds && isMed(m)), mini: medMini},
     ...Life.habits.filter(h => !h.avoid).concat(Life.habits.filter(h => h.avoid)).map(h => ({k:h.k, t:h.t, when:h.when, ico:habIco(h), tg:h.tg, rate:!!h.rate, avoid:!!h.avoid, life:1, on: ds => lifeDone(ds, h.k), mini: ds => lifeMini(ds, h.k)}))
