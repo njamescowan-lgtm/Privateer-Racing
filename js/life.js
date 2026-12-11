@@ -52,13 +52,11 @@ const moDays = off => { const t = new Date(), a = new Date(t.getFullYear(), t.ge
 function renderLife(c){
   const days = moDays(lifeMoOff), d0 = parseYmd(days[0]), last = days[days.length-1], f = days.length/7, thisMon = monOf(todayKey());
   const weeks = []; days.forEach(ds => { const m = ymd(monOf(ds)); if (!weeks.includes(m)) weeks.push(m); });
-  const rows = habitRows().concat(habitRows("life")), met = rows.filter(r => days.filter(r.on).length >= Math.round(r.tg*f)).length;
   const arrow = (d, dis, lbl, path) => `<button type="button" class="iconbtn" data-act="lifemo" data-d="${d}" aria-label="${lbl}" ${dis?"disabled":""}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></button>`;
   const wn = weeks.map(m => isoWeek(parseYmd(m))), tm = ymd(thisMon);
   let h = `<div class="dqhead wkhead mahead"><div class="dqtop"><div class="dqttl"><span class="dqslash" aria-hidden="true"><i></i><i></i><i></i><i></i></span><h2>Monthly Alignment</h2></div></div>
     <div class="dqplate"><div class="dqpl"><span class="dqdd num">${esc(MON[d0.getMonth()])}</span><span class="dqmm"><span>${d0.getFullYear()}</span><span>W${wn[0]} To W${wn[wn.length-1]}</span></span></div><div class="dqnav">${arrow(-1, lifeMoOff<=moMinOff(), "Previous month", "M15 6l-6 6 6 6")}${arrow(1, lifeMoOff>=0, "Next month", "M9 6l6 6-6 6")}</div></div>
     ${lifeMoOff<0 ? `<button type="button" class="linkbtn small dqtoday" data-act="lifemo" data-d="0">Back To This Month</button>` : ""}
-    <div class="wkfleet" aria-label="${met} of ${rows.length} flags raised"><span class="wkcount num">${met}<small>/${rows.length}</small></span>${flagPole(rows.length ? met/rows.length : 0)}</div>
     <div class="mawks">${weeks.map((m,i) => m <= todayKey() ? `<button type="button" class="mawk${m===tm?" now":""}" data-act="gowk" data-v="${Math.round((parseYmd(m) - thisMon)/(7*86400000))}" aria-label="Week ${wn[i]}, ${esc(fmtD(parseYmd(m)))}"><b>W${wn[i]}</b><small>${esc(fmtD(parseYmd(m)))}</small></button>` : `<span class="mawk fut"><b>W${wn[i]}</b><small>${esc(fmtD(parseYmd(m)))}</small></span>`).join("")}</div></div>`;
   h += `<section class="card stack g14">${habitGridN(days)}${timeRowsN(days)}<div class="row between small"><b>DH-Bike Hours</b><span class="muted">${dhHrs(dhMinutes(days[0], last))} h</span></div></section>`;
   h += `<section class="card stack g14">${habitGridN(days, "life")}</section>`;
