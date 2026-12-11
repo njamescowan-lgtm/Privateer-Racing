@@ -2,7 +2,7 @@
 /* ============ Life: personal habits, kept apart from racing ============
    Life habits, their names and the Grateful For line (entered in the Daily Check-In) live in their own store ("life").
    Nothing here is in COLLS or settings, so crew pages and briefs never read it. It is saved in the one backup file under "life".
-   Water, Vitamins, Meditation, Lights Out and Mood Tonight stay in the race data (the crew reads them)
+   Water, Vitamins, Meditation and Mood Tonight stay in the race data (the crew reads them)
    and are only shown and logged here. */
 const Life = { habits:[], days:{}, notes:{}, rates:{}, hnotes:{}, lastBackup:null, savedAt:0,
   async load(){

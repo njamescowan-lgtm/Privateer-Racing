@@ -5,8 +5,7 @@ const HABITS = [
   {k:"water", t:"Water", s:"Water", def:6}];
 const RIDE_DEF = 1;
 document.head.insertAdjacentHTML("beforeend", `<style>.habtile{flex:1 1 30%;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-align:left;font:inherit;font-size:15px;line-height:1.2}.habtile span{font-size:13px;color:var(--muted)}.habtile[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}.habtile.mini{background:linear-gradient(to top,color-mix(in srgb,var(--accent) 16%,var(--surface)) 50%,var(--surface) 50%)}.habtile .habnote{font-size:12px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.habtile .habwhen{font-size:11px;color:var(--muted);font-family:var(--display);text-transform:uppercase;letter-spacing:.04em}.lifename{font:inherit;font-weight:700;font-size:15px;color:var(--ink);background:transparent;border:0;border-bottom:1px dashed var(--line);padding:2px 0;width:6.5em;max-width:50%}.lifewhen{display:block;margin-top:4px;width:100%;max-width:180px;font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}</style>`);
-const habTarget = k => { const h = HABITS.find(x=>x.k===k); const v = (Store.settings.habitTargets||{})[k]; return v!=null ? v : (h ? h.def : k==="ride" ? RIDE_DEF : k==="str" ? lettersOf(current()).length : k==="lights" ? LIGHTS_DEF : k==="wake" ? 5 : 0); };
-const LIGHTS_DEF = 5;
+const habTarget = k => { const h = HABITS.find(x=>x.k===k); const v = (Store.settings.habitTargets||{})[k]; return v!=null ? v : (h ? h.def : k==="ride" ? RIDE_DEF : k==="str" ? lettersOf(current()).length : k==="wake" ? 5 : 0); };
 const sleepTargets = () => Object.assign({up:"06:30", bed:"23:30"}, Store.settings.sleepTargets||{});
 const hm2m = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t||""); return m ? Number(m[1])*60+Number(m[2]) : null; };
 const m2hm = m => `${String(Math.floor(m/60)%24).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
@@ -25,11 +24,8 @@ function isRestDay(ds){
 function waterGoal(ds){
   if (isRestDay(ds)) return Number(Store.settings.waterRest) || 2500;
   const base = Number(Store.settings.waterGoal) || 3000; const hrs = Store.sessions.filter(s => s.date===ds && isTrainSess(s)).reduce((a,s)=>a+(s.dur||0),0)/3600; return base + Math.round(hrs*2)*250; }
-/* Lights Out: the check-in bedtime at or before the Bedtime target (times after midnight are late) */
-const nightMin = m => m < 12*60 ? m + 1440 : m;
 // Wake Up: counts when the check-in wake time is at or before the Wake Time target
 function wakeUp(ds){ const d = dailyFor(ds), w = hm2m(d && d.wake); return w!=null && w <= hm2m(sleepTargets().up); }
-function lightsOut(ds){ const d = dailyFor(ds), b = hm2m(d && d.bed); return b!=null && nightMin(b) <= nightMin(hm2m(sleepTargets().bed)); }
 function habCount(k, days){ return days.filter(ds => habDone(dailyFor(ds), k)).length; }
 
 /* ----- custom time popup (no native picker) ----- */
@@ -85,7 +81,7 @@ function habTile(k, t, on, days){
 const moodCol = v => scaleCol("mood", v);
 function habitRows(kind){
   if (kind==="life") return HABITS.map(h => ({t:h.s, k:h.k, on: ds => habDone(dailyFor(ds), h.k), tg: habTarget(h.k)}))
-    .concat([{t:"Lights Out", on: lightsOut, tg: habTarget("lights")}, {t:"Wake Up", on: wakeUp, tg: habTarget("wake")},
+    .concat([{t:"Wake Up", on: wakeUp, tg: habTarget("wake")},
              {t:"Meditation", on: ds => (Store.mind||[]).some(m=>m.date===ds && isMed(m)), mini: ds => medMini(ds), tg: mindGoal()}],
             Life.habits.map(h => ({t:h.t, k:h.k, act:"lifeday", on: ds => lifeDone(ds, h.k), mini: ds => lifeMini(ds, h.k), tg: h.tg})));
   return [{t:"Strength", on: ds => Store.sessions.some(s=>s.date===ds && isStrength(s)), tg: habTarget("str")},
