@@ -1,10 +1,12 @@
 "use strict";
 /* ============ Weekly Alignment: log habits on any day this week, watch the flags rise ============
    Water, Vitamins and Meditation stay in the race data; Life habits, their notes and ratings stay in the private Life store.
-   Wake Up fills itself from the check-in wake time. */
+   Wake Up fills itself from the check-in wake time; Strength and Ride fill themselves from logged sessions. */
 let wkOff = 0, wkOpen = null; // wkOpen = {d, k}: the done day whose note and rating are showing
 function wkItems(){
   return [
+    {k:"str", t:"Strength", ico:"str", tg: habTarget("str"), on: ds => Store.sessions.some(s => s.date===ds && isStrength(s)), auto:1},
+    {k:"ride", t:"Ride", ico:"ride", tg: habTarget("ride"), on: ds => Store.sessions.some(s => s.date===ds && (s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act)))), auto:1},
     {k:"water", t:"Water", ico:"water", tg: habTarget("water"), on: ds => habDone(dailyFor(ds), "water"), frac: ds => Math.min(1, ((dailyFor(ds)||{}).water||0) / waterGoal(ds))},
     {k:"vit", t:"Vitamins", ico:"vit", tg: habTarget("vit"), on: ds => habDone(dailyFor(ds), "vit")},
     {k:"wake", t:"Wake Up", ico:"sun", tg: habTarget("wake"), on: wakeUp, auto:1},

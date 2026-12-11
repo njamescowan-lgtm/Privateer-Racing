@@ -221,7 +221,6 @@ function weekCard(c){
     ${r.bms.length ? `<div class="small"><b>Benchmarks tested this week.</b></div>`:""}
     ${weekFlags(c)}
     <div class="advice ${a.cls}">${esc(a.t)}${a.repeat && wk===c.wk ? ` <button class="linkbtn" data-act="shift" data-d="-1">Repeat this week</button>`:""}</div>
-    ${habitGrid(days)}
     <div class="row between wrap g8 rule10"><span class="small grow0">${r.notes?esc(r.notes):""}</span><button class="btn sm ghost" data-act="checkin" data-wk="${wk}">Week Notes</button></div></section>`;
 }
 /* DH-bike hours: ride time on the race bike (park, shuttle, trail, test runs, skills sessions) */
