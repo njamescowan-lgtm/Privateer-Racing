@@ -168,7 +168,7 @@ function startRun(L){
   if (ctx.phase!==1 && ctx.phase!=="M" && !ctx.sets && L!=="I" && L!=="S" && L!=="R") ctx.sets = setsFor(ctx);
   if (ctx.phase==="M" && !ctx.sets && L!=="I" && L!=="S" && L!=="R") ctx.sets = ctx.msets||2;
   ensureAudio(); lockScreen();
-  run = {L, ctx, steps:buildSteps(L, ctx), idx:0, log:{}, startedAt:Date.now(), paused:false};
+  run = {L, ctx, steps:buildSteps(L, ctx), idx:0, log:{}, startedAt:Date.now(), paused:false, lb:1};
   enterStep(0, true);
 }
 function enterStep(i, autoplay){
@@ -334,7 +334,7 @@ async function saveSession(){
   Object.entries(run.log).forEach(([key,v]) => {
     const lg = logFor(key); if (!lg) return;
     const e = {st:lg.st, move:lg.move, kind:key.includes("|s")?"set":"round", n:lg.n, reps:Number(v.reps)||0};
-    if (lg.load) e.load = Number(v.load)||0;
+    if (lg.load) e.load = run.lb ? Number(v.load)||0 : kgToLb(Number(v.load)||0);
     if (lg.hold) e.hold = 1;
     entries.push(e);
   });

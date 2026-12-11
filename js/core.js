@@ -164,8 +164,12 @@ function summarize(entries){
 /* ============ Data updates: each runs once, in order, after a safety copy. Its flag is stored in settings. ============ */
 // logs dated before the program started belong to no program week (they used to count for week 1)
 async function fixPreStart(){ const k = ymd(START); for (const s of Store.sessions.filter(x => x.date && x.date < k && x.wk !== -1)) await Store.put("sessions", Object.assign({}, s, {wk:-1})); }
+// workout weights used to be kg; anything without the lb tag is converted once (also after a restore)
+const kgToLb = kg => Math.round(Number(kg) * 2.20462);
+async function loadsToLb(){ for (const s of Store.sessions.filter(x => !x.lb && (x.entries||[]).some(e => e.load))) await Store.put("sessions", Object.assign({}, s, {lb:1, entries: s.entries.map(e => e.load ? Object.assign({}, e, {load: kgToLb(e.load)}) : e)})); }
 const MIGRATIONS = [
   ["preStartWk", fixPreStart],
+  ["loadLb", loadsToLb],
   // the single saved weight becomes the first weigh-in
   ["wtSeed", async () => { const w = Number(Store.settings.weight); if (w && !(Store.weights||[]).length){ const d = ymd(addDays(new Date(), -1)); await Store.put("weights", {id:`wt-${d}`, date:d, time:null, kg:w, savedAt:Date.now()}); } }],
   // old arm pump ticks become the Arm Pump note; "Snow or ice" becomes "Snow"

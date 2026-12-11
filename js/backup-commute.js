@@ -95,7 +95,7 @@ async function doRestore(how){
     Store.settings = Object.assign({offset:0}, b.settings||{}, Store.settings); // the phone's settings win
   }
   try { const have = new Set(await IDB.keys("photos")); for (const [id, url] of Object.entries(b.photos||{})){ if (how==="replace" || !have.has(id)) await IDB.set("photos", id, await (await fetch(url)).blob()); } } catch(e){ console.warn("photo restore", e); }
-  await Store.saveLocal(); await fixPreStart(); pendingRestore = null; const box = $("#restorebox"); if (box) box.innerHTML = ""; closeOverlay(); render();
+  await Store.saveLocal(); await fixPreStart(); await loadsToLb(); pendingRestore = null; const box = $("#restorebox"); if (box) box.innerHTML = ""; closeOverlay(); render();
   toast(how==="replace" ? "Backup restored" : `Merged: ${added} added, ${updated} updated`);
 }
 async function photosForBackup(){

@@ -443,6 +443,8 @@ let failures = [];
       await app(() => exitRun()); await app(async () => { await Store.setSettings({gym:false}); });
       if (v !== 5) throw new Error("weight stepper didn't step 5 lb in the gym");
       if (!(await app(() => summarize([{reps:8, load:25}]).endsWith("25 lb")))) throw new Error("weights should read in lb");
+      const cv = await app(async () => { await Store.put("sessions", {id:"t-kg", w:"A", date:ymd(new Date()), entries:[{st:"x", move:"x", n:1, reps:8, load:10}]}); await loadsToLb(); const s = Store.sessions.find(x => x.id==="t-kg"); const out = [s.lb, s.entries[0].load]; await loadsToLb(); out.push(Store.sessions.find(x => x.id==="t-kg").entries[0].load); await Store.del("sessions", "t-kg", {quiet:true}); return out.join(); });
+      if (cv !== "1,22,22") throw new Error(`kg to lb conversion: ${cv}`);
     });
     await step("Plan: week and month views, add, move and remove a planned activity", async () => {
       await app(() => { planView = "week"; planWkOff = 0; tab = "cal"; render(); });
