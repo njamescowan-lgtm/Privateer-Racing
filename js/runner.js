@@ -100,8 +100,8 @@ function buildSteps(L, ctx){
     for (let r=1;r<=R;r++) def.st.forEach((st,si) => {
       const mv = moveFor(st, ctx);
       const secLbl = `Round ${r} of ${R} · move ${si+1} of 4`;
-      const timed = mv.hold || /\bm\b|\d+\s*m\b/.test(mv.target||""); // holds and carries keep the clock; rep moves wait for Done
-      const lg = {key:`${st.k}|r${r}`, st:st.k, move:mv.move, n:r, hold:mv.hold?1:0, side:mv.side?1:0, load:mv.load?1:0, def:firstNum(mv.target)};
+      const timed = !!mv.hold; // holds keep the clock; rep, carry and weight moves wait for Done
+      const lg = {key:`${st.k}|r${r}`, st:st.k, move:mv.move, n:r, hold:mv.hold?1:0, side:mv.side?1:0, load:mv.load?1:0, dist:isDist(mv.target)?1:0, def:firstNum(mv.target)};
       if (!timed) add({k:"reps", name:mv.move, cue:mv.detail, target:mv.target, sec:secLbl, st:st.k, log:lg});
       else if (mv.uni){
         const per = Math.min(P1.work[i], mv.cap || 999);
@@ -125,7 +125,7 @@ function buildSteps(L, ctx){
             add({k:"rest", secs:5, name:"Switch sides", sw:1, sec:secLbl});
             add({k:"work", secs:mv.ps, name:mv.move, cue:mv.detail, target:mv.target, side:"Side 2 of 2", sec:secLbl, st:st.k});
           }
-          const lg = {key:`${st.k}|s${s}`, st:st.k, move:mv.move, n:s, hold:mv.hold?1:0, side:mv.side?1:0, load:mv.load?1:0, def:firstNum(mv.target)};
+          const lg = {key:`${st.k}|s${s}`, st:st.k, move:mv.move, n:s, hold:mv.hold?1:0, side:mv.side?1:0, load:mv.load?1:0, dist:isDist(mv.target)?1:0, def:firstNum(mv.target)};
           add({k:"set", timed:(mv.uni&&mv.ps&&mv.hold)?1:0, name:mv.move, cue:mv.detail, target:mv.target, sec:`Pair ${pi+1} · set ${s} of ${N}`, st:st.k, hold:mv.hold?1:0, log:lg});
         });
         add({k:"rest", secs:60, name: s<N ? "Rest" : (pi===0 ? "Pair 2 next" : "Finisher next"), sec:`Pair ${pi+1} · set ${s} of ${N} done`});
@@ -134,10 +134,12 @@ function buildSteps(L, ctx){
   }
   const fin = finFor(L, ctx);
   const expand = (arr) => arr.forEach(x => {
-    if (x[0]==="rounds"){ for (let r=1;r<=x[1];r++) x[2].forEach(y => { if (y[0]==="r" && r===x[1]) return; pushFin(y, `Finisher · round ${r} of ${x[1]}`); }); }
-    else pushFin(x, "Finisher");
+    if (x[0]==="rounds"){ for (let r=1;r<=x[1];r++) x[2].forEach(y => { if (y[0]==="r" && r===x[1]) return; pushFin(y, `Finisher · round ${r} of ${x[1]}`, r); }); }
+    else pushFin(x, "Finisher", 1);
   });
-  const pushFin = (y, sec) => {
+  const pushFin = (y, sec, r) => {
+    // finisher moves with weight: "c" = carry (metres), "nl" = reps; both log on the exercise screen
+    if (y[0]==="c" || y[0]==="nl"){ const k = `fin-${canon(y[1])}`, c = y[0]==="c", lg = {key:`${k}|r${r}`, st:k, move:y[1], n:r, hold:0, side:/per side/.test(y[3])?1:0, load:1, dist:c?1:0, def:c?y[3]:firstNum(y[3])}; add({k:"reps", name:y[1], cue:y[2], sec, target:c?`${y[3]} m`:y[3], st:k, log:lg}); return; }
     if (y[0]==="w") add({k:"work", secs:y[1], name:y[2], cue:y[3], sec});
     else if (y[0]==="r") add({k:"rest", secs:y[1], name:"Rest", sec});
     else if (y[0]==="n") add({k:"reps", name:`${y[1]} ${y[2]}`, cue:y[3], sec, target:"Tap Done when finished"});
@@ -168,7 +170,7 @@ function startRun(L){
   if (ctx.phase!==1 && ctx.phase!=="M" && !ctx.sets && L!=="I" && L!=="S" && L!=="R") ctx.sets = setsFor(ctx);
   if (ctx.phase==="M" && !ctx.sets && L!=="I" && L!=="S" && L!=="R") ctx.sets = ctx.msets||2;
   ensureAudio(); lockScreen();
-  run = {L, ctx, steps:buildSteps(L, ctx), idx:0, log:{}, startedAt:Date.now(), paused:false};
+  run = {L, ctx, steps:buildSteps(L, ctx), idx:0, log:{}, startedAt:Date.now(), paused:false, lb:1};
   enterStep(0, true);
 }
 function enterStep(i, autoplay){
@@ -237,7 +239,7 @@ function nextLabel(i){
 }
 const stepLogs = s => s ? (s.logs || (s.log ? [s.log] : [])) : [];
 function logBoxes(st, named){ return stepLogs(st).map((lg, li) => { const v = run.log[lg.key];
-  return `<div class="logbox">${named?`<b>${esc(titleCase(lg.move))}</b>`:""}<div class="lcols"><div class="lcol"><span class="label">${lg.hold?"Seconds Held":"Reps"}${lg.side&&!lg.hold?" Per Side":""}</span>${stepperHtml("reps", v.reps, lg.hold?"s":"", lg.hold?5:1, li)}</div>${lg.load?`<div class="lcol"><span class="label">${run.ctx.gym?"Weight":"Backpack Or Dumbbells"}</span>${stepperHtml("load", v.load, "kg", 2.5, li)}</div>`:""}</div></div>`; }).join(""); }
+  return `<div class="logbox">${named?`<b>${esc(titleCase(lg.move))}</b>`:""}<div class="lcols"><div class="lcol"><span class="label">${lg.hold?"Seconds Held":lg.dist?"Metres":"Reps"}${lg.side&&!lg.hold?" Per Side":""}</span>${stepperHtml("reps", v.reps, lg.hold?"s":lg.dist?"m":"", lg.hold||lg.dist?5:1, li)}</div>${lg.load?`<div class="lcol"><span class="label">${run.ctx.gym?"Weight":"Backpack Or Dumbbells"}</span>${stepperHtml("load", v.load, "lb", run.ctx.gym?5:2.5, li)}</div>`:""}</div></div>`; }).join(""); }
 function stepperHtml(id, val, unit, step, li){ li = li||0; return `<div class="stepper"><button type="button" data-step="${id}" data-i="${li}" data-d="-${step}" aria-label="Decrease">−</button><output id="out-${id}-${li}" class="num">${esc(val)}${unit?`<small>${esc(unit)}</small>`:""}</output><button type="button" data-step="${id}" data-i="${li}" data-d="${step}" aria-label="Increase">+</button></div>`; }
 function drawRunner(){
   const st = run.steps[run.idx];
@@ -305,7 +307,7 @@ function drawSummary(){
   Object.entries(run.log).forEach(([key,v]) => {
     const lg = logFor(key); if (!lg) return;
     const g = groups[lg.st] = groups[lg.st] || {move:lg.move, rows:[]};
-    g.rows.push({key, n:lg.n, kind:key.includes("|s")?"Set":"Round", v, load:lg.load, hold:lg.hold});
+    g.rows.push({key, n:lg.n, kind:key.includes("|s")?"Set":"Round", v, load:lg.load, hold:lg.hold, dist:lg.dist});
   });
   const L = run.L;
   const title = L==="I" ? `${INTERVALS.name}${run.ctx.preset?` · ${IV_PRESETS[run.ctx.preset].name}`:""}` : L==="S" ? SKILLS_DEF.name : `Workout ${L==="AC"?"A+C":L}${run.ctx.mini===2?" · Bodyweight Circuit":run.ctx.mini?" · 10-min version":""}`;
@@ -314,7 +316,7 @@ function drawSummary(){
   if (Object.keys(groups).length){
     h += `<div class="card stack"><span class="label">What you did · tap a number to fix it</span>`;
     Object.values(groups).forEach(g => {
-      h += `<div><b>${esc(g.move)}</b><div class="row wrap mt6">${g.rows.sort((a,b)=>a.n-b.n).map(r=>`<label class="chip" style="gap:4px">${r.kind[0]}${r.n} <input type="number" inputmode="decimal" data-fix="${esc(r.key)}" data-f="reps" value="${esc(r.v.reps)}" style="width:48px;border:0;background:transparent;text-align:center;font-weight:700" aria-label="${r.kind} ${r.n} ${r.hold?"seconds":"reps"}">${r.hold?"s":""}${r.load?`× <input type="number" inputmode="decimal" step="0.5" data-fix="${esc(r.key)}" data-f="load" value="${esc(r.v.load)}" style="width:48px;border:0;background:transparent;text-align:center;font-weight:700" aria-label="${r.kind} ${r.n} load kg">kg`:""}</label>`).join("")}</div></div>`;
+      h += `<div><b>${esc(g.move)}</b><div class="row wrap mt6">${g.rows.sort((a,b)=>a.n-b.n).map(r=>`<label class="chip" style="gap:4px">${r.kind[0]}${r.n} <input type="number" inputmode="decimal" data-fix="${esc(r.key)}" data-f="reps" value="${esc(r.v.reps)}" style="width:48px;border:0;background:transparent;text-align:center;font-weight:700" aria-label="${r.kind} ${r.n} ${r.hold?"seconds":r.dist?"metres":"reps"}">${r.hold?"s":r.dist?"m":""}${r.load?`× <input type="number" inputmode="decimal" step="0.5" data-fix="${esc(r.key)}" data-f="load" value="${esc(r.v.load)}" style="width:48px;border:0;background:transparent;text-align:center;font-weight:700" aria-label="${r.kind} ${r.n} load lb">lb`:""}</label>`).join("")}</div></div>`;
     });
     h += `</div>`;
   }
@@ -334,12 +336,13 @@ async function saveSession(){
   Object.entries(run.log).forEach(([key,v]) => {
     const lg = logFor(key); if (!lg) return;
     const e = {st:lg.st, move:lg.move, kind:key.includes("|s")?"set":"round", n:lg.n, reps:Number(v.reps)||0};
-    if (lg.load) e.load = Number(v.load)||0;
+    if (lg.load) e.load = run.lb ? Number(v.load)||0 : kgToLb(Number(v.load)||0);
     if (lg.hold) e.hold = 1;
+    if (lg.dist) e.dist = 1;
     entries.push(e);
   });
   const d = new Date(run.startedAt);
-  const doc = {w:run.L, date:ymd(d), wk:run.ctx.wk, phase:run.ctx.phase, week:run.ctx.week||null, sets:run.ctx.sets||null, dur:run.dur||0, entries, feel:run.feel||null, rpe:run.rpe||null, preset:run.ctx.preset||null, gym:run.ctx.gym?1:null, mini:run.ctx.mini||null, notes:(run.notes||"").trim(), bike:run.bike||null, savedAt:Date.now()};
+  const doc = {w:run.L, date:ymd(d), wk:run.ctx.wk, phase:run.ctx.phase, week:run.ctx.week||null, sets:run.ctx.sets||null, dur:run.dur||0, entries, feel:run.feel||null, rpe:run.rpe||null, preset:run.ctx.preset||null, gym:run.ctx.gym?1:null, mini:run.ctx.mini||null, notes:(run.notes||"").trim(), bike:run.bike||null, lb:1, savedAt:Date.now()};
   const btn = overlay.querySelector('[data-act="savesession"]'); if (btn){ btn.disabled = true; btn.textContent = "Saving…"; }
   try { await Store.put("sessions", doc); run = null; lsDel("dh-run"); previewSets = null; closeOverlay(); tab="today"; render(); toast(doc.feel==="pain" ? "Saved. Use the easier version of anything that hurt next time." : "Saved to your log"); }
   catch(err){ if (btn){ btn.disabled=false; btn.textContent="Save to log"; } toast("Couldn't save. Check your connection and try again."); }

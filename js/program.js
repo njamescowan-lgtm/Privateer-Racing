@@ -5,7 +5,7 @@ const PHASES = {1:"Foundation", 2:"Strength", 3:"Power and race endurance", M:"I
 const P1 = {work:[30,35,40,40,45,30], rest:[30,25,20,20,15,30], rounds:[3,3,3,3,3,2],
   notes:["Learn the moves, perfect form","","","Add the harder variation of one move if 40s felt easy","Hardest week of the phase","Deload: no jumps. Retest your benchmarks"]};
 const PAIRS = {sets:[2,3,3,3,3,2],
-  notes:["New moves, moderate effort","","Add 2 to 5 kg (backpack or dumbbells) on loaded moves","Add another 2 to 5 kg, or go to a harder variation","Hardest week of the phase. 3 to 4 sets","Deload: 2 sets, lighter backpack, no jumps. Retest your benchmarks"]};
+  notes:["New moves, moderate effort","","Add 5 to 10 lb (backpack or dumbbells) on loaded moves","Add another 5 to 10 lb, or go to a harder variation","Hardest week of the phase. 3 to 4 sets","Deload: 2 sets, lighter backpack, no jumps. Retest your benchmarks"]};
 
 const WARMUP = [
   ["Cat-cow","Slow, full range through the spine"],
@@ -71,7 +71,7 @@ const W = {
     fin:[
       {title:"Dead Hang + Fingertip Plank, 3 Rounds", steps:[["rounds",3,[["w",20,"Dead hang","Pull-up bar, full grip"],["w",20,"Fingertip plank","On spread fingertips, knees down if needed"],["r",20]]]]},
       {title:"Dead Hang + Push-Up Bottom Hold, 3 Rounds", steps:[["rounds",3,[["w",30,"Dead hang","Pull-up bar, full grip"],["w",15,"Push-up bottom hold","Chest 2cm off the floor"],["r",15]]]]},
-      {title:"Hang, Plyo Push-Ups, Bear Crawl, 3 Rounds", steps:[["rounds",3,[["w",30,"Dead hang, active shoulders","Shoulders pulled down, away from ears"],["w",15,"Plyo push-ups","Push hard so your hands leave the floor, land soft with elbows bent"],["w",15,"Bear crawl","Knees 2cm off the floor"],["r",20]]]]}]},
+      {title:"Hang, Plyo Push-Ups, Bear Crawl, 3 Rounds", steps:[["rounds",3,[["w",30,"Dead hang, active shoulders","Shoulders pulled down, away from ears"],["n2","Plyo push-ups","Push hard so your hands leave the floor, land soft with elbows bent","5 reps"],["w",15,"Bear crawl","Knees 2cm off the floor"],["r",20]]]]}]},
   C:{name:"Posterior Chain", blurb:"Hamstrings, glutes and back for the hip hinge in the attack position, plus side-to-side stability.",
     st:[
       {k:"C1", label:"Hinge", p:[
@@ -91,7 +91,7 @@ const W = {
         m("Side plank with top-leg raise","Hips stacked and high. Raise the top leg slowly, lower with control","8–10 raises per side",{side:1,uni:1,ps:30}),
         m("Copenhagen plank","Top leg on couch, lift your hips","15–20s per side",{side:1,hold:1,uni:1,ps:20})]}],
     fin:[
-      {title:"Bear Hold + Reverse Lunge, 2 Rounds, Then Neck", steps:[["rounds",2,[["w",30,"Bear hold","Knees 2cm off the floor, back flat"],["w",30,"Reverse lunge","Alternate legs, controlled"]]]]},
+      {title:"Bear Hold + Reverse Lunge, 2 Rounds, Then Neck", steps:[["rounds",2,[["w",30,"Bear hold","Knees 2cm off the floor, back flat"],["n2","Reverse lunge","Alternate legs, controlled","8 per side"]]]]},
       {title:"Bear Crawl + Attack Hold, 2 Rounds, Then Neck", steps:[["rounds",2,[["w",30,"Bear crawl","Knees low, back flat"],["w",30,"Attack-position hold","Feet about shoulder-width, weight through the balls and mid-foot, heels dropped. Hips back (a hinge, not a squat), knees slightly bent, flat back, core braced. Chest low and forward, hands on invisible bars, elbows out. Eyes 3 to 4 m ahead. Heavy feet, light hands"]]]]},
       {title:"Race-Run Circuit, Done Once", steps:[["w",40,"Attack-position hold","Feet about shoulder-width, weight through the balls and mid-foot, heels dropped. Hips back (a hinge, not a squat), knees slightly bent, flat back, core braced. Chest low and forward, hands on invisible bars, elbows out. Eyes 3 to 4 m ahead. Heavy feet, light hands"],["n",5,"Broad jumps to stick","Jump far, land quiet, stick it"],["w",40,"Bear crawl","Knees low, back flat"],["n","6/side","Skater hops","Stick each landing"],["w",40,"Attack-position hold","Last section. Stay loose"]]}]}
 };
@@ -134,7 +134,7 @@ const GYM = {
       m("Dumbbell suitcase carry","Heavy dumbbell, walk tall, no lean","30 m per side",{side:1,load:1}),
       m("Copenhagen plank","Top leg on a bench, lift your hips","15–20s per side",{side:1,hold:1,uni:1})]
 };
-const GYM_FIN_B = {title:"Farmer Carry + Heavy Dumbbell Hold, 3 Rounds", steps:[["rounds",3,[["w",30,"Dumbbell farmer carry","Heavy dumbbells, walk tall, about 30 m"],["w",30,KB_HOLD[0],KB_HOLD[1]],["r",30]]]]};
+const GYM_FIN_B = {title:"Farmer Carry + Heavy Dumbbell Hold, 3 Rounds", steps:[["rounds",3,[["c","Dumbbell farmer carry","Heavy dumbbells, walk tall",30],["w",30,KB_HOLD[0],KB_HOLD[1]],["r",30]]]]};
 const GYM_FIN_AC = () => ({title:W.A.fin[1].title+", then bench reverse crunches", steps:W.A.fin[1].steps.concat([["n2","Bench reverse crunches","Lie on a bench, hold the end behind your head, curl knees to chest, 2s pause, lower slowly. No swing","8–10 reps"]])});
 const atGym = () => Store.settings.gym === true;
 // Gym finishers: swap moves that look odd in a public gym for normal gym moves that train the same thing.
@@ -142,7 +142,7 @@ const GYM_STEP = {
   "Attack-position hold":["Dumbbell RDL hold","Dumbbells in hand, hinge until they sit just below the knees. Knees soft, flat back, heavy feet. Hold"],
   "Attack hold with pulses":["Dumbbell RDL hold with pulses","Dumbbells just below the knees, flat back, small up-down pulses"],
   "Snap-downs":["Goblet drop squats","Light dumbbell at the chest, drop fast into a half squat, freeze 2s"],
-  "Bear crawl":["Renegade row","Plank on two dumbbells, feet wide, row one side then the other, hips still"],
+  "Bear crawl":["Renegade row","Plank on two dumbbells, feet wide, row one side then the other, hips still","5 per side"],
   "Bear hold":["Forearm plank","Elbows under shoulders, squeeze the glutes, flat back"],
   "Skater hops":["Lateral bench step-ups","Dumbbells in hand, step up sideways onto a bench, drive the free knee up, alternate sides"],
   "Lateral bounds to stick":["Lateral bench step-ups","Dumbbells in hand, step up sideways onto a bench, drive the free knee up, alternate sides"]};
@@ -151,6 +151,8 @@ function gymStep(st){
   if (st[0]==="rounds") return [st[0], st[1], st[2].map(gymStep)];
   const ni = st[0]==="n2" ? 1 : 2, sw = GYM_STEP[st[ni]], out = st.slice();
   if (sw){ out[ni] = sw[0]; if (st[ni]!=="Attack-position hold" || /^Feet about/.test(st[ni+1]||"")) out[ni+1] = sw[1]; }
+  // a timed move swapped for a weighted rep move logs reps and weight instead of running a clock
+  if (sw && sw[2] && st[0]==="w") return ["nl", sw[0], sw[1], sw[2]];
   if (typeof out[ni+1]==="string") out[ni+1] = out[ni+1].replace(/\bcouch\b/g, "bench");
   if (typeof out[ni]==="string") out[ni] = out[ni].replace(/\bcouch\b/g, "bench");
   return out;
