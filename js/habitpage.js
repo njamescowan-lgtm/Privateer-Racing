@@ -3,7 +3,7 @@
    Built-in habits keep their data where it always was; their name, icon, group, When and Hide live in settings.habMeta.
    Life habits keep everything on the habit itself in the private Life store (g = group). */
 const HAB_GROUPS = ["Daily", "Life", "Training"];
-const HP_ICOS = ["flag", "heart", "coin", "chili", "book", "walk", "star", "sun", "water", "vit", "med", "str", "ride", "fork", "phone"];
+const HP_ICOS = HAB_ICOS;
 const BUILTIN = {
   wake:{t:"Wake Up", ico:"sun", g:"Daily", auto:1, nowhen:1, extra:["up", "bed"]},
   vit:{t:"Vitamins", ico:"vit", g:"Daily"},
@@ -37,9 +37,8 @@ const hpSeg = (act, k, opts, on) => `<div class="seg" style="display:flex">${opt
 function habPageHtml(k){
   const b = BUILTIN[k], h = b ? null : lifeHabit(k); if (!b && !h) return "";
   const m = b ? habMeta(k) : h, ic = b ? m.ico : habIco(h), g = habGroup(k), ek = esc(k), name = b ? m.t : h.t;
-  let x = `<div class="sheethead"><div><span class="label">Habit</span><h2 class="t30">${esc(name)}${b && b.auto ? ` <span class="chip hpauto">Auto</span>` : ""}</h2></div>${closeBtn}</div><section class="card stack g14">`;
+  let x = `<div class="hphead"><div class="dqtop"><div class="dqttl"><span class="dqslash" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="hpkind">Habit</span>${b && b.auto ? `<span class="chip hpauto">Auto</span>` : ""}</div>${closeBtn}</div><div class="hpplate"><span class="hpico">${lico(ic, 40)}</span><h2 class="hptitle">${esc(name)}</h2></div></div><section class="card stack g14">`;
   x += `<div class="field" style="margin:0"><label for="hp-name">Name</label><input id="hp-name" class="${b ? "hpname" : "lifename"}" data-k="${ek}" maxlength="30" value="${esc(name)}"></div>`;
-  x += `<div class="stack g6"><span class="label">Icon</span><div class="hpicos">${HP_ICOS.map(i => `<button type="button" data-hp="ico" data-k="${ek}" data-v="${i}" aria-pressed="${i===ic}" aria-label="${i}">${lico(i, 22)}</button>`).join("")}</div></div>`;
   x += `<div class="stack g6"><span class="label">Group</span>${hpSeg("grp", k, HAB_GROUPS.map(v => [v, v]), g)}</div>`;
   if (!(b && b.nowhen) && !(h && h.avoid)) x += `<div class="field" style="margin:0"><label for="hp-when">When</label><input id="hp-when" class="${b ? "hpwhen" : "lifewhen"}" data-k="${ek}" maxlength="24" value="${esc(m.when||"")}" placeholder="When"></div>`;
   x += `<div class="tglist">`;
@@ -48,6 +47,7 @@ function habPageHtml(k){
   else x += `<div class="tgrow"><span>Days a Week</span><div class="tgstep"><button type="button" data-hp="tg" data-k="${ek}" data-v="-1" aria-label="Lower Days a Week">−</button><output class="num">${esc(h.tg)}</output><button type="button" data-hp="tg" data-k="${ek}" data-v="1" aria-label="Raise Days a Week">+</button></div></div>`;
   x += `</div>`;
   if (h) x += `<div class="tglist"><div class="tgrow"><span>Rating</span>${hpSeg("rate", k, [["0","Off"],["1","On"]], h.rate ? "1" : "0")}</div><div class="tgrow"><span>Avoid</span>${hpSeg("avoid", k, [["0","Off"],["1","On"]], h.avoid ? "1" : "0")}</div></div>`;
+  x += `<div class="stack g6"><span class="label">Icon</span><div class="hpicos">${HP_ICOS.map(i => `<button type="button" data-hp="ico" data-k="${ek}" data-v="${i}" aria-pressed="${i===ic}" aria-label="${i}">${lico(i, 22)}</button>`).join("")}</div></div>`;
   x += `</section><button type="button" class="btn ghost hpbottom${b ? "" : " hpdel"}" data-hp="${b ? "hide" : "del"}" data-k="${ek}">${b ? "Hide Habit" : "Delete Habit"}</button>`;
   return x;
 }
