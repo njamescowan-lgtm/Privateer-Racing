@@ -676,3 +676,5 @@ main .recap [data-act="recapwk"]{visibility:hidden}
 .hsstats .stat b{font-size:28px;display:flex;align-items:center;gap:2px}
 .hsstats .stat small{font-size:12px}
 .hschili{display:inline-flex;color:var(--s1)}
+.hsstats .stat b em{font-style:normal}
+.hsstats .stat b small{font:700 12px var(--body);color:var(--muted);margin-left:3px;text-transform:uppercase;align-self:flex-end;margin-bottom:4px}

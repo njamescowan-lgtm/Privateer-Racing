@@ -18,7 +18,7 @@ function hsData(h, days){
   let longest = 0; yAll.forEach((ds, i) => { if (i) longest = Math.max(longest, gap(yAll[i-1], ds)); }); if (yAll.length) longest = Math.max(longest, gap(yAll[yAll.length-1], end));
   const pm = moDays(lifeMoOff - 1);
   return {end, wk, win, rs, last: all[all.length-1] || null, since: all.length ? gap(all[all.length-1], end) : null,
-    perWk: live.length ? win.length / live.length : null, avgR: rs.length ? rs.reduce((x,y)=>x+y,0)/rs.length : null,
+    perMo: live.length ? win.length / (live.length*7) * 30.44 : null, avgR: rs.length ? rs.reduce((x,y)=>x+y,0)/rs.length : null,
     longest: yAll.length > 1 || (yAll.length && gap(yAll[0], end) > 0) ? longest : null,
     mo: days.filter(ds => ds <= end && lifeDone(ds, h.k)).length, pmo: pm.filter(ds => lifeDone(ds, h.k)).length, pmName: MON[parseYmd(pm[0]).getMonth()],
     atTg: live.filter(w => w.n >= h.tg).length, nLive: live.length, tg: h.tg};
@@ -55,16 +55,18 @@ function hsMonthDots(h, days){
 function hsCard(h, days, vis){
   const d = hsData(h, days), cur = lifeMoOff === 0, nm = cur ? "This Month" : MON[parseYmd(days[0]).getMonth()];
   const fx = v => v==null ? "–" : (Math.round(v*10)/10).toFixed(1);
-  const tile = (v, l, sub) => `<div class="stat hsstat"><b>${v}</b><span>${l}</span>${sub!=null?`<small class="muted">${sub}</small>`:""}</div>`;
+  const tile = (v, l) => `<div class="stat hsstat"><b>${v}</b><span>${l}</span></div>`;
+  const unit = (n, u, col) => `<em class="num"${col?` style="color:${col}"`:""}>${n}</em><small>${u}</small>`;
+  const sinceCol = d.since==null ? null : d.since <= 7 ? "var(--g2)" : d.since <= 14 ? "var(--s4)" : "var(--s1)";
   const vs = vis || "bars", viz = vs==="trend" ? hsTrend(d, h) : vs==="dots" ? hsMonthDots(h, days) : hsBars(d);
   return `<section class="card stack g12 hscard"><div class="row between"><span class="label row g6" style="align-items:center">${lico(habIco(h), 18)}${esc(h.t)}</span><span class="small muted">Last ${HS_WKS} Weeks</span></div>
     <div class="stats hsstats">
-      ${tile(d.since==null ? "–" : d.since, "Days Since", d.last ? esc(fmtD(parseYmd(d.last))) : null)}
-      ${tile(fx(d.perWk), "Per Week", `Target ${d.tg}`)}
-      ${tile(d.avgR==null ? "–" : `${fx(d.avgR)}<i class="hschili">${hsChili(20)}</i>`, "Avg Rating", d.rs.length ? `${d.rs.length} Rated` : null)}
-      ${tile(d.mo, nm, `${d.pmName} ${d.pmo}`)}
-      ${tile(d.longest==null ? "–" : d.longest, "Longest Gap", "Days")}
-      ${tile(d.nLive ? `${d.atTg}/${d.nLive}` : "–", "At Target", "Weeks")}
+      ${tile(d.since==null ? "–" : unit(d.since, d.since===1 ? "Day" : "Days", sinceCol), "Since Last")}
+      ${tile(fx(d.perMo), "Per Month")}
+      ${tile(d.avgR==null ? "–" : `${fx(d.avgR)}<i class="hschili">${hsChili(20)}</i>`, "Avg Rating")}
+      ${tile(d.mo, nm)}
+      ${tile(d.longest==null ? "–" : unit(d.longest, "Days"), "Longest Gap")}
+      ${tile(d.nLive ? unit(`${d.atTg}/${d.nLive}`, "Wks") : "–", "At Target")}
     </div>${d.win.length ? viz : ""}</section>`;
 }
 { const _rl = renderLife; renderLife = function(c){ _rl(c);
