@@ -28,7 +28,8 @@ function adviceFor(r, c){
   // Program weeks run Monday to Sunday: the current week is only "over" on its last day (Sunday), never before the start.
   const weekOver = !c.before && (r.wk < c.wk || (c.today.getDay()===0 && r.wk===c.wk));
   if (c.before) return {cls:"ok", t:`The program starts ${fmtDow(START)}.`};
-  if (r.ck && (r.ck.sore>=4 || r.ck.energy<=2 || r.ck.sleep<=2)) return {cls:"warn", t:"You're carrying fatigue. Take an extra rest day, and if your legs still feel dead on the bike, repeat this week.", repeat:1};
+  const lo = v => v!=null && v<=2; // a blank score is not a low one
+  if (r.ck && ((r.ck.sore!=null && r.ck.sore>=4) || lo(r.ck.energy) || lo(r.ck.sleep))) return {cls:"warn", t:"You're carrying fatigue. Take an extra rest day, and if your legs still feel dead on the bike, repeat this week.", repeat:1};
   if (r.hurt) return {cls:"warn", t:"Something hurt in a session this week. Use the easier version of that move next time, and tell me about it if it keeps happening."};
   if (weekOver && r.strength < 2 && r.p.phase!=="M") return {cls:"warn", t:`Only ${r.strength} strength session${r.strength===1?"":"s"} this week. The plan says repeat the week rather than move on.`, repeat:1};
   if (r.strength >= r.target) return {cls:"ok", t:"All strength sessions done. You're on track."};

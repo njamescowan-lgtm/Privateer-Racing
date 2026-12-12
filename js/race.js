@@ -316,16 +316,19 @@ function raceInfoHtml(r){
     <div class="field"><label for="ri-guide">Tech guide or race page link</label><input id="ri-guide" type="url" maxlength="300" value="${esc(r.guide||"")}" placeholder="https://"></div>
     ${r.guide?`<a href="${esc(r.guide)}" target="_blank" rel="noopener" class="small">Open the tech guide</a>`:""}
     <div class="field"><label for="ri-notes">Notes</label><textarea id="ri-notes" placeholder="Parking, shuttle, plate pickup, anything to remember">${esc(r.notes||"")}</textarea></div>
-    <button class="btn primary block" type="submit">Save info</button></form>
+    </form>
     <section class="card stack"><span class="label">Schedule</span>
       ${sch.length?sch.map(x=>`<div class="row between small rule6"><span><b>${esc(x.t)}</b> · ${esc(x.d?fmtDow(parseYmd(x.d)):"")}${x.time?` ${esc(minToClock(x.time,0))}`:""}</span><button class="linkbtn" data-act="schrm" data-id="${esc(r.id)}" data-k="${esc(x.k)}">Remove</button></div>`).join(""):``}
       <form id="schadd" class="stack g8"><input id="sc-t" maxlength="60" placeholder="e.g. Plate pickup" aria-label="What"><div class="grid2"><input id="sc-d" type="date" value="${esc(r.date)}" aria-label="Day"><input id="sc-time" type="time" aria-label="Time"></div><button class="btn sm ghost" type="submit">Add to schedule</button></form></section>
     <div class="row wrap"><button class="btn sm ghost" data-act="raceedit" data-id="${esc(r.id)}">Change name, dates or priority</button></div>`;
 }
 function bindRaceInfo(r){
-  $("#rinfo").addEventListener("submit", async e => { e.preventDefault();
-    await raceSave(r.id, {category:$("#ri-cat").value.trim(), plate:$("#ri-plate").value.trim(), licence:$("#ri-lic").value, length:Number($("#ri-len").value)||null, vert:Number($("#ri-vert").value)||null, guide:$("#ri-guide").value.trim(), notes:$("#ri-notes").value.trim()});
-    toast("Race info saved"); openRace(r.id); });
+  // saves as you go: each field saves when you leave it (Enter does the same)
+  const save = async () => { const guide = $("#ri-guide").value.trim(), had = (raceById(r.id)||{}).guide||"";
+    await raceSave(r.id, {category:$("#ri-cat").value.trim(), plate:$("#ri-plate").value.trim(), licence:$("#ri-lic").value, length:Number($("#ri-len").value)||null, vert:Number($("#ri-vert").value)||null, guide, notes:$("#ri-notes").value.trim()});
+    if (guide !== had) openRace(r.id); };
+  $("#rinfo").addEventListener("change", save);
+  $("#rinfo").addEventListener("submit", e => { e.preventDefault(); save(); });
   $("#schadd").addEventListener("submit", async e => { e.preventDefault(); const t = $("#sc-t").value.trim(); if (!t) return;
     await raceSave(r.id, {schedule:(r.schedule||[]).concat([{k:Date.now().toString(36), t, d:$("#sc-d").value, time:$("#sc-time").value}])}); openRace(r.id); });
 }

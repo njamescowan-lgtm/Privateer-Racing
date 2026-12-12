@@ -616,7 +616,7 @@ function readiness(d){
   const score = Math.round(pts/max*100);
   return {score, band: score>=70?"good":score>=50?"ok":"low", label: score>=70?"Good":score>=50?"OK":"Low"};
 }
-const lowDay = d => { const r = readiness(d); return (r && r.band==="low") || (d && ((d.sleepH && d.sleepH < 6) || d.sore >= 4 || d.energy <= 1)); };
+const lowDay = d => { const r = readiness(d); return (r && r.band==="low") || (d && ((d.sleepH && d.sleepH < 6) || (d.sore!=null && d.sore >= 4) || (d.energy!=null && d.energy <= 1))); };
 function readinessCard(c){
   const d = dailyFor(ymd(c.today)); const r = readiness(d);
   if (!r) return "";

@@ -99,7 +99,7 @@ function renderToday(c){
   // intervals
   const ivCount = wkSessions.filter(s=>s.w==="I").length;
   if (c.wk >= 5 || c.phase==="M"){ const ivp = IV_PRESETS[ivSuggest(c)]; const pt = ptestDue(c.today); h += `<section class="card row between wrap"><div class="grow0"><span class="label">Interval commute · once a week</span><div class="fw7">${pt?"Power test this week":esc(ivp.name)}</div><div class="small muted">${ivCount ? `✓ ${ivCount} done this week` : pt ? "20 min steady on the climb, then log the average watts." : `${esc(ivp.sub)}. ${esc(ivp.where||"")}`} Never go hard with a passenger on board.</div></div><button class="btn sm ghost" data-act="${pt?"quicklog":"preview"}" data-w="${pt?"ptest":"I"}">${pt?"Log test":"Open"}</button></section>`; }
-  if (!(c.wk >= 5 || c.phase==="M")) h += `<details class="ref card"><summary>Interval commute (from program week 6)</summary><p>${esc(ivClimb()[0].toUpperCase()+ivClimb().slice(1))}, Eco or Off. Never with a passenger on board. <button class="linkbtn" data-act="preview" data-w="I">Open the interval timer</button></p></details>`;
+  if (!(c.wk >= 5 || c.phase==="M")) h += `<details class="ref card"><summary>Interval commute (from week 5)</summary><p>${esc(ivClimb()[0].toUpperCase()+ivClimb().slice(1))}, Eco or Off. Never with a passenger on board. <button class="linkbtn" data-act="preview" data-w="I">Open the interval timer</button></p></details>`;
 
   if (c.phase===1){
     const bar = Store.settings.hasBar===true;
@@ -292,7 +292,7 @@ function benchCard(){
   let h = "";
   const bms = Store.benchmarks.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||""));
   h += `<section class="card stack"><div class="row between"><h3 class="t22">Benchmarks</h3><button class="btn sm primary" data-act="bench">Record</button></div>
-    <div class="small muted">Test weeks: ${[0,5,11,17].map(w=>fmtD(addDays(START,w*7))).join(", ")}</div>`;
+    ${(() => { const nx = [0,5,11,17].map(w=>addDays(START,w*7)).find(d => ymd(addDays(d,6)) >= todayKey()); return nx ? `<div class="small muted">Next: ${esc(fmtD(nx))}</div>` : ""; })()}`;
   { const g = legGap(); if (g) h += `<div class="advice warn"><b>Single-leg squat gap: ${g.gap}%</b> (left ${g.L}, right ${g.R}). Start each set with your ${g.weak} leg and add one extra set on it until the gap is under 20%.</div>`; }
   if (!bms.length) h += `<div class="empty">No benchmarks yet.</div>`;
   else {
