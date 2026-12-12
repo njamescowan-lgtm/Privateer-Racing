@@ -509,7 +509,7 @@ let paintQ = 0;
 new MutationObserver(ms => {
   bandSheet();
   ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType===1) tcApply(n); else if (n.nodeType===3 && n.parentElement) tcApply(n.parentElement); }));
-  if (!paintQ) paintQ = requestAnimationFrame(() => { paintQ = 0; markPrimary(); });
+  if (!paintQ) paintQ = requestAnimationFrame(() => { paintQ = 0; if (typeof markPrimary === "function") markPrimary(); }); // tabs.js may still be loading
 }).observe(document.body, {childList:true, subtree:true});
 tcApply(document.body);
 
