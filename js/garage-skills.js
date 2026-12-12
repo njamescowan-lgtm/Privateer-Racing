@@ -54,7 +54,9 @@ function recapCard(wk, c){
     <div class="row between wrap g8"><span class="small grow0">${r.notes?esc(r.notes):""}</span><button class="btn sm ghost" data-act="checkin" data-wk="${wk}">Week Notes</button></div>
   </section>`;
 }
-function openCheckin(wk){
+/* weekly check-in, then coloured scales */
+function openCheckin(wk){ openCheckinBase(wk); checkinTint(wk); }
+function openCheckinBase(wk){
   const c = current(); const ex = Store.checkins.find(x=>x.wk===wk) || {};
   openSheet(`<div class="sheethead"><div><span class="label">Week Recap</span><h2 class="t30">Week Notes</h2></div>${closeBtn}</div>
     ${recapCard(wk, c).replace(/<div class="row between wrap g8"><span class="small"[\s\S]*?data-act="checkin"[^>]*>[^<]*<\/button><\/div>/, "")}
@@ -109,7 +111,7 @@ function garageHtml(){
     // the bike's current setup; anything not set falls back to its newest Setup Library entry
     const lib = (Store.setups||[]).filter(x => x.bike===b.id).sort((x,y)=>(y.date||"").localeCompare(x.date||""))[0];
     const su = Object.assign({}, lib ? lib.vals : {}, b.setup||{});
-    h += `<button class="card stack" data-act="bike" data-id="${esc(b.id)}" style="text-align:left;width:100%">
+    h += `<button class="card stack" data-act="bike" data-id="${esc(b.id)}" style="text-align:left;width:100%">${b.photo ? `<img data-bikeph="${esc(b.photo)}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:var(--surface2)">` : ""}
       <div class="row between"><div class="mw0"><h3 style="font-size:24px">${esc(b.name)}</h3><div class="small muted">${esc([b.nickname?bikeMM(b):"",b.type,b.fork,b.shock].filter(Boolean).join(" · "))}</div></div>
       <span class="status ${due?"over":soon?"soon":""}">${due?`${due} due`:soon?`${soon} due soon`:"All good"}</span></div>
       <div class="grid3 small"><div><span class="muted">Fork</span><br><b>${esc(su.forkPsi?su.forkPsi+" psi":"–")}</b></div><div><span class="muted">Shock</span><br><b>${esc(su.shockPsi||"–")}</b></div><div><span class="muted">Tires</span><br><b>${esc(su.tyreF||su.tyreR?`${su.tyreF||"–"}/${su.tyreR||"–"}`:"–")}</b></div></div>
@@ -135,7 +137,9 @@ const BIKE_MAKES = ["Santa Cruz","Rocky Mountain","Guerrilla Gravity","We Are On
 function splitBikeName(n){ n = String(n||"").trim(); const lo = n.toLowerCase();
   const m = BIKE_MAKES.find(x => lo===x.toLowerCase() || lo.startsWith(x.toLowerCase()+" "));
   return m ? {make:m, model:n.slice(m.length).trim(), nickname:""} : {make:"", model:"", nickname:n}; }
-function openBike(id){
+/* bike sheet, then photo, tires and service extras */
+function openBike(id){ openBikeBase(id); bikeSheetExtras(id); }
+function openBikeBase(id){
   const ex = id ? Store.bikes.find(b=>b.id===id) : null;
   const b = ex || {name:"", type:"DH", setup:{}, services:SERVICE_DEFAULTS.map(s=>Object.assign({}, s, {last:null})), tracks:[]};
   const su = b.setup||{};
@@ -165,7 +169,9 @@ function openBike(id){
   $("#bikeform").addEventListener("submit", async e => { e.preventDefault(); await saveBike(false); });
 }
 function trackRow(t, i){ return `<div class="grid2" style="grid-template-columns:1fr 2fr;margin-top:8px" data-track="${i}"><input class="trk-name" maxlength="40" value="${esc(t.name||"")}" placeholder="Track" aria-label="Track name" style="border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--surface);min-width:0"><input class="trk-notes" maxlength="200" value="${esc(t.notes||"")}" placeholder="What you ran" aria-label="Setup notes for this track" style="border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--surface);min-width:0"></div>`; }
-function collectBike(){
+/* bike form values; new e-cargo and monstercross bikes get their service list */
+function collectBike(){ const isNew = overlay._bike && !overlay._bike.id; return withTypeServices(collectBikeBase(), isNew); }
+function collectBikeBase(){
   const b = overlay._bike; if (!b) return null;
   b.nickname = $("#bk-nick").value.trim(); b.make = $("#bk-make").value.trim(); b.model = $("#bk-model").value.trim(); b.year = $("#bk-year").value.trim(); b.name = bikeLabel(b); b.type = $("#bk-type").value; b.fork = $("#bk-fork").value.trim(); b.shock = $("#bk-shock").value.trim();
   b.setup = b.setup || {};
@@ -198,7 +204,9 @@ function openChecklist(){
   };
   overlay._items = items; draw();
 }
-function openCrash(id){
+/* crash log, then the causes the team picks up */
+function openCrash(id){ openCrashBase(id); crashCauses(id); }
+function openCrashBase(id){
   const ex = id ? Store.crashes.find(x=>x.id===id) : null;
   const st = {parts: new Set(ex ? ex.parts||[] : []), sev: ex ? ex.sev||null : null};
   openSheet(`<div class="sheethead"><div><span class="label">Crash log</span><h2 class="t30">${ex?"Crash":"Log a crash"}</h2></div>${closeBtn}</div>

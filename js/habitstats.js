@@ -50,6 +50,6 @@ function hsCard(h, days){
       ${tile(d.nLive ? unit(`${d.atTg}/${d.nLive}`, "Wks") : "–", "At Target")}
     </div>${d.win.length ? hsBars(d) : ""}</section>`;
 }
-{ const _rl = renderLife; renderLife = function(c){ _rl(c);
+function renderRatedStats(c){
     const hs = Life.habits.filter(h => h.rate && !h.avoid); if (!hs.length) return;
-    const days = moDays(lifeMoOff); view.insertAdjacentHTML("beforeend", hs.map(h => hsCard(h, days)).join("")); }; }
+    const days = moDays(lifeMoOff); view.insertAdjacentHTML("beforeend", hs.map(h => hsCard(h, days)).join("")); }

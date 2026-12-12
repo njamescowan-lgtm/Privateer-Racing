@@ -52,10 +52,10 @@ const HAB_ICOS = ["flag", "star", "target", "heart", "smile", "people", "chat", 
 const lico = (k, px) => `<svg viewBox="0 0 24 24" width="${px||24}" height="${px||24}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LICO[k]||LICO.flag}</svg>`;
 const habIco = h => LICO[h.ico] ? h.ico : (h.rate ? "chili" : "flag");
 /* Daily Alignment is one pane (one mood a day, no Evening section since Dec 10) */
-{ const _oda = openDaily; openDaily = (ds, preset) => { _oda(ds, preset);
+function dqPanes(ds, preset){
     const sh = overlay.querySelector(".dqsheet"); if (!sh) return;
     sh.classList.add("dq2"); const inner = sh.querySelector(".in"), head = inner && inner.querySelector(".dqhead"), end = sh.querySelector('[data-act="savedaily"]'); if (!head || !end) return;
     const am = document.createElement("div"); am.className = "dqpane";
     let n = head.nextElementSibling; const mov = []; while (n && n!==end){ mov.push(n); n = n.nextElementSibling; } mov.forEach(x => am.append(x));
     end.before(am);
-  }; }
+  }

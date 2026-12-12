@@ -20,7 +20,6 @@ const Life = { habits:[], days:{}, notes:{}, rates:{}, hnotes:{}, lastBackup:nul
     render();
   }
 };
-{ const _ll = Store.loadLocal; Store.loadLocal = async function(){ await _ll.call(this); await Life.load(); }; }
 // an "avoid" habit counts every day from its start date as done, unless a slip ("x") was logged that day
 const lifeSlip = (ds, k) => (Life.days[ds]||{})[k]==="x";
 const lifeDone = (ds, k) => { const h = Life.habits.find(x => x.k===k); if (h && h.avoid) return !!h.since && ds >= h.since && ds <= todayKey() && !lifeSlip(ds, k); return !!((Life.days[ds]||{})[k]); };
@@ -40,16 +39,14 @@ MIGRATIONS.push(["lifeGrateful", async () => {
 }]);
 
 /* ----- Life tab ----- */
-function lifeTargets(){
-  return targetsList(true) + `<span class="label">Life Habits</span><div class="tglist">${Life.habits.map(h => `<div class="tgrow"><span><input class="lifename" data-k="${esc(h.k)}" maxlength="30" value="${esc(h.t)}" aria-label="Name: ${esc(h.t)}"> <button type="button" class="linkbtn small" data-act="lifedel" data-k="${esc(h.k)}">Remove</button> <button type="button" class="linkbtn small" data-act="liferateon" data-k="${esc(h.k)}" aria-pressed="${!!h.rate}" aria-label="Rating" style="vertical-align:middle;color:${h.rate?"var(--s1)":"var(--muted)"}">${CHILI.replace(/34/g,"18")}</button><button type="button" class="linkbtn small" data-act="lifeavoid" data-k="${esc(h.k)}" aria-pressed="${!!h.avoid}" aria-label="Avoid" style="vertical-align:middle;color:${h.avoid?"var(--danger)":"var(--muted)"}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></button>${h.avoid ? `<input type="date" class="lifesince" data-k="${esc(h.k)}" value="${esc(h.since||"")}" max="${todayKey()}" aria-label="Since: ${esc(h.t)}">` : `<input class="lifewhen" data-k="${esc(h.k)}" maxlength="24" value="${esc(h.when||"")}" placeholder="When" aria-label="When: ${esc(h.t)}">`}</span>${h.avoid ? "" : `<div class="tgstep"><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="-1" aria-label="Lower ${esc(h.t)}">−</button><output class="num">${esc(h.tg)}</output><button type="button" data-act="lifetg" data-k="${esc(h.k)}" data-d="1" aria-label="Raise ${esc(h.t)}">+</button></div>`}</div>`).join("")}</div>
-    <form class="row g8 lifeadd"><div class="field f1" style="margin:0"><input id="life-new" maxlength="30" aria-label="New Habit"></div><button class="btn sm primary">Add Habit</button></form>`;
-}
 let lifeMoOff = 0; // Monthly Alignment: 0 = this calendar month, -1 = last month
 const lifeOpen = {}; // Targets and Backup stay open across re-renders
 document.addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.life; if (k) lifeOpen[k] = e.target.open; }, true);
 const moDays = off => { const t = new Date(), a = new Date(t.getFullYear(), t.getMonth() + off, 1), n = new Date(a.getFullYear(), a.getMonth()+1, 0).getDate(); return Array.from({length:n}, (_,i) => ymd(new Date(a.getFullYear(), a.getMonth(), i+1))); };
 /* Life tab = Monthly Alignment: one calendar month of training, habits, sleep, mood and weight, view only; tap a week to fix it on Weekly */
-function renderLife(c){
+/* Monthly, then a stats card per rated habit */
+function renderLife(c){ renderLifeBase(c); renderRatedStats(c); }
+function renderLifeBase(c){
   const days = moDays(lifeMoOff), d0 = parseYmd(days[0]), last = days[days.length-1], f = days.length/7, thisMon = monOf(todayKey());
   const weeks = []; days.forEach(ds => { const m = ymd(monOf(ds)); if (!weeks.includes(m)) weeks.push(m); });
   const arrow = (d, dis, lbl, path) => `<button type="button" class="iconbtn" data-act="lifemo" data-d="${d}" aria-label="${lbl}" ${dis?"disabled":""}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></button>`;
@@ -131,10 +128,14 @@ TEAM.clicks.push(async (a, t) => {
 });
 
 /* ----- Mini: long-press a Life habit tile or the Meditation buttons to log the smallest version. It counts toward the target and shows half filled. ----- */
-async function lifeMiniLog(k){ const ds = todayKey(); if (!lifeHabit(k)) return;
+/* Mini log, then Weekly redraws and checks the flag */
+async function lifeMiniLog(k){ await lifeMiniLogBase(k); wkDraw(); wkRaiseCheck(); }
+async function lifeMiniLogBase(k){ const ds = todayKey(); if (!lifeHabit(k)) return;
   const o = Object.assign({}, Life.days[ds]), before = o[k]; o[k] = "m"; Life.days[ds] = o; await Life.save();
   toast(`${lifeHabit(k).t} · Mini`, {undo: async () => { const p = Object.assign({}, Life.days[ds]); if (before) p[k] = before; else delete p[k]; if (Object.keys(p).length) Life.days[ds] = p; else delete Life.days[ds]; await Life.save(); }}); }
-async function medMiniLog(k){ try { await Store.put("mind", {date:todayKey(), type:k, min:1, mini:1, note:"Mini", savedAt:Date.now()}); } catch(e){ toast("Couldn't save. Try again."); return; }
+/* Mini meditation, then Weekly redraws and checks the flag */
+async function medMiniLog(k){ await medMiniLogBase(k); wkDraw(); wkRaiseCheck(); }
+async function medMiniLogBase(k){ try { await Store.put("mind", {date:todayKey(), type:k, min:1, mini:1, note:"Mini", savedAt:Date.now()}); } catch(e){ toast("Couldn't save. Try again."); return; }
   const n = medWeek(current()).length, g = mindGoal(); toast(`${mindType(k).t} · Mini · ${n} of ${g} this week`); }
 const medMini = ds => { const ms = (Store.mind||[]).filter(m => m.date===ds && isMed(m)); return ms.length > 0 && ms.every(m => m.mini); };
 { let lp = null;

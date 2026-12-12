@@ -64,7 +64,7 @@ function openSkillsPicker(){
     if (ready && !st.drills) st.drills = skpPick(st);
     const pool = st.drills ? skpPool(st) : [];
     openSheet(`<div class="sheethead" data-plate="skills"><div><span class="label">Focus · ${esc(SKP_SKILL[st.focus]||"Vision")}</span><h2 class="t30">Skills Session</h2></div>${closeBtn}</div>
-      <div class="field"><label>Where Are You?</label>${chips("skat", SKP_PLACES, k=>k===st.at)}</div>
+      <div class="field"><label>Where Are You?</label>${chips("skat", SKP_PLACES, k=>k===st.at)}</div>${st.at==="dry" ? `<button class="btn ghost block" type="button" id="sk-pov" data-act="pov">POV Study</button>` : ""}
       ${st.at==="dry" ? `<div class="field"><label>Surface</label>${chips("sksurf", SKP_SURF, k=>k===st.surf)}</div><div class="field"><label>With</label>${chips("skgear", SKP_GEAR, k=>st.gear.has(k))}</div>` : ""}
       ${["trail","park","jumps"].includes(st.at) ? `<button class="btn ghost block" type="button" data-act="lineplan">Line plan</button>` : ""}
       ${st.at ? `<div class="field"><label>How Long?</label>${chips("skmin", SKP_MINS.map(m=>[m, m+" min"]), k=>Number(k)===st.mins)}</div>` : ""}
@@ -86,7 +86,7 @@ function openSkillsPicker(){
   };
   draw();
 }
-{ const _op2 = openPreview; openPreview = L => { _op2(L); if (L==="S"){ const g = overlay.querySelector('[data-act="start"][data-w="S"]') || overlay.querySelector('[data-act="quicklog"][data-w="S"]'); if (g) g.insertAdjacentHTML("beforebegin", `<button class="btn primary block" data-act="skpick">Pick drills for my spot</button>`); if (overlay.querySelector('[data-act="start"][data-w="S"]')) overlay.querySelector('[data-act="start"][data-w="S"]').classList.remove("primary"); } }; }
+function previewSkillsPick(L){ if (L==="S"){ const g = overlay.querySelector('[data-act="start"][data-w="S"]') || overlay.querySelector('[data-act="quicklog"][data-w="S"]'); if (g) g.insertAdjacentHTML("beforebegin", `<button class="btn primary block" data-act="skpick">Pick drills for my spot</button>`); if (overlay.querySelector('[data-act="start"][data-w="S"]')) overlay.querySelector('[data-act="start"][data-w="S"]').classList.remove("primary"); } }
 TEAM.clicks.push(async (a) => { if (a==="skpick"){ openSkillsPicker(); return true; } return false; });
 /* ----- Setup Testing: one variable, three settings, same section each lap ----- */
 COLLS.push("setuptests");
@@ -136,9 +136,9 @@ function openSetupTest(bid){
   draw();
 }
 TEAM.clicks.push(async (a, t) => { if (a==="sutest"){ openSetupTest(t.dataset.id); return true; } return false; });
-{ const _oa = openActivity; openActivity = o => { _oa(o); const ts = $("#ac-type"), box = $("#ac-ride"); if (!ts || !box) return;
+function acSetupTestLink(o){ const ts = $("#ac-type"), box = $("#ac-ride"); if (!ts || !box) return;
     box.insertAdjacentHTML("afterbegin", `<div><button class="linkbtn small" type="button" data-act="sutest" id="ac-sut">Setup Testing</button></div>`);
-    const sync = () => { const x = $("#ac-sut"); if (x) x.parentElement.hidden = !["park","shuttle"].includes(ts.value); }; ts.addEventListener("change", sync); sync(); }; }
+    const sync = () => { const x = $("#ac-sut"); if (x) x.parentElement.hidden = !["park","shuttle"].includes(ts.value); }; ts.addEventListener("change", sync); sync(); }
 /* ----- Coaches' framework: Looking, Braking, Body Position, Commit ----- */
 const PILLAR_OF = {vision:"look", lines:"look", braking:"brake", position:"body", cornering:"body", jumps:"body", drops:"body", fitness:"body", commit:"commit"};
 const PILLAR_NAME = {look:"Looking", brake:"Braking", body:"Body Position", commit:"Commit"};
@@ -217,10 +217,8 @@ function planSteps(p){
   S.push({t:"Commit", d:"Execute the plan.", secs:4, buzz:[100,50,100], big:1});
   return S;
 }
-{ const _or = openReset; openReset = o => {
-    o = o || {};
+function resetPlanSetup(o){
     const p = o.plan ? (Store.lineplans||[]).find(x=>x.id===o.plan) : null;
-    _or(o);
     if (p){
       const steps = planSteps(p), total = steps.reduce((a,s)=>a+s.secs,0);
       resetRun = {steps, total, i:-1, t:null, cue:"Commit. Execute the plan", plan:p.id};
@@ -231,9 +229,9 @@ function planSteps(p){
       const ps = lpRecent().slice(0, 4);
       if (ps.length) $("#rs-go").insertAdjacentHTML("afterend", `<div class="field"><label>Line Plan</label><div class="daychips">${ps.map(x=>`<button type="button" data-act="resetplan" data-plan="${esc(x.id)}">${esc(x.name)}</button>`).join("")}<button type="button" data-act="lineplan">+ New</button></div></div>`);
     }
-  }; }
-{ const _rg = resetGo; resetGo = () => { _rg(); const R = resetRun; if (!R || !R.plan) return;
-    const iv = setInterval(() => { if (!$("#rs-box") || !resetRun || resetRun!==R){ clearInterval(iv); return; } if ($("#rs-t").textContent==="Go"){ $("#rs-t").textContent = "Commit"; $("#rs-d").textContent = "Execute the plan."; clearInterval(iv); } }, 150); }; }
+}
+function resetGoPlan(){ const R = resetRun; if (!R || !R.plan) return;
+    const iv = setInterval(() => { if (!$("#rs-box") || !resetRun || resetRun!==R){ clearInterval(iv); return; } if ($("#rs-t").textContent==="Go"){ $("#rs-t").textContent = "Commit"; $("#rs-d").textContent = "Execute the plan."; clearInterval(iv); } }, 150); }
 TEAM.clicks.push(async (a, t) => {
   if (a==="lineplan"){ openLinePlan(t.dataset.id); return true; }
   if (a==="resetplan"){ openReset({plan:t.dataset.plan}); return true; }
@@ -295,9 +293,6 @@ TEAM.clicks.push(async (a, t) => {
   return false;
 });
 TEAM.home.psych.push({o:17, fn:c => `<section class="card row between g12"><div class="grow0"><span class="label">Vision</span><div class="fw7">POV Study</div></div><button class="btn sm primary" data-act="pov">Start</button></section>`});
-{ const _rmp2 = raceMindPre; raceMindPre = r => _rmp2(r) + `<button class="btn ghost block" data-act="pov" data-k="${esc(venueKey(r.venue||r.name))}">POV Study · ${esc(r.venue||r.name)}</button>`; }
-{ const _osp = openSkillsPicker; let mo = null; openSkillsPicker = () => { _osp(); const add = () => { const at = overlay.querySelector('[data-skat="dry"][aria-pressed="true"]'); if (at && !$("#sk-pov")) at.closest(".field").insertAdjacentHTML("afterend", `<button class="btn ghost block" type="button" id="sk-pov" data-act="pov">POV Study</button>`); };
-    add(); if (mo) mo.disconnect(); mo = new MutationObserver(add); mo.observe(overlay, {childList:true, subtree:true}); }; }
 
 /* ============ Daily-use batch ============ */
 /* ----- Daily Check-In saves as you tap; after 5 pm today's sheet opens at Evening ----- */
@@ -309,9 +304,9 @@ function dqAutosave(){
   dqQueue = dqQueue.then(async () => { dqSnap = snap; dqQuiet = true; try { await saveDaily(ds); dqSaved = true; } finally { dqSnap = null; dqQuiet = false; } });
   return dqQueue;
 }
-{ const _odq = openDaily; openDaily = (ds, preset) => { _odq(ds, preset); ds = ds || todayKey(); dqSaved = false;
+function dqAutosaveStart(ds, preset){ ds = ds || todayKey(); dqSaved = false;
     const btn = overlay.querySelector('[data-act="savedaily"]'); if (btn) btn.hidden = true;
-    if (ds===todayKey() && new Date().getHours() >= 17 && !preset){ const e = $("#dq-eve"); if (e) setTimeout(() => e.scrollIntoView({block:"start"}), 0); } }; }
+    if (ds===todayKey() && new Date().getHours() >= 17 && !preset){ const e = $("#dq-eve"); if (e) setTimeout(() => e.scrollIntoView({block:"start"}), 0); } }
 { let tmr = null;
   const inDq = el => !!(el && el.closest && (el.closest("#overlay") || el.closest("#tpop")) && dqOpen());
   document.addEventListener("click", e => { if (!inDq(e.target)) return; const a = e.target.closest("[data-act]"); const act = a && a.dataset.act;
@@ -347,10 +342,11 @@ function crewListHtml(c){
   const chev = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
   return `<div class="crewlist">${ROLES.map(r => { const s = roleStatus(r.k, c); return `<button class="rolecard rolerow" data-act="role" data-k="${r.k}"><span class="ico">${roleIco(r.k)}</span><span class="grow"><b>${esc(r.name)}</b> <span class="muted">· ${esc(s.t||r.sub)}</span></span>${chev}</button>`; }).join("")}</div>`;
 }
-{ const _rr = renderRace; renderRace = () => { _rr(); view.insertAdjacentHTML("beforeend", `<section class="stack g8"><span class="label">Crew</span>${crewListHtml(current())}</section>`); }; }
-{ const _rt = renderTeam; renderTeam = c => { if (teamRole && ROLES.some(r=>r.k===teamRole)) return _rt(c); tab = "race"; lsSet("dh-tab", tab); renderRace(); }; }
-{ const _rnd = render; render = () => { _rnd(); if (tab==="team"){ const rb = $("#tab-race"); if (rb) rb.setAttribute("aria-selected", "true"); } }; }
+// crew pages sit under the Race tab
+function teamTabAria(){ if (tab==="team"){ const rb = $("#tab-race"); if (rb) rb.setAttribute("aria-selected", "true"); } }
 
+// start once every script has loaded, so each step of render() exists
+document.addEventListener("DOMContentLoaded", () => {
 render();
 Store.init().then(() => runShortcut());
 // resume an interrupted session
@@ -360,4 +356,5 @@ if (saved && saved.steps && (Date.now()-saved.startedAt) < 6*3600*1000){
   if (run.summary) drawSummary();
   else { const st = run.steps[run.idx]; if (st && st.secs!=null){ if (!run.paused && run.endAt){ run.remain = Math.max(1,(run.endAt-Date.now())/1000); } run.paused = true; run.endAt = null; } drawRunner(); startTick(); }
 } else if (saved) lsDel("dh-run");
+});
 if (window.PR_TEST) window.PR_EVAL = src => eval(src); // tests only: reach the app's own scope

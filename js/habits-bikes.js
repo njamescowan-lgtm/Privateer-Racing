@@ -58,8 +58,7 @@ function timePop(title, val, onDone){
 }
 
 /* ----- morning check-in: bed and wake times, habit tiles ----- */
-{ const _od = openDaily; openDaily = (ds, preset) => {
-    _od(ds, preset);
+function dqSleepTimes(ds, preset){
     ds = ds || todayKey(); const st = overlay._daily || {}; const days = monWeek(0);
     const sl = $("#dq-sleep"); if (!sl) return;
     const last = (Store.daily||[]).filter(x=>x.bed||x.wake).sort((a,b)=>b.date.localeCompare(a.date))[0] || {};
@@ -70,11 +69,13 @@ function timePop(title, val, onDone){
     const syncSleep = () => { const hrs = sleepHours(st); st.sleepH = hrs; $("#sb-times").innerHTML = timesHtml(); };
     $("#sb-times").addEventListener("click", e => { const b = e.target.closest("[data-sbt]"); if (!b) return; const k = b.dataset.sbt;
       timePop(k==="bed" ? "Bedtime last night" : "Woke up at", st[k] || last[k] || (k==="bed" ? tg.bed : tg.up), v => { st[k] = v; syncSleep(); }); });
-  }; }
+  }
 
 
 /* ----- weekly picture: habit grid, sleep chart, mood strips (Log → Progress) ----- */
-function habitRows(kind){
+/* habit rows with built-in names and hidden habits applied */
+function habitRows(kind){ return hpHabitRows(habitRowsBase(kind)); }
+function habitRowsBase(kind){
   if (kind==="life") return [{t:"Wake Up", on: wakeUp, tg: habTarget("wake")}].concat(HABITS.map(h => ({t:h.s, k:h.k, on: ds => habDone(dailyFor(ds), h.k), tg: habTarget(h.k)})))
     .concat([{t:"Meditation", on: ds => (Store.mind||[]).some(m=>m.date===ds && isMed(m)), mini: ds => medMini(ds), tg: mindGoal()}],
             Life.habits.map(h => ({t:h.t, k:h.k, act:"lifeday", on: ds => lifeDone(ds, h.k), mini: ds => lifeMini(ds, h.k), tg: h.tg})));
@@ -149,24 +150,22 @@ function bindBikeChips(id, onPick){
   box.addEventListener("click", e => { const b = e.target.closest("[data-bk]"); if (!b) return; const v = b.dataset.bk || null; box.querySelectorAll("[data-bk]").forEach(x=>x.setAttribute("aria-pressed", String((x.dataset.bk||null)===v))); onPick(v); });
 }
 /* activity form: one-tap bike chips, default to the last bike used for that kind of ride */
-{ const _oa2 = openActivity; openActivity = o => {
-    _oa2(o); const sel = $("#ac-bike"); const box = $("#ac-ride"); if (!box || $("#ac-bikechips")) return;
+function acBikeChips(o){ const sel = $("#ac-bike"); const box = $("#ac-ride"); if (!box || $("#ac-bikechips")) return;
     const ex = o && o.editId ? Store.sessions.find(x=>x.id===o.editId) : null;
     const cur = ex ? (ex.bike||null) : defaultBike("ride");
     if (sel){ sel.value = cur || ""; sel.closest(".field").style.display = "none"; }
     const old = box.firstElementChild && !box.firstElementChild.classList.contains("field") && /Garage/.test(box.firstElementChild.textContent) ? box.firstElementChild : null; if (old) old.remove();
     box.insertAdjacentHTML("afterbegin", `<div class="field"><label>Bike</label>${bikeChips("ac-bikechips", cur)}</div>`);
     bindBikeChips("ac-bikechips", v => { if (sel) sel.value = v || ""; });
-  }; }
+  }
 /* commute and power-test sheet: same chips, default to the last commute bike */
-{ const _ocm = openCommute; openCommute = o => {
-    _ocm(o); const f = $("#comform"); if (!f) return;
+function commuteBikeChips(o){ const f = $("#comform"); if (!f) return;
     const ex = o && o.editId ? Store.sessions.find(x=>x.id===o.editId) : null;
     overlay._cbike = ex ? (ex.bike||null) : defaultBike("commute");
     const anchor = $("#cm-assist").closest(".field");
     anchor.insertAdjacentHTML("beforebegin", `<div class="field"><label>Bike</label>${bikeChips("cm-bike", overlay._cbike)}</div>`);
     bindBikeChips("cm-bike", v => { overlay._cbike = v; });
-  }; }
+  }
 
 /* mechanic cards work on one bike at a time */
 let mechBikeId = null;
@@ -174,8 +173,7 @@ function mechBike(){ const bs = liveBikes(); return bs.find(b=>b.id===mechBikeId
 function mechBikeRow(){ const bs = liveBikes(); if (bs.length < 2) return ""; const cur = mechBike(); return `<div class="daychips">${bs.map(b=>`<button type="button" data-act="mechbike" data-id="${esc(b.id)}" aria-pressed="${cur && cur.id===b.id}">${esc(b.name)}</button>`).join("")}</div>`; }
 
 /* bike sheet: photo, type list, per-bike tyres and setups */
-{ const _ob = openBike; openBike = id => {
-    _ob(id);
+function bikeSheetExtras(id){
     const b = overlay._bike; const form = $("#bikeform"); if (!form || !b) return;
     const ts = $("#bk-type"); if (ts){ ts.innerHTML = BIKE_TYPES.map(t=>`<option ${b.type===t?"selected":""}>${t}</option>`).join(""); }
     form.insertAdjacentHTML("afterbegin", `<div class="stack g8"><img id="bk-img" alt="${esc(b.name||"Bike")}" style="width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:16px;background:var(--surface2)" ${b.photo?"":"hidden"}><label class="btn sm ghost self-start" for="bk-ph">${b.photo?"Change photo":"+ Add photo"}</label><input id="bk-ph" type="file" accept="image/*" hidden></div>`);
@@ -194,12 +192,11 @@ function mechBikeRow(){ const bs = liveBikes(); if (bs.length < 2) return ""; co
       if (svc) svc.closest(".card").insertAdjacentHTML("beforebegin", html); else form.querySelector('[type="submit"]').insertAdjacentHTML("beforebegin", html);
       if (!form.querySelector('[data-act="bikeretire"]')) form.querySelector('[type="submit"]').insertAdjacentHTML("afterend", `<button type="button" class="btn sm ghost" data-act="bikeretire" data-id="${esc(b.id)}">Retire this bike (keeps its history)</button>`);
     }
-  }; }
-{ const _cb = collectBike; collectBike = () => { const isNew = overlay._bike && !overlay._bike.id; const b = _cb(); if (b && isNew && (b.type==="E-cargo" || b.type==="MonsterCross")) b.services = (b.type==="E-cargo" ? ECARGO_SERVICES : MONSTERCROSS_SERVICES).map(s=>Object.assign({}, s, {last:null})); return b; }; }
+  }
+// a new e-cargo or monstercross bike starts with its own service list
+function withTypeServices(b, isNew){ if (b && isNew && (b.type==="E-cargo" || b.type==="MonsterCross")) b.services = (b.type==="E-cargo" ? ECARGO_SERVICES : MONSTERCROSS_SERVICES).map(s=>Object.assign({}, s, {last:null})); return b; }
 /* garage cards show the photo */
-{ const _gh = garageHtml; garageHtml = () => { let h = _gh(); liveBikes().forEach(b => { if (!b.photo) return; const k = `data-act="bike" data-id="${esc(b.id)}" style="text-align:left;width:100%">`; h = h.replace(k, k + `<img data-bikeph="${esc(b.photo)}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:var(--surface2)">`); }); return h; }; }
 async function hydrateBikePhotos(){ for (const im of document.querySelectorAll("img[data-bikeph]")){ if (im.src) continue; const u = await photoUrl(im.dataset.bikeph); if (u) im.src = u; } }
-{ const _rd = render; render = (...a) => { const r = _rd(...a); hydrateBikePhotos(); return r; }; }
 TEAM.clicks.push(async (a, t) => {
   if (a==="mechbike"){ mechBikeId = t.dataset.id; render(); return true; }
   if (a==="bikeretire"){ const b = Store.bikes.find(x=>x.id===t.dataset.id); if (b){ await Store.put("bikes", Object.assign({}, b, {retired:todayKey()})); closeOverlay(); toast(`${b.name} retired. Its rides and history stay in your log.`); } return true; }
@@ -243,24 +240,23 @@ function bandSheet(){ overlay.querySelectorAll(".sheethead[data-plate]:not([data
   plate.innerHTML = `<span class="shico">${typeof LICO !== "undefined" && LICO[k] ? lico(k, 38) : ico(k, 38)}</span>`;
   h2.removeAttribute("style"); h2.className = "shname" + (h2.textContent.trim().length > 14 ? " long" : ""); tx.classList.add("shtx"); plate.append(tx);
   h.prepend(top, plate); }); }
-new MutationObserver(() => bandSheet()).observe(overlay, {childList:true, subtree:true});
 /* confidence belongs to a ride, not the day */
 { const i = TEAM.daily.findIndex(q => q.k==="conf"); if (i>=0) TEAM.daily.splice(i, 1); }
-{ const _od2 = openDaily; openDaily = (ds, preset) => { _od2(ds, preset); overlay.querySelectorAll("[data-dq]").forEach(g => tintScale(g, g.dataset.dq)); bandSheet(); }; }
-{ const _ock = openCheckin; openCheckin = wk => { _ock(wk); overlay.querySelectorAll("[data-q]").forEach(g => tintScale(g, g.dataset.q)); bandSheet(); }; }
-{ const _oa3 = openActivity; openActivity = o => {
-    _oa3(o); const box = $("#ac-ride"); if (!box || $("#ac-conf")) return;
+function dqTint(ds, preset){ overlay.querySelectorAll("[data-dq]").forEach(g => tintScale(g, g.dataset.dq)); bandSheet(); }
+function checkinTint(wk){ overlay.querySelectorAll("[data-q]").forEach(g => tintScale(g, g.dataset.q)); bandSheet(); }
+function acConfidence(o){ const box = $("#ac-ride"); if (!box || $("#ac-conf")) return;
     const ex = o && o.editId ? Store.sessions.find(x=>x.id===o.editId) : null; let conf = ex ? ex.conf||null : null;
     box.insertAdjacentHTML("beforeend", `<div class="field"><label>Confidence on the bike</label><div class="scale" id="ac-conf">${[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}" aria-pressed="${conf===n}">${n}</button>`).join("")}</div><div class="scalelbl"><span>Low</span><span>High</span></div></div>`);
     tintScale($("#ac-conf"), "conf");
     $("#ac-conf").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = Number(b.dataset.v); conf = conf===v ? null : v; $("#ac-conf").querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(Number(x.dataset.v)===conf))); });
     $("#actform").addEventListener("submit", () => { overlay._rideConf = conf; }, true);
-  }; }
-{ const _put2 = Store.put.bind(Store); Store.put = async (coll, obj) => {
+  }
+// a quick-logged ride carries the confidence picked on the Log Activity sheet
+function rideConfBefore(coll, obj){
     if (coll==="sessions" && overlay._rideConf !== undefined && obj && obj.w && obj.quick){ const c = overlay._rideConf; overlay._rideConf = undefined; const ride = RIDE_TYPES.includes(obj.act) || obj.w==="S"; obj = Object.assign({}, obj, {conf: ride ? c : null}); }
-    return _put2(coll, obj);
-  }; }
-{ const _ad3 = actDetails; actDetails = s => { let h = _ad3(s); if (s.conf){ const row = `<span>Confidence</span><span>${esc(s.conf)} / 5</span>`; h = h.includes('<div class="kv">') ? h.replace('<div class="kv">', `<div class="kv">${row}`) : `<div class="kv">${row}</div>` + h; } return h; }; }
+    return obj;
+}
+function withConfidence(s, h){ if (s.conf){ const row = `<span>Confidence</span><span>${esc(s.conf)} / 5</span>`; h = h.includes('<div class="kv">') ? h.replace('<div class="kv">', `<div class="kv">${row}`) : `<div class="kv">${row}</div>` + h; } return h; }
 
 /* ----- generic day-range pictures (7 or 28 days) ----- */
 const lastNDays = n => Array.from({length:n}, (_,i)=>ymd(addDays(new Date(), i-(n-1))));
@@ -356,7 +352,7 @@ async function routeRideNotes(s, before){
 TEAM.home.psych.push({o:12, fn:c => todosFor("psych").length ? todoCard("psych", "From Your Rides") : ""});
 /* flow days: a good-day marker in the evidence bank and the psych status */
 const flowDays = n => Store.sessions.filter(s => rideNotesOf(s).includes("flow") && s.date >= ymd(addDays(new Date(), -n))).length;
-{ const _ev = evidence; evidence = () => { const out = _ev(); const f = flowDays(28); if (f) out.unshift({t:`${f} flow day${f>1?"s":""} in the last 4 weeks`}); return out; }; }
+function withFlowDays(out){ const f = flowDays(28); if (f) out.unshift({t:`${f} flow day${f>1?"s":""} in the last 4 weeks`}); return out; }
 /* ============ Riding goals (secondary: they never change the plan) + headline race ============ */
 COLLS.push("rgoals");
 const headlineRace = () => { const rs = racesSorted().filter(r => raceDay(r) >= ymd(new Date()));
@@ -417,7 +413,7 @@ TEAM.clicks.push(async (a, t) => {
   return false;
 });
 /* header countdown: the headline race, unless another race is inside a week */
-{ const _r = render; render = (...a) => { const out = _r(...a); try { const hr = $("#hdrRace"), hl = Store.ready && headlineRace(), nr = Store.ready && nextRace(); const r = nr && hl && nr.id!==hl.id && daysTo(nr.date) <= 7 ? nr : (hl || nr); if (hr && r){ const d = daysTo(r.date); hr.classList.toggle("flagged", d <= 7); hr.innerHTML = `${d<=7?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SKULL_P}"/></svg>`:""}<span>${esc(raceShort(r))}</span><b>${d<=0?"Race Day":d+" d"}</b>`; hr.hidden = false; } } catch(e){} return out; }; }
+function hdrRaceDraw(){ try { const hr = $("#hdrRace"), hl = Store.ready && headlineRace(), nr = Store.ready && nextRace(); const r = nr && hl && nr.id!==hl.id && daysTo(nr.date) <= 7 ? nr : (hl || nr); if (hr && r){ const d = daysTo(r.date); hr.classList.toggle("flagged", d <= 7); hr.innerHTML = `${d<=7?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SKULL_P}"/></svg>`:""}<span>${esc(raceShort(r))}</span><b>${d<=0?"Race Day":d+" d"}</b>`; hr.hidden = false; } } catch(e){} }
 
 
 TEAM.clicks.push(async (a, t) => {
@@ -443,7 +439,7 @@ function openEvening(ds){ openDaily(ds); }
 const DQ_WORDS = Object.assign({mood:["low","meh","okay","good","great"]}, SCALE_WORDS);
 const dqWord = (k, v) => v ? (DQ_WORDS[k] || DQ_WORDS.mood)[v-1] : "";
 function dqClock(t, ghost){ if (!t){ if (!ghost) return `<b class="dqnone">--:--</b>`; const g = clock12(ghost).split(" "); return `<b class="dqghost">${esc(g[0])}<em>${esc(g[1]||"")}</em></b>`; } const c = clock12(t).split(" "); return `<b>${esc(c[0])}<em>${esc(c[1]||"")}</em></b>`; }
-{ const _odp = openDaily; openDaily = (ds, preset) => { _odp(ds, preset); ds = ds || todayKey();
+function dqPlate(ds, preset){ ds = ds || todayKey();
     const sh = overlay.querySelector(".sheet"), head = overlay.querySelector(".sheethead"), note = $("#dq-note"); if (!sh || !head || !note) return;
     sh.classList.add("dqsheet"); const st = overlay._daily || {}, d = parseYmd(ds), today = todayKey();
     const nav = head.querySelector(".dqnav"), back = head.querySelector(".dqtoday"); nav.querySelector(".label").remove();
@@ -476,13 +472,12 @@ function dqClock(t, ghost){ if (!t){ if (!ghost) return `<b class="dqnone">--:--
     // Note row carries the niggle link
     const nf = note.closest(".field"), nr = overlay.querySelector('[data-act="dniggle"]'), nrow = nr && nr.closest(".row");
     if (nr){ const lr = document.createElement("div"); lr.className = "dqlrow"; const lb = nf.querySelector("label"); lb.before(lr); lr.append(lb, nr); const t = nrow.querySelector(".muted"); if (t && t.textContent.trim()) nf.append(t); nrow.remove(); }
-  }; }
+  }
 /* ----- Settings sheet (gear) and the season grid on the Plan tab ----- */
 TEAM.clicks.push(async (a) => { if (a==="settings"){ openSettings(); return true; } return false; });
-{ const _rcal = renderCal; renderCal = c => { _rcal(c); if (planView!=="history") view.insertAdjacentHTML("beforeend", phaseLineCard(c) + seasonGridCard(c)); }; }
 /* ============ Title Case: every title and subtitle (house style) ============ */
 const TC_SMALL = new Set("a an the and but or nor for so yet as at by in of on per to via vs with from into onto".split(" "));
-const TC_KEEP = new Set("min h s km kg lb psi x e.g. i.e. am pm".split(" "));
+const TC_KEEP = new Set("min h s m mm cm km mg ml kg lb psi m:ss x e.g. i.e. am pm".split(" ")); // units stay lower case
 function titleCase(str){
   const words = str.split(/(\s+)/); const real = words.map((w,i)=>i).filter(i => /\S/.test(words[i]));
   const first = real[0], last = real[real.length-1];
@@ -508,6 +503,13 @@ function tcApply(root){
   });
   if (root.querySelectorAll) root.querySelectorAll("#ac-type optgroup").forEach(g => { const t = titleCase(g.label); if (t!==g.label) g.label = t; });
 }
-new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType===1) tcApply(n); else if (n.nodeType===3 && n.parentElement) tcApply(n.parentElement); }))).observe(document.body, {childList:true, subtree:true});
+/* The one page watcher. After anything is drawn: Race Plate sheet heads, Title Case on headings and labels
+   (move names double as log keys, so they are cased on screen, not in the data), then one orange button per screen. */
+let paintQ = 0;
+new MutationObserver(ms => {
+  bandSheet();
+  ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType===1) tcApply(n); else if (n.nodeType===3 && n.parentElement) tcApply(n.parentElement); }));
+  if (!paintQ) paintQ = requestAnimationFrame(() => { paintQ = 0; markPrimary(); });
+}).observe(document.body, {childList:true, subtree:true});
 tcApply(document.body);
 

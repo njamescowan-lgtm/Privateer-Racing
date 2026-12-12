@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "dh-v117"; // keep in step with VERSION in sw.js
+const APP_VERSION = "dh-v118"; // keep in step with VERSION in sw.js
 /* ============ Helpers ============ */
 const $ = (s, r=document) => r.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -114,6 +114,7 @@ const Store = {
     if (d && ls && (ls.savedAt||0) > (d.savedAt||0)) d = ls;
     d = d || {};
     COLLS.forEach(cn => this[cn] = d[cn]||[]); this.settings = Object.assign({offset:0}, d.settings||{});
+    await Life.load(); // personal habits live in their own store
   },
   async saveLocal(){
     const d = {settings:this.settings, savedAt:Date.now()}; COLLS.forEach(cn => d[cn] = this[cn]);
@@ -121,7 +122,14 @@ const Store = {
     let idb = true; try { await IDB.set("kv", "data", d); } catch(e){ idb = false; console.warn("IndexedDB save failed", e); }
     saveResult(idb || ls);
   },
+  // form hooks run around every save, in this order: ride confidence, crash causes, save, crash routing
   async put(coll, obj){
+    obj = crashCauseBefore(coll, rideConfBefore(coll, obj));
+    const id = await this.putRaw(coll, obj);
+    await crashCauseAfter(coll, id);
+    return id;
+  },
+  async putRaw(coll, obj){
     const id = obj.id || (Date.now().toString(36) + Math.random().toString(36).slice(2,6));
     const data = JSON.parse(JSON.stringify(Object.assign({}, obj, {id, updatedAt:Date.now()})));
     const arr = this[coll]; const i = arr.findIndex(x=>x.id===id); if (i>=0) arr[i]=data; else arr.push(data); await this.saveLocal(); render();

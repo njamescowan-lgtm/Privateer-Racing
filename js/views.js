@@ -3,12 +3,16 @@
 let dqSnap = null, dqQuiet = false;
 const dqField = id => dqSnap ? dqSnap[id] : ($("#"+id) ? $("#"+id).value : undefined);
 function dqStreakToast(){ const s = dailyStreakInfo(); toast(s.n>1 ? `Aligned · ${s.n} days running${s.graceNow?" · grace day used":""}` : "Aligned"); }
-async function saveDaily(ds){
+/* Daily Alignment save: the weigh-in first, then the day */
+async function saveDaily(ds){ await saveWeighIn(ds); return saveDailyBase(ds); }
+async function saveDailyBase(ds){
   const st = overlay._daily || {}; const ex = dailyFor(ds), nv = dqField("dq-note");
   const doc = Object.assign({}, ex||{}, st, {id: ex ? ex.id : "d"+ds.replace(/-/g,""), date:ds, note: nv!=null ? String(nv).trim() : ((ex||{}).note||""), savedAt: ex ? ex.savedAt : Date.now()});
   try { await Store.put("daily", doc); if (!dqQuiet){ closeOverlay(); dqStreakToast(); } } catch(e){ toast("Couldn't save. Try again."); }
 }
-function openDaily(ds, preset){
+/* Daily Alignment: the base sheet, then each layer in order (weight, sleep tiles, colour scales, date plate, autosave, panes) */
+function openDaily(ds, preset){ openDailyBase(ds, preset); dqWeightField(ds, preset); dqSleepTimes(ds, preset); dqTint(ds, preset); dqPlate(ds, preset); dqAutosaveStart(ds, preset); dqPanes(ds, preset); }
+function openDailyBase(ds, preset){
   ds = ds || todayKey(); const ex = dailyFor(ds) || {};
   const last = (Store.daily||[]).slice().sort((a,b)=>b.date.localeCompare(a.date))[0] || {};
   const st = Object.assign({sleepH: ex.sleepH ?? null}, ex, preset||{});
@@ -33,7 +37,9 @@ const view = $("#view");
 document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => { if (b.dataset.tab==="team") teamRole = null; tab = b.dataset.tab; lsSet("dh-tab", tab); render(); window.scrollTo(0,0); }));
 tab = lsGet("dh-tab", "today"); logSub = lsGet("dh-logsub", "log");
 
-function render(){
+/* every redraw: next motto on opening Weekly, the screen, bike photos, header race countdown, Race tab lit on crew pages */
+function render(){ mottoTick(); renderBase(); hydrateBikePhotos(); hdrRaceDraw(); teamTabAria(); }
+function renderBase(){
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab===tab)));
   const c = current();
   $("#hdrSub").textContent = c.phase==="M" ? (c.title||"Race season") : `Phase ${c.phase} · Week ${c.n}`;
@@ -62,7 +68,7 @@ function renderToday(c){
   h += `<section class="phasehead g8">
     <div class="phaseline"><span>${c.phase==="M" ? `<b>${esc(c.title||"Race season")}</b>` : `<b>${esc(PHASES[c.phase])}</b> · Week ${progNo} of ${PROG_WKS}`}</span><span class="num">${c.before ? `Starts ${fmtDow(START)}` : fmtRange(c.weekStart, weekEnd)}</span></div>
     ${c.phase!=="M" ? `<div class="season" aria-label="Season progress: week ${progNo} of ${PROG_WKS}">${seasonBars}</div>` : ""}
-  </section>`;
+  </section>${tipHtml()}`;
 
   h += briefCard(c);
   // banners
@@ -83,7 +89,7 @@ function renderToday(c){
     <div class="week3" style="grid-template-columns:repeat(${letters.length},1fr) 40px">${letters.map(L => {
       const s = wkSessions.filter(x=>x.w===L).sort(byDate)[0];
       return `<button class="wtile ${s?"done":""}" data-act="preview" data-w="${L}">${s?`<span class="wax" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${SKULL_P}"/></svg></span>`:""}<span class="L">${ico(letterIco(L), 30)}</span><span class="t">${esc((L==="AC"?"A+C":L)+" · "+workoutDef(L,ctx).name)}</span>${s ? `<span class="st">✓ ${esc(DOW[parseYmd(s.date).getDay()])}</span>` : ""}</button>`;}).join("")}${flagPole(letters.length ? doneL.size/letters.length : 0)}</div></section>`;
-  h += checkinRow(c);
+  h += checkinRow(c) + weeklyRow();
   h += commuteCard(c);
 
   h += `<details class="more"><summary>More This Week</summary><div class="stack" style="margin-top:12px">${briefMore(c)}${commuteLoadCard(c)}`;
@@ -190,16 +196,16 @@ function weightCard(){
   return `<section class="card stack" id="wtcard"><div class="row between"><span class="label">Race Weight</span><span class="small muted">${pace ? `<span class="status${pace.ok?"":" soon"}">${pace.ok?"On Pace":"Behind"}</span> ` : ""}${now?`${now} kg`:""}${now && togo!=null?" · ":""}${togo==null?"":togo<=0?"At race weight":`${togo} kg to go`}</span></div>
     ${weightChart(ws, goal, all)}<div class="tglist">${tgStepRow("wt", "Goal")}</div></section>`;
 }
-{ const _odw = openDaily; openDaily = (ds, preset) => { _odw(ds, preset); ds = ds || todayKey();
+function dqWeightField(ds, preset){ ds = ds || todayKey();
     const ex = (Store.weights||[]).find(w => w.id===`wt-${ds}-ci`); const f = overlay.querySelector(".field"); if (!f || !overlay.querySelector("#dq-note")) return;
-    f.insertAdjacentHTML("afterend", `<div class="field"><label for="dq-wt">Body Weight (kg)</label><input id="dq-wt" type="number" inputmode="decimal" step="0.1" min="40" max="150" value="${esc(ex?ex.kg:"")}" placeholder="${esc(Store.settings.weight||"")}"></div>`); }; }
-{ const _sdw = saveDaily; saveDaily = async ds => { const wv = dqField("dq-wt"); const v = wv!=null && String(wv).trim()!=="" ? Number(wv) : 0;
+    f.insertAdjacentHTML("afterend", `<div class="field"><label for="dq-wt">Body Weight (kg)</label><input id="dq-wt" type="number" inputmode="decimal" step="0.1" min="40" max="150" value="${esc(ex?ex.kg:"")}" placeholder="${esc(Store.settings.weight||"")}"></div>`); }
+// the morning weigh-in from Daily Alignment goes to the weights log
+async function saveWeighIn(ds){ const wv = dqField("dq-wt"); const v = wv!=null && String(wv).trim()!=="" ? Number(wv) : 0;
     if (v >= 40 && v <= 150){ const kg = Math.round(v*10)/10, id = `wt-${ds}-ci`, ex = (Store.weights||[]).find(w => w.id===id); const n = new Date();
       const time = ex ? ex.time : ds===todayKey() ? `${String(n.getHours()).padStart(2,"0")}:${String(n.getMinutes()).padStart(2,"0")}` : null;
       if (!ex || ex.kg !== kg) await Store.put("weights", {id, date:ds, time, kg, savedAt: ex ? ex.savedAt : Date.now()});
       const latest = (Store.weights||[]).slice().sort((a,b)=>(b.date+(b.time||"")).localeCompare(a.date+(a.time||"")))[0];
-      if (latest && latest.kg !== Number(Store.settings.weight)) await Store.setSettings({weight: latest.kg}); }
-    return _sdw(ds); }; }
+      if (latest && latest.kg !== Number(Store.settings.weight)) await Store.setSettings({weight: latest.kg}); } }
 let progWk = null;
 const wtOfDay = ds => { const w = (Store.weights||[]).filter(x => x.date===ds && x.kg).sort((a,b)=>(a.time||"").localeCompare(b.time||""))[0]; return w ? w.kg : null; };
 const SKULL_P = "M12 2C7 2 4 5.5 4 10c0 2.6 1.2 4.6 3 5.8V19h2v2h2v-2h2v2h2v-2h2v-3.2c1.8-1.2 3-3.2 3-5.8 0-4.5-3-8-8-8zm-3.5 8.5a2 2 0 110-4 2 2 0 010 4zm7 0a2 2 0 110-4 2 2 0 010 4z";
@@ -402,7 +408,7 @@ function settingsHtml(){
   let h = "";
   h += `<section class="card stack"><h3 class="t22">Backup</h3><div class="small muted">${Store.settings.lastBackup?`Last backup: ${esc(fmtDow(new Date(Store.settings.lastBackup)))}`:"No backup yet"}</div>
     <div class="row wrap"><button class="btn sm primary" data-act="backup">Save backup file</button><label class="btn sm ghost" for="restore-file">Restore from file</label><input id="restore-file" type="file" accept=".txt,.json,text/plain,application/json" hidden></div><div id="restorebox"></div></section>
-    <section class="card stack"><h3 class="t22">Safety Copies</h3><div id="snaplist" class="stack g6"></div></section>`;
+    ${mottosCard()}<section class="card stack"><h3 class="t22">Safety Copies</h3><div id="snaplist" class="stack g6"></div></section>`;
   h += exportCard();
   h += `<div class="small muted tc">Version ${esc(APP_VERSION.replace(/^dh-v/,""))}</div>`;
   return h;
@@ -416,7 +422,9 @@ function openSheet(html){ overlay.innerHTML = `<div class="sheet" role="dialog" 
 const closeBtn = `<button class="iconbtn" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
 
 let previewSets = null;
-function openPreview(L){
+/* workout preview, then the skills-day extras */
+function openPreview(L){ openPreviewBase(L); previewResetBtn(L); previewSkillsPick(L); }
+function openPreviewBase(L){
   const c = current();
   const ctx = ctxOf(c);
   if (L==="I"){
@@ -505,7 +513,9 @@ function sessionTitle(s){
   return (W[s.w]||MAINT.B).name;
 }
 function sessionTag(s){ if (s.w==="X") return actType(s.act).tag; if (s.w==="I") return "Int"; if (s.w==="S") return "Skills"; if (s.w==="AC") return "A+C"; return s.w; }
-function actDetails(s){
+/* session details: commute rows or the base rows, then ride debrief and confidence */
+function actDetails(s){ let h = commuteDetails(s); if (h === null) h = actDetailsBase(s); return withConfidence(s, withRideDebrief(s, h)); }
+function actDetailsBase(s){
   const rows = [];
   if (s.w==="X" || s.w==="S"){
     if (s.bike){ const b = Store.bikes.find(x=>x.id===s.bike); if (b) rows.push(["Bike", b.name]); }
@@ -532,7 +542,9 @@ function actTiles(sel){
   return `<div id="ac-tiles" class="stack g12">${recent.length ? grp("Recent", recent) : ""}${grp("Ride", ride)}${grp("Train", other)}
     <details class="ref"><summary>Mind And Program</summary><div class="stack" style="gap:12px;margin-top:10px">${grp("Mind", mind)}${grp("Program", prog)}</div></details></div>`;
 }
-function openActivity(o){
+/* Log Activity: commutes go to their own sheet; otherwise the base form, then bike chips, confidence and the Setup Testing link */
+function openActivity(o){ if (acIsCommute(o)) return openCommute(o); openActivityBase(o); acCommuteSwitch(o); acBikeChips(o); acConfidence(o); acSetupTestLink(o); }
+function openActivityBase(o){
   const c = current();
   const ex = o.editId ? Store.sessions.find(x=>x.id===o.editId) : null;
   const progOpts = (c.phase==="M" ? ["AC","B"] : ["A","B","C"]).concat(["S","I"]);
@@ -639,7 +651,9 @@ const planIco = L => L==="S" ? "trail" : letterIco(L);
 let calMonth = null, calSel = null;
 let planView = lsGet("dh-planview", "week"), planWkOff = 0;
 const planSeg = () => `<div class="pghead">${slashTtl("Plan")}<div class="seg" role="tablist" style="display:flex">${[["week","Week"],["month","Month"],["history","History"]].map(([v,t])=>`<button data-act="planview" data-v="${v}" aria-pressed="${planView===v}">${t}</button>`).join("")}</div></div>`;
-function renderCal(c){
+/* Plan tab, then the season bar and grid (not on History) */
+function renderCal(c){ renderCalBase(c); if (planView!=="history") view.insertAdjacentHTML("beforeend", phaseLineCard(c) + seasonGridCard(c)); }
+function renderCalBase(c){
   if (planView==="history") return renderHistory();
   if (planView !== "month") return renderWeekPlan(c);
   const today = new Date();

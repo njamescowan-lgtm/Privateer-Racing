@@ -144,7 +144,9 @@ function commuteLoadCard(c){
   const wl = weekLoad(c.wk);
   return `<section class="card stack g6"><span class="label">Training load · this week</span><div class="small"><b>${wl.comMin} min</b> commuting + <b>${wl.sessMin} min</b> training = load <b class="num">${wl.load}</b>${wl.avg?` <span class="muted">(4-week avg ${Math.round(wl.avg)})</span>`:""}</div></section>`;
 }
-function openCommute(o){
+/* commute sheet, then bike chips */
+function openCommute(o){ openCommuteBase(o); commuteBikeChips(o); }
+function openCommuteBase(o){
   const ex = o.editId ? Store.sessions.find(x=>x.id===o.editId) : null;
   const lc = lastCommute();
   const kind = ex ? ex.act : (o.w==="ptest" ? "ptest" : "commute");
@@ -183,16 +185,15 @@ async function commuteSame(){
   try { await Store.put("sessions", doc); toast(`Commute logged · ${Math.round(doc.dur/60)} min`); } catch(err){ toast("Couldn't save. Try again."); }
 }
 /* route commute and power-test logging to the short sheet */
-{ const _oa = openActivity; openActivity = o => {
-    const ex = o && o.editId ? Store.sessions.find(x=>x.id===o.editId) : null;
-    if (!(o && o.full) && ((ex && ex.w==="X" && ["commute","ptest"].includes(ex.act)) || (!ex && o && ["commute","ptest"].includes(o.w)))) return openCommute(o);
-    _oa(o);
-    const ts = $("#ac-type"); if (ts && !ex) ts.addEventListener("change", () => { if (["commute","ptest"].includes(ts.value)) openCommute({w:ts.value, date:$("#ac-date").value}); });
-  }; }
-{ const _ad = actDetails; actDetails = s => {
+// commutes and power tests open the one-tap commute sheet instead (unless the full form was asked for)
+function acIsCommute(o){ const ex = o && o.editId ? Store.sessions.find(x=>x.id===o.editId) : null;
+  return !(o && o.full) && ((ex && ex.w==="X" && ["commute","ptest"].includes(ex.act)) || (!ex && o && ["commute","ptest"].includes(o.w))); }
+function acCommuteSwitch(o){ const ex = o && o.editId ? Store.sessions.find(x=>x.id===o.editId) : null;
+  const ts = $("#ac-type"); if (ts && !ex) ts.addEventListener("change", () => { if (["commute","ptest"].includes(ts.value)) openCommute({w:ts.value, date:$("#ac-date").value}); }); }
+function commuteDetails(s){
     if (s.w==="X" && ["commute","ptest"].includes(s.act)){ const rows = []; if (s.watts) rows.push(["Average watts", `${s.watts} W`]); if (s.assist) rows.push(["Assist", assistName(s.assist)]); if (s.rpe) rows.push(["Effort", `${s.rpe} / 10`]);
       return rows.length ? `<div class="kv">${rows.map(r=>`<span>${esc(r[0])}</span><span>${esc(r[1])}</span>`).join("")}</div>` : ""; }
-    return _ad(s); }; }
+    return null; }
 function ptestCard(){
   const ts = Store.sessions.filter(s => s.w==="X" && s.act==="ptest" && s.watts).sort((a,b)=>a.date.localeCompare(b.date));
   let h = `<section class="card stack"><div class="row between"><h3 class="t22">Power test</h3><button class="btn sm ghost" data-act="quicklog" data-w="ptest">+ Test</button></div>`;
@@ -232,7 +233,9 @@ function resetSteps(cue){
   S.push({t:"Spot It", d:"Eyes on the exit or the landing. Hold them there.", secs:5, buzz:[60,40,60]});
   return S;
 }
-function openReset(o){
+/* drop-in reset, then the Line Plan picker or the chosen plan */
+function openReset(o){ o = o || {}; openResetBase(o); resetPlanSetup(o); }
+function openResetBase(o){
   o = o || {};
   const r = o.race ? Store.races.find(x=>x.id===o.race) : null;
   const sec = r ? (r.sections||[]).find(s=>s.cue) : null;
@@ -249,7 +252,9 @@ function openReset(o){
   resetRun = {steps, total, i:-1, t:null, cue};
 }
 function resetStop(){ if (resetRun && resetRun.t){ clearInterval(resetRun.t); resetRun.t = null; } }
-function resetGo(){
+/* drop-in reset; a Line Plan run ends on Commit */
+function resetGo(){ resetGoBase(); resetGoPlan(); }
+function resetGoBase(){
   if (!resetRun) return; resetStop(); ensureAudio(); lockScreen();
   const R = resetRun; const t0 = Date.now(); R.i = -1; const go = $("#rs-go"); if (go) go.style.display = "none";
   const ends = []; let acc = 0; R.steps.forEach(s => { acc += s.secs; ends.push(acc); });
@@ -264,9 +269,7 @@ function resetGo(){
 }
 const resetBtn = (race, label) => `<button class="btn ghost block" data-act="reset"${race?` data-id="${esc(race)}"`:""}>${label||"Drop-in reset · 60 s"}</button>`;
 TEAM.home.psych.push({o:15, fn:c => `<section class="card stack"><span class="label">Drop-in reset</span>${resetBtn()}</section>`});
-{ const _rmp = raceMindPre; raceMindPre = r => _rmp(r).replace('<button class="btn ghost block" data-act="evidence">', resetBtn(r.id, "Drop-in reset at the gate · 60 s") + '<button class="btn ghost block" data-act="evidence">'); }
-{ const _rph = racePracticeHtml; racePracticeHtml = r => resetBtn(r.id, "Drop-in reset before your run · 60 s") + _rph(r); }
-{ const _op = openPreview; openPreview = L => { _op(L); if (L==="S"){ const g = overlay.querySelector('[data-act="start"][data-w="S"]'); if (g) g.insertAdjacentHTML("afterend", resetBtn(null, "Drop-in reset before a scary drill · 60 s")); } }; }
+function previewResetBtn(L){ if (L==="S"){ const g = overlay.querySelector('[data-act="start"][data-w="S"]'); if (g) g.insertAdjacentHTML("afterend", resetBtn(null, "Drop-in reset before a scary drill · 60 s")); } }
 
 /* ----- quick debrief for any ride ----- */
 COLLS.push("rdebriefs");
@@ -307,21 +310,20 @@ function openRideDebrief(sid){
   });
 }
 // a Wheel Gazing note sets vision as the skill focus when it's the newest signal
-{ const _lv = latestFocus; latestFocus = () => {
-    const rf = _lv(); const at = Store.settings.visionAt || 0;
+function visionFocus(rf){
+    const at = Store.settings.visionAt || 0;
     if (at && (!rf || at > ((rf.race.debrief||{}).at || 0)) && (Date.now()-at) < 42*86400000) return {race:{name:"latest ride", venue:"ride", debrief:{at}}, focus:[RD_FOCUS.vision], ride:1};
     return rf;
-  }; }
+}
 // the newest debrief (race or ride) sets the skill focus
-{ const _lf = latestFocus; latestFocus = () => {
-    const rf = _lf();
+function rideDebriefFocus(rf){
     const rd = (Store.rdebriefs||[]).filter(d => (d.work||[]).length).sort((a,b)=>(a.at||0)-(b.at||0)).pop();
     if (rd && (!rf || (rd.at||0) > ((rf.race.debrief||{}).at || 0)) && (Date.now()-(rd.at||0)) < 42*86400000){
       const nm = rd.feature || rd.place || "ride";
       return {race:{name:`${nm} ride`, venue:nm, debrief:{at:rd.at}}, focus: rd.work.map(rdFocusText), ride:1};
     }
     return rf;
-  }; }
+}
 TEAM.brief.push(c => {
   if (raceSoon(c.today)) return [];
   const from = ymd(addDays(c.today, -2));
@@ -329,9 +331,9 @@ TEAM.brief.push(c => {
   if (!s) return [];
   return [{p:3.2, role:"coach", t:`Quick debrief on your ${s.w==="S" ? "skills session" : actType(s.act).name.toLowerCase()}${s.place?` at ${s.place}`:""}: 3 taps, and it sets your skill focus.`, act:"rdebrief", id:s.id, btn:"Debrief"}];
 });
-{ const _ad2 = actDetails; actDetails = s => { const h = _ad2(s); if (!rideNeedsDebrief(s)) return h; const d = debriefOf(s.id);
+function withRideDebrief(s, h){ if (!rideNeedsDebrief(s)) return h; const d = debriefOf(s.id);
     const sum = d ? `<div class="small mt6"><b>Debrief:</b> ${esc((RD_HOW.find(x=>x[0]===d.how)||[])[1]||"")}${d.feature?` · ${esc(d.feature)}`:""}${(d.work||[]).length?` · work on ${esc(d.work.map(k=>(RD_WORK.find(x=>x[0]===k)||[k,k])[1]).join(", "))}`:""}</div>` : "";
-    return h + sum + `<button class="linkbtn small" data-act="rdebrief" data-id="${esc(s.id)}">${d?"Edit debrief":"Quick debrief"}</button>`; }; }
+    return h + sum + `<button class="linkbtn small" data-act="rdebrief" data-id="${esc(s.id)}">${d?"Edit debrief":"Quick debrief"}</button>`; }
 
 /* ----- crash cause becomes a drill or a mechanic job ----- */
 const CRASH_CAUSE = [
@@ -342,21 +344,16 @@ const CRASH_CAUSE = [
   {k:"tired", t:"Tired", role:"trainer", fix:() => "Last-run rule: stop one run before you're cooked"},
   {k:"kit", t:"Kit", role:"mech", fix:() => "Check kit: pads, gloves, and replace the helmet after any head impact"},
   {k:"conditions", t:"Conditions", role:"trainer", fix:() => "Session the same feature in the wet or loose, slower, before race speed"}];
-{ const _oc = openCrash; openCrash = id => {
-    _oc(id);
+function crashCauses(id){
     const ex = id ? Store.crashes.find(x=>x.id===id) : null; const sel = new Set(ex ? ex.cause||[] : []);
     const what = $("#cr-what"); if (!what) return;
     what.closest(".field").insertAdjacentHTML("afterend", `<div class="field"><label>What caused it? The team picks it up</label><div class="daychips" id="cr-cause">${CRASH_CAUSE.map(x=>`<button type="button" data-cause="${x.k}" aria-pressed="${sel.has(x.k)}">${esc(x.t)}</button>`).join("")}</div></div>`);
     overlay.querySelectorAll("[data-cause]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.cause; sel.has(k) ? sel.delete(k) : sel.add(k); b.setAttribute("aria-pressed", String(sel.has(k))); }));
     $("#crashform").addEventListener("submit", () => { overlay._crashCause = {sel:[...sel], place:$("#cr-place").value.trim(), dmg:($("#cr-dmg")||{}).value||"", date:$("#cr-date").value, ex:ex&&ex.id}; }, true);
-  }; }
-{ const _put = Store.put.bind(Store); Store.put = async (coll, obj) => {
-    let o = obj;
-    if (coll==="crashes" && overlay._crashCause){ o = Object.assign({}, obj, {cause: overlay._crashCause.sel}); }
-    const id = await _put(coll, o);
-    if (coll==="crashes" && overlay._crashCause){ const cc = overlay._crashCause; overlay._crashCause = null; await routeCrash(id, cc); }
-    return id;
-  }; }
+  }
+// a crash saved from the crash sheet carries its causes, and each cause becomes a to-do for the crew
+function crashCauseBefore(coll, obj){ return coll==="crashes" && overlay._crashCause ? Object.assign({}, obj, {cause: overlay._crashCause.sel}) : obj; }
+async function crashCauseAfter(coll, id){ if (coll==="crashes" && overlay._crashCause){ const cc = overlay._crashCause; overlay._crashCause = null; await routeCrash(id, cc); } }
 async function routeCrash(cid, cc){
   const sent = new Set();
   for (const k of cc.sel){ const x = CRASH_CAUSE.find(y=>y.k===k); if (!x) continue; const src = `crash|${cid}|${k}`; if ((Store.todos||[]).some(t=>t.src===src)) continue;
