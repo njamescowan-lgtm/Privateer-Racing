@@ -33,10 +33,8 @@ function renderHistory(){
   view.insertAdjacentHTML("afterbegin", planSeg());
 }
 
-/* ----- Race: the season (was Progress › Season) ----- */
-{ const _rr = renderRace; renderRace = () => { _rr(); const c = current();
-    let h = ""; try { h = phaseLineCard(c) + dhSeasonCard() + streaksCard(c) + benchCard() + (typeof ptestCard==="function" ? ptestCard() : "") + testsCard() + skillsCard(c) + strengthLogCard(); } catch(e){ console.warn("season", e); }
-    view.insertAdjacentHTML("beforeend", `<h2 class="t28" style="margin-top:8px">Season</h2>${h}`); }; }
+/* ----- Season cards, one home each (Dec 12 audit): Race = races, results, crew.
+   Plan bar on Plan; DH bike + streaks on Monthly (this month only); testing on the Trainer page. ----- */
 
 /* ----- Today: + Log Activity, and the Weekly row opens the Weekly page ----- */
 // Weekly is a tab now, so Today keeps only the two one-tap actions: log an activity, add water
