@@ -34,31 +34,12 @@ function hsBars(d){
     <text x="${L-5}" y="${Y(d.tg)+4}" text-anchor="end" font-size="11" font-weight="600" fill="var(--good)">${d.tg}</text>
     <text x="${L}" y="${H-5}" font-size="11" fill="var(--muted)">${esc(fmtD(parseYmd(d.wk[0].a)))}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="11" fill="var(--muted)">${esc(fmtD(parseYmd(d.wk[HS_WKS-1].a)))}</text></svg>`;
 }
-/* every rated entry as a dot (1-5), with a running average of the last 5 */
-function hsTrend(d, h){
-  const pts = d.win.map(ds => ({ds, r: lifeRate(ds, h.k)})).filter(p => p.r); if (pts.length < 2) return "";
-  const W = 320, H = 120, L = 18, R = 6, T = 10, B = 20, t0 = parseYmd(d.wk[0].a).getTime(), t1 = parseYmd(d.end).getTime(), sp = Math.max(t1 - t0, 86400000);
-  const X = ds => L + (parseYmd(ds).getTime() - t0)/sp*(W-L-R), Y = v => T + (5 - v)/4*(H-T-B);
-  const avg = pts.map((p,i) => { const s = pts.slice(Math.max(0, i-4), i+1); return s.reduce((a,x)=>a+x.r,0)/s.length; });
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Rating trend" style="display:block">
-    ${[1,3,5].map(v => `<line x1="${L}" y1="${Y(v)}" x2="${W-R}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-5}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}</text>`).join("")}
-    ${pts.map(p => `<circle cx="${X(p.ds).toFixed(1)}" cy="${Y(p.r).toFixed(1)}" r="4" fill="${hsRateCol(p.r)}"/>`).join("")}
-    <path d="${pts.map((p,i) => `${i?"L":"M"}${X(p.ds).toFixed(1)},${Y(avg[i]).toFixed(1)}`).join("")}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
-    <text x="${L}" y="${H-5}" font-size="11" fill="var(--muted)">${esc(fmtD(parseYmd(d.wk[0].a)))}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="11" fill="var(--muted)">${esc(fmtD(parseYmd(d.end)))}</text></svg>`;
-}
-/* the month on screen as a calendar, done days filled by rating */
-function hsMonthDots(h, days){
-  const pad = (parseYmd(days[0]).getDay()+6)%7;
-  return `<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center;font-size:12px">${"MTWTFSS".split("").map(x => `<span class="muted">${x}</span>`).join("")}${"<span></span>".repeat(pad)}${days.map(ds => { const on = lifeDone(ds, h.k), r = lifeRate(ds, h.k);
-    return `<span class="num" style="aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-weight:600;${on ? `background:${hsRateCol(r)};color:${r>=4?"#fff":"#141414"}` : `background:var(--surface2);color:var(--muted)`}">${parseYmd(ds).getDate()}</span>`; }).join("")}</div>`;
-}
-function hsCard(h, days, vis){
+function hsCard(h, days){
   const d = hsData(h, days), cur = lifeMoOff === 0, nm = cur ? "This Month" : MON[parseYmd(days[0]).getMonth()];
   const fx = v => v==null ? "–" : (Math.round(v*10)/10).toFixed(1);
   const tile = (v, l) => `<div class="stat hsstat"><b>${v}</b><span>${l}</span></div>`;
   const unit = (n, u, col) => `<em class="num"${col?` style="color:${col}"`:""}>${n}</em><small>${u}</small>`;
   const sinceCol = d.since==null ? null : d.since <= 7 ? "var(--g2)" : d.since <= 14 ? "var(--s4)" : "var(--s1)";
-  const vs = vis || "bars", viz = vs==="trend" ? hsTrend(d, h) : vs==="dots" ? hsMonthDots(h, days) : hsBars(d);
   return `<section class="card stack g12 hscard"><div class="row between"><span class="label row g6" style="align-items:center">${lico(habIco(h), 18)}${esc(h.t)}</span><span class="small muted">Last ${HS_WKS} Weeks</span></div>
     <div class="stats hsstats">
       ${tile(d.since==null ? "–" : unit(d.since, d.since===1 ? "Day" : "Days", sinceCol), "Since Last")}
@@ -67,7 +48,7 @@ function hsCard(h, days, vis){
       ${tile(d.mo, nm)}
       ${tile(fx(d.perMo), "Per Month")}
       ${tile(d.nLive ? unit(`${d.atTg}/${d.nLive}`, "Wks") : "–", "At Target")}
-    </div>${d.win.length ? viz : ""}</section>`;
+    </div>${d.win.length ? hsBars(d) : ""}</section>`;
 }
 { const _rl = renderLife; renderLife = function(c){ _rl(c);
     const hs = Life.habits.filter(h => h.rate && !h.avoid); if (!hs.length) return;
