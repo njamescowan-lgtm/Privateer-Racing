@@ -62,10 +62,10 @@ function hsCard(h, days, vis){
   return `<section class="card stack g12 hscard"><div class="row between"><span class="label row g6" style="align-items:center">${lico(habIco(h), 18)}${esc(h.t)}</span><span class="small muted">Last ${HS_WKS} Weeks</span></div>
     <div class="stats hsstats">
       ${tile(d.since==null ? "–" : unit(d.since, d.since===1 ? "Day" : "Days", sinceCol), "Since Last")}
-      ${tile(fx(d.perMo), "Per Month")}
+      ${tile(d.longest==null ? "–" : unit(d.longest, "Days"), "Longest Gap")}
       ${tile(d.avgR==null ? "–" : `${fx(d.avgR)}<i class="hschili">${hsChili(20)}</i>`, "Avg Rating")}
       ${tile(d.mo, nm)}
-      ${tile(d.longest==null ? "–" : unit(d.longest, "Days"), "Longest Gap")}
+      ${tile(fx(d.perMo), "Per Month")}
       ${tile(d.nLive ? unit(`${d.atTg}/${d.nLive}`, "Wks") : "–", "At Target")}
     </div>${d.win.length ? viz : ""}</section>`;
 }
