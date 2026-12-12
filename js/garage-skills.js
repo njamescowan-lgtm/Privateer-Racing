@@ -120,7 +120,6 @@ function garageHtml(){
     if (pumps) h += `<div class="banner info"><div><strong>Arm pump on ${pumps} ride${pumps>1?"s":""} in the last 30 days.</strong> It's often setup: try flatter brake levers, reach set so your fingers don't stretch, grips that fit your hand, and a little less compression to take the sting out. Record changes in the Cockpit section of your bike. On the trail: heavy feet, light hands, brake less.</div></div>`; }
   return h;
 }
-function renderGarage(){ view.innerHTML = `<h2 class="t28">Bike</h2>` + garageHtml() + rtrBanner() + crashLogHtml(); }
 function crashLogHtml(){
   let h = "";
   const crashes = Store.crashes.slice().sort(byDate);

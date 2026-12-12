@@ -18,6 +18,12 @@ const OPENERS = [
   ["openReset"], ["openBreath", "box"], ["openSetupTest", "t-b1"], ["openLinePlan"], ["openRtr"], ["openMove", "A", "@D+1"], ["openWeekly"], ["openWeekly", -1], ["openHabit", "water"], ["openHabit", "wake"], ["openHabit", "str"], ["openAddHabit"]
 ];
 let failures = [];
+// privacy: personal words must never reach this public repo. The list lives outside the repo; point PR_PRIVATE_WORDS at it (one word or phrase per line).
+if (process.env.PR_PRIVATE_WORDS) {
+  const words = fs.readFileSync(process.env.PR_PRIVATE_WORDS, "utf8").split("\n").map(w => w.trim().toLowerCase()).filter(w => w && !w.startsWith("#"));
+  const walk = d => fs.readdirSync(d, {withFileTypes:true}).flatMap(e => e.name.startsWith(".git") && e.name !== ".github" || e.name === "node_modules" ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+  for (const f of walk(ROOT).filter(f => !/\.(png|jpg|webp)$/.test(f))) { const t = fs.readFileSync(f, "utf8").toLowerCase(); for (const w of words) if (t.includes(w)) failures.push(`private word in ${path.relative(ROOT, f)}`); }
+}
 // a function defined in two files silently replaces the first one, so names must be unique
 { const seen = {}; for (const f of fs.readdirSync(path.join(__dirname, "../js"))) for (const m of fs.readFileSync(path.join(__dirname, "../js", f), "utf8").matchAll(/^(?:async )?function ([\w$]+)/gm)) { if (seen[m[1]]) failures.push(`${m[1]} defined in ${seen[m[1]]} and ${f}`); seen[m[1]] = f; } }
 (async () => {
@@ -96,6 +102,14 @@ let failures = [];
       const afterMerge = JSON.stringify(COLLS.map(cn => (Store[cn]||[]).map(x => x.id).sort()));
       if (afterMerge !== before) throw new Error("merge duplicated or lost items");
     }));
+    await step("a failed save shows Not Saved, and clears on the next good save", async () => {
+      const r = await app(async () => { const si = IDB.set, ls = Storage.prototype.setItem;
+        IDB.set = () => Promise.reject(new Error("test")); Storage.prototype.setItem = () => { throw new Error("test"); };
+        try { await Store.setSettings({}); } finally { IDB.set = si; Storage.prototype.setItem = ls; }
+        const bad = [$("#sync").classList.contains("fail"), $("#sync").textContent];
+        await Store.setSettings({}); return [...bad, $("#sync").classList.contains("fail")]; });
+      if (!r[0] || !/Not Saved/.test(r[1]) || r[2]) throw new Error(`save status ${r}`);
+    });
     await step("version matches sw.js", async () => { const v = await app(() => APP_VERSION); const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").match(/VERSION = "([^"]+)"/)[1]; if (v !== sw) throw new Error(`app ${v} vs sw.js ${sw}`); });
     await step("delete then undo", () => app(async () => {
       const id = Store.sessions[0].id; await Store.del("sessions", id);
@@ -220,7 +234,7 @@ let failures = [];
       if (r[0] !== 6 || r[1] !== 3500) throw new Error(`targets not saved ${r}`);
     });
     await step("Water row shows exact 250 ml totals", async () => {
-      const t = await app(async () => { const ds = todayKey(), ex = dailyFor(ds); await Store.put("daily", Object.assign({}, ex||{}, {id: ex ? ex.id : "d"+ds.replace(/-/g,""), date:ds, water:1250})); const h = habitsRow({today: new Date()}); await Store.put("daily", Object.assign({}, dailyFor(ds), {water: (ex||{}).water || 0})); return h; });
+      const t = await app(async () => { const ds = todayKey(), ex = dailyFor(ds); await Store.put("daily", Object.assign({}, ex||{}, {id: ex ? ex.id : "d"+ds.replace(/-/g,""), date:ds, water:1250})); const h = weeklyRow(); await Store.put("daily", Object.assign({}, dailyFor(ds), {water: (ex||{}).water || 0})); return h; });
       if (!t.includes("1.25 of ")) throw new Error("water total rounded: " + t.slice(0, 200));
     });
     await step("rest days use the Rest Day Water target", async () => {

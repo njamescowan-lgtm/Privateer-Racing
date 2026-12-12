@@ -252,11 +252,6 @@ function briefMore(c){
 /* Stripe Gauge + Skull: four stripes fill red to gold, the skull lights when it's full */
 function stripeGauge(frac){ const f = Math.max(0, Math.min(1, frac||0)), n = Math.floor(f*4 + 1e-9);
   return `<span class="sgauge${f>=1?" full":""}" aria-hidden="true">${[1,2,3,4].map(i => `<i class="${i<=n?`on s${i}`:""}"></i>`).join("")}<em><svg viewBox="0 0 24 24"><path d="${SKULL_P}"/></svg></em></span>`; }
-function habitsRow(c){
-  const ds = ymd(c.today), d = dailyFor(ds)||{}, ml = d.water || 0, goal = waterGoal(ds), L = v => String(Math.round(v/10)/100), vit = !!d.vit;
-  return `<div class="todayrow habrow" style="cursor:default"><span class="grow mw0"><b>Water</b> <span class="muted">· ${L(ml)} of ${L(goal)} L</span>${stripeGauge(ml/goal)}</span>
-    <button class="btn sm ${vit?"ghost":""}" data-act="vittap" aria-pressed="${vit}">${vit?"✓ Vitamins":"Vitamins"}</button><button class="btn sm primary" data-act="water" data-d="250">+250 ml</button></div>`;
-}
 function checkinRow(c){
   const d = dailyFor(ymd(c.today));
   const chev = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
