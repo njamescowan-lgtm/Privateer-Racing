@@ -7,11 +7,11 @@ Scripts load in this order (see `index.html`). They share one global scope, so a
 | 1 | `js/program.js` | Strength program data: phases, workouts, gym swaps, warm-ups | `PHASES`, `GYM`, `START_DEFAULT`, `skillsFor` |
 | 2 | `js/core.js` | Store (IndexedDB + localStorage), save status, plan maths, migrations, error catcher | `Store`, `planAt`, `applyProgStart`, `setProgStart`, `saveResult`, `MIGRATIONS` |
 | 3 | `js/views.js` | Today tab, Daily Alignment, weight, season cards, Settings, sheets | `render`, `renderToday`, `openDaily`, `saveDaily`, `openSettings`, `openSheet` |
-| 4 | `js/garage-skills.js` | Week recap advice, bikes and garage, crash log, skills, breathing, export | `adviceFor`, `openBike`, `openCrash`, `skillsCard`, `openBreath` |
+| 4 | `js/garage-skills.js` | Week recap advice, bikes and garage, crash log, skills, breathing | `adviceFor`, `openBike`, `openCrash`, `skillsCard`, `openBreath` |
 | 5 | `js/race.js` | Races, season phases, intervals, training load, race tab, race-day sheets | `seasonPhases`, `ivSuggest`, `renderRace`, `openRace`, `raceDayHtml` |
-| 6 | `js/crew.js` | Crew roles and briefs, daily streak, goals, mind training, nutrition | `TEAM`, `renderTeam`, `renderRole`, `briefCard`, `mindCard`, `dailyStreakInfo` |
+| 6 | `js/crew.js` | Crew roles and briefs, crew list, daily streak, goals, mind training, nutrition | `TEAM`, `renderTeam`, `crewListHtml`, `renderRole`, `briefCard`, `mindCard`, `dailyStreakInfo` |
 | 7 | `js/runner.js` | Workout player: steps, timers, rep and weight logging | `startRun`, `drawRunner`, `saveSession` |
-| 8 | `js/backup-commute.js` | Backup, restore, safety copies, commutes, power tests, drop-in reset, ride debrief | `doBackup`, `doRestore`, `safetyCopy`, `openCommute`, `openReset` |
+| 8 | `js/backup-commute.js` | Backup, restore, safety copies, CSV export, commutes, power tests, drop-in reset, ride debrief | `doBackup`, `doRestore`, `exportData`, `safetyCopy`, `openCommute`, `openReset` |
 | 9 | `js/habits-bikes.js` | Habit counting, water, sleep, bike chips, page watcher (sheet headers, Title Case) | `habCount`, `waterGoal`, `isRestDay`, `bandSheet`, `titleCase` |
 | 10 | `js/life.js` | Life store (private habits, ratings, notes), Monthly tab | `Life`, `renderLife`, `avoidStreak` |
 | 11 | `js/boot.js` | Skills picker, setup testing, line plans, autosave, shortcuts, startup | `openSkillsPicker`, `openLinePlan`, `dqAutosave`, `runShortcut` |

@@ -375,3 +375,39 @@ TEAM.clicks.push(async (a, t) => {
 });
 
 
+
+/* ============ Export (CSV) ============ */
+const csvCell = v => { const t = v==null ? "" : String(v); return /[",\n]/.test(t) ? `"${t.replace(/"/g,'""')}"` : t; };
+const toCsv = rows => rows.map(r=>r.map(csvCell).join(",")).join("\n");
+function exportData(kind){
+  const ss = Store.sessions.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+  let rows, name;
+  if (kind==="sessions"){
+    rows = [["Date","Program week","Type","Activity","Minutes","Effort (1-10)","Feel","Trail or park","Laps","Conditions","Bike","Notes"]];
+    ss.forEach(s => { const p = planAt(s.wk||0); const b = s.bike ? (Store.bikes.find(x=>x.id===s.bike)||{}).name : "";
+      rows.push([s.date, p.phase==="M"?(p.title||"Season"):`P${p.phase} W${p.n}`, sessionTag(s), sessionTitle(s), s.dur?Math.round(s.dur/60):"", s.rpe||"", s.feel?(FEEL.find(f=>f.k===s.feel)||{}).t:"", s.place||"", s.laps||"", s.cond||"", b||"", s.notes||""]); });
+    name = "sessions";
+  } else if (kind==="sets"){
+    rows = [["Date","Workout","Station","Move","Set or round","Number","Reps or seconds","Weight lb"]];
+    ss.forEach(s => (s.entries||[]).forEach(e => rows.push([s.date, sessionTag(s), e.st, canon(e.move), e.kind, e.n, e.reps, e.load||""])));
+    name = "sets-and-reps";
+  } else if (kind==="benchmarks"){
+    rows = [["Date"].concat(BENCH.map(b=>`${b.name} (${b.unit})`)).concat(["Notes"])];
+    Store.benchmarks.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||"")).forEach(x => rows.push([x.date].concat(BENCH.map(b=>x[b.k]??"")).concat([x.notes||""])));
+    name = "benchmarks";
+  } else {
+    rows = [["Date","Trail or park","What happened","What hurt","How bad","Days off","Damage","Notes"]];
+    Store.crashes.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||"")).forEach(x => rows.push([x.date, x.place||"", x.what||"", (x.parts||[]).join("; "), x.sev||"", x.daysOff??"", x.damage||"", x.notes||""]));
+    name = "crashes";
+  }
+  return {name:`dh-${name}-${ymd(new Date())}.csv`, text:toCsv(rows), count:rows.length-1};
+}
+async function saveFile(name, text, mime){
+  try { const file = new File([text], name, {type:mime}); if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:name}); return "shared"; } }
+  catch(e){ if (e && e.name==="AbortError") return null; }
+  downloadFile(new Blob([text], {type:mime}), name); return "download";
+}
+function exportCard(){
+  return `<section class="card stack"><h3 class="t22">Export</h3>
+    <div class="row wrap">${[["sessions","All activities"],["sets","Sets and reps"],["benchmarks","Benchmarks"],["crashes","Crash log"]].map(([k,l])=>`<button class="btn sm ghost" data-act="export" data-k="${k}">${l}</button>`).join("")}</div></section>`;
+}
