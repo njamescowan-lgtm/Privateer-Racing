@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "dh-v116"; // keep in step with VERSION in sw.js
+const APP_VERSION = "dh-v117"; // keep in step with VERSION in sw.js
 /* ============ Helpers ============ */
 const $ = (s, r=document) => r.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -14,7 +14,7 @@ const fmtDow = d => `${DOW[d.getDay()]} ${MON[d.getMonth()]} ${d.getDate()}`;
 const dayIdx = d => Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate()) - START)/86400000);
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return s >= 60 ? `${Math.floor(s/60)}:${pad(s%60)}` : String(s); };
 const lsGet = (k, f) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : f; } catch(e){ return f; } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } };
 const lsDel = k => { try { localStorage.removeItem(k); } catch(e){} };
 const firstNum = t => { const x = String(t).match(/\d+/); return x ? Number(x[0]) : 8; };
 function toast(msg, o){
@@ -117,8 +117,9 @@ const Store = {
   },
   async saveLocal(){
     const d = {settings:this.settings, savedAt:Date.now()}; COLLS.forEach(cn => d[cn] = this[cn]);
-    lsSet("dh-data-v1", d);
-    try { await IDB.set("kv", "data", d); } catch(e){ console.warn("IndexedDB save failed", e); }
+    const ls = lsSet("dh-data-v1", d);
+    let idb = true; try { await IDB.set("kv", "data", d); } catch(e){ idb = false; console.warn("IndexedDB save failed", e); }
+    saveResult(idb || ls);
   },
   async put(coll, obj){
     const id = obj.id || (Date.now().toString(36) + Math.random().toString(36).slice(2,6));
@@ -136,10 +137,23 @@ const Store = {
     await this.saveLocal(); render();
   }
 };
-function renderSync(){
-  const el = $("#sync");
-  el.className = "sync"; el.innerHTML = "<b></b>Saved on this phone";
+/* save status: a dot in the header; it turns red with "Not Saved" when neither copy could be written */
+let saveFailed = false;
+function saveResult(ok){
+  if (ok === !saveFailed) return;
+  saveFailed = !ok; renderSync();
+  if (!ok) toast("Couldn't save on this phone. Make a backup in Settings now.");
 }
+function renderSync(){
+  const el = $("#sync"); if (!el) return;
+  el.className = saveFailed ? "sync fail" : "sync"; el.title = saveFailed ? "Not saved" : "Saved on this phone";
+  el.innerHTML = saveFailed ? "<b></b>Not Saved" : "<b></b>Saved on this phone";
+}
+/* anything unexpected: say so once a minute, keep the last error for a bug report */
+{ let last = 0; const oops = err => { try { lsSet("dh-lasterr", {at: new Date().toISOString(), v: APP_VERSION, msg: String(err && (err.stack || err.message) || err).slice(0, 800)}); } catch(e){}
+    if (Date.now() - last > 60000){ last = Date.now(); try { toast("Something went wrong. Close and reopen the app if a screen looks off."); } catch(e){} } };
+  window.addEventListener("error", e => { if (e.error || e.message) oops(e.error || e.message); });
+  window.addEventListener("unhandledrejection", e => oops(e.reason)); }
 const byDate = (a,b) => (b.date||"").localeCompare(a.date||"") || (b.savedAt||0)-(a.savedAt||0);
 
 /* last logged result for a station + move */

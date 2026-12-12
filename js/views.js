@@ -47,7 +47,6 @@ function render(){
   else { if (logSub==="progress") renderProgress(c); else renderLog(); view.insertAdjacentHTML("afterbegin", `<div class="seg" role="tablist" style="display:flex;margin-bottom:4px"><button data-act="logsub" data-v="log" aria-pressed="${logSub!=="progress"}" class="f1">Log</button><button data-act="logsub" data-v="progress" aria-pressed="${logSub==="progress"}" class="f1">Progress</button></div>`); }
 }
 
-function phaseChip(ph){ return `<span class="chip ph${ph}">${ph==="M" ? "Race season" : `Phase ${ph}`}</span>`; }
 
 function renderToday(c){
   const wkSessions = Store.sessions.filter(s => s.wk===c.wk);
@@ -203,21 +202,10 @@ function weightCard(){
     return _sdw(ds); }; }
 let progWk = null;
 const wtOfDay = ds => { const w = (Store.weights||[]).filter(x => x.date===ds && x.kg).sort((a,b)=>(a.time||"").localeCompare(b.time||""))[0]; return w ? w.kg : null; };
-function weightRowN(days){
-  const vals = days.map(wtOfDay), got = vals.filter(v=>v!=null);
-  if (days.length <= 7) return `<div class="stack g6"><div class="row between small"><b>Weight</b><span class="muted">${got.length?`${got[got.length-1]} kg`:""}</span></div><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;font-size:13px;text-align:center">${days.map(ds=>`<span class="muted">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}${vals.map(v=>`<span style="font-weight:600">${v==null?"·":v}</span>`).join("")}</div></div>`;
-  const chg = got.length > 1 ? Math.round((got[got.length-1]-got[0])*10)/10 : null;
-  return `<div class="stack g6"><div class="row between small"><b>Weight</b><span class="muted">${got.length?`${got[got.length-1]} kg${chg!=null?` · ${chg>0?"+":""}${chg} kg`:""}`:"No weigh-ins"}</span></div>${got.length>1?spark(vals).replace(/<circle[^>]*\/>/g,"").replace('<svg ','<svg width="100%" height="36" preserveAspectRatio="none" style="display:block" ').replace('stroke-width="2.5"','stroke-width="2.5" vector-effect="non-scaling-stroke"'):""}</div>`;
-}
 const SKULL_P = "M12 2C7 2 4 5.5 4 10c0 2.6 1.2 4.6 3 5.8V19h2v2h2v-2h2v2h2v-2h2v-3.2c1.8-1.2 3-3.2 3-5.8 0-4.5-3-8-8-8zm-3.5 8.5a2 2 0 110-4 2 2 0 010 4zm7 0a2 2 0 110-4 2 2 0 010 4z";
 function flagPole(frac, mini){
   const f = Math.max(0, Math.min(1, frac||0)), full = f>=1;
   return `<span class="bflag${mini?" mini":""}${full?" full":""}" style="--f:${f}" aria-hidden="true"><svg class="cloth" viewBox="0 0 34 26"><path class="fc" d="M1 3 C9 0 19 6 33 2 L33 23 C22 27 11 20 1 24 Z"/><path class="sk" transform="translate(9.5 5) scale(.62)" d="${SKULL_P}"/></svg></span>`;
-}
-function weekFlags(c){
-  const ws = []; for (let w=Math.max(0,c.wk-11); w<=c.wk; w++){ const r = recapData(w); if (r.target) ws.push(Math.min(r.strength, r.target)/r.target); }
-  if (ws.length<2) return "";
-  return `<div class="flagrow">${ws.map(f=>flagPole(f,true)).join("")}</div>`;
 }
 function weekCard(c){
   const wk = Math.max(0, Math.min(progWk==null ? c.wk : progWk, c.wk));

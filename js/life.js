@@ -14,8 +14,9 @@ const Life = { habits:[], days:{}, notes:{}, rates:{}, hnotes:{}, lastBackup:nul
   },
   data(){ return {app:"privateer-life", version:1, exportedAt:new Date().toISOString(), habits:this.habits, days:this.days, notes:this.notes, rates:this.rates, hnotes:this.hnotes, lastBackup:this.lastBackup, savedAt:this.savedAt}; },
   async save(){
-    this.savedAt = Date.now(); const d = this.data(); lsSet("dh-life-v1", d);
-    try { await IDB.set("kv", "life", d); } catch(e){ console.warn("Life save failed", e); }
+    this.savedAt = Date.now(); const d = this.data(); const ls = lsSet("dh-life-v1", d);
+    let idb = true; try { await IDB.set("kv", "life", d); } catch(e){ idb = false; console.warn("Life save failed", e); }
+    saveResult(idb || ls);
     render();
   }
 };
@@ -27,7 +28,6 @@ function avoidStreak(h){ const today = todayKey(); if (!h || !h.since || h.since
   let run = 0, best = 0; for (let d = parseYmd(h.since); ymd(d) <= today; d = addDays(d, 1)){ if (lifeSlip(ymd(d), h.k)) run = 0; else { run++; if (run > best) best = run; } }
   return {n: run, best}; }
 const lifeMini = (ds, k) => (Life.days[ds]||{})[k]==="m"; // smallest version: counts toward the target, shown half filled
-const lifeNote = ds => Life.notes[ds] || {};
 const lifeCount = (k, days) => days.filter(ds => lifeDone(ds, k)).length;
 const lifeHabit = k => Life.habits.find(h => h.k===k);
 

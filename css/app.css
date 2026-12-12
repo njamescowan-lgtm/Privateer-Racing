@@ -39,6 +39,7 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background
 .sync{color:var(--muted);text-align:right;white-space:nowrap}
 .sync b{display:inline-block;border-radius:50%;background:var(--muted);margin-right:5px;vertical-align:1px}
 .sync.db b{background:var(--good)}
+.sync.fail{color:var(--danger);font-weight:700}.sync.fail b{background:var(--danger)}
 
 main{flex:1;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 110px;display:flex;flex-direction:column}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;
@@ -298,7 +299,7 @@ details.more>summary{color:var(--muted);cursor:pointer;min-height:32px}
 header.top{border-bottom:0;padding-block:14px 8px}
 .brand h1{font-weight:800;font-size:19px;letter-spacing:.14em;text-transform:uppercase}
 .brand small{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
-.sync{font-size:0}.sync b{margin:0;width:8px;height:8px}
+.sync{font-size:0}.sync b{margin:0;width:8px;height:8px}.sync.fail{font-size:12px}.sync.fail b{margin-right:5px}
 .hdrrace{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase;background:var(--surface2);border-radius:999px;padding:6px 12px;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
 .hdrrace span{color:var(--muted)}.hdrrace b{font-style:italic;font-weight:800}
 main{gap:14px}
@@ -676,7 +677,7 @@ main .recap [data-act="recapwk"]{visibility:hidden}
 .hschili{display:inline-flex;color:var(--s1)}
 .hsstats .stat b em{font-style:normal}
 .hsstats .stat b small{font:700 12px var(--body);color:var(--muted);margin-left:3px;text-transform:uppercase;align-self:flex-end;margin-bottom:4px}
-/* ----- dh-v116: design audit fixes (James approved Dec 12) ----- */
+/* ----- dh-v116: design audit fixes ----- */
 /* 2: no blue. Rest, sleep and "other activity" use a desert neutral: ink by day, bone at night */
 :root{--rest:#4A453E}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--rest:#D9D0C1}}

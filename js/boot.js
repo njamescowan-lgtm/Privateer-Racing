@@ -296,8 +296,8 @@ TEAM.clicks.push(async (a, t) => {
 });
 TEAM.home.psych.push({o:17, fn:c => `<section class="card row between g12"><div class="grow0"><span class="label">Vision</span><div class="fw7">POV Study</div></div><button class="btn sm primary" data-act="pov">Start</button></section>`});
 { const _rmp2 = raceMindPre; raceMindPre = r => _rmp2(r) + `<button class="btn ghost block" data-act="pov" data-k="${esc(venueKey(r.venue||r.name))}">POV Study · ${esc(r.venue||r.name)}</button>`; }
-{ const _osp = openSkillsPicker; openSkillsPicker = () => { _osp(); const add = () => { const at = overlay.querySelector('[data-skat="dry"][aria-pressed="true"]'); if (at && !$("#sk-pov")) at.closest(".field").insertAdjacentHTML("afterend", `<button class="btn ghost block" type="button" id="sk-pov" data-act="pov">POV Study</button>`); };
-    add(); new MutationObserver(add).observe(overlay, {childList:true, subtree:true}); }; }
+{ const _osp = openSkillsPicker; let mo = null; openSkillsPicker = () => { _osp(); const add = () => { const at = overlay.querySelector('[data-skat="dry"][aria-pressed="true"]'); if (at && !$("#sk-pov")) at.closest(".field").insertAdjacentHTML("afterend", `<button class="btn ghost block" type="button" id="sk-pov" data-act="pov">POV Study</button>`); };
+    add(); if (mo) mo.disconnect(); mo = new MutationObserver(add); mo.observe(overlay, {childList:true, subtree:true}); }; }
 
 /* ============ Daily-use batch ============ */
 /* ----- Daily Check-In saves as you tap; after 5 pm today's sheet opens at Evening ----- */

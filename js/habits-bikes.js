@@ -58,10 +58,6 @@ function timePop(title, val, onDone){
 }
 
 /* ----- morning check-in: bed and wake times, habit tiles ----- */
-function habTile(k, t, on, days){
-  const n = habCount(k, days) , tg = habTarget(k);
-  return `<button type="button" class="habtile" data-hab="${k}" aria-pressed="${on}"><b>${on?"✓ ":""}${esc(t)}</b><span>${n}/${tg} this week${n>=tg?" · on track":""}</span></button>`;
-}
 { const _od = openDaily; openDaily = (ds, preset) => {
     _od(ds, preset);
     ds = ds || todayKey(); const st = overlay._daily || {}; const days = monWeek(0);
@@ -78,7 +74,6 @@ function habTile(k, t, on, days){
 
 
 /* ----- weekly picture: habit grid, sleep chart, mood strips (Log → Progress) ----- */
-const moodCol = v => scaleCol("mood", v);
 function habitRows(kind){
   if (kind==="life") return [{t:"Wake Up", on: wakeUp, tg: habTarget("wake")}].concat(HABITS.map(h => ({t:h.s, k:h.k, on: ds => habDone(dailyFor(ds), h.k), tg: habTarget(h.k)})))
     .concat([{t:"Meditation", on: ds => (Store.mind||[]).some(m=>m.date===ds && isMed(m)), mini: ds => medMini(ds), tg: mindGoal()}],
@@ -236,7 +231,6 @@ function tintScale(group, k){
   btns.forEach(b => { const v = Number(b.dataset.v); b.textContent = ""; b.style.setProperty("--sc", scaleCol(k, v)); b.setAttribute("aria-label", `${name}: ${SCALE_WORDS[k] ? SCALE_WORDS[k][v-1] : v+" of 5"}`); });
   if (bad){ btns.reverse().forEach(b => group.appendChild(b)); const lbl = group.nextElementSibling; if (lbl && lbl.classList.contains("scalelbl")) lbl.append(...[...lbl.children].reverse()); }
 }
-const drBand = () => `<div class="drband" aria-hidden="true"><i></i><i></i><i></i><i></i></div>`;
 /* Every sheet head is a title card with the same corner stripes as the Today action card (replaces the small band). */
 /* sheet heads: Clean Line by default (CSS), Race Plate (icon tile + big italic name) where data-plate names an icon */
 function bandSheet(){ overlay.querySelectorAll(".sheethead[data-plate]:not([data-sh])").forEach(h => { h.dataset.sh = "1";
@@ -317,10 +311,6 @@ function sleepChartN(days){
   [tg.bed, tg.up].forEach(t => { const yy = y(hm2m(t)); svg += `<line x1="${padL}" x2="${W-4}" y1="${yy}" y2="${yy}" stroke="var(--muted)" stroke-dasharray="4 3" stroke-width="1.2"/>`; });
   nights.forEach((n,i) => { if (!n) return; const x = padL + i*cw + cw*0.15; svg += `<rect x="${x.toFixed(1)}" y="${y(n.b).toFixed(1)}" width="${(cw*0.7).toFixed(1)}" height="${Math.max(2,y(n.w)-y(n.b)).toFixed(1)}" rx="2" fill="var(--rest)"><title>${esc(fmtDow(parseYmd(n.ds)))}: ${n.hrs} h</title></rect>`; });
   return `<div class="stack g6"><div class="row between small"><span class="label">Sleep</span><span class="muted">${avg} h average · ${got.length} of ${days.length} nights</span></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bedtime to wake-up, last 4 weeks" style="width:100%;height:auto">${svg}</svg></div>`;
-}
-function monthPictureCard(){
-  const days = lastNDays(28);
-  return `<section class="card stack g14"><span class="label">Last 4 weeks · ${esc(fmtD(parseYmd(days[0])))} to today</span>${habitGridN(days)}${visionRowN(days)}${timeRowsN(days)}<div class="row between small"><b>DH-Bike Hours</b><span class="muted">${dhHrs(dhMinutes(days[0]))} h</span></div></section>`;
 }
 function timeRowsN(days){
   const ss = Store.sessions.filter(s => s.date >= days[0] && s.date <= days[days.length-1]);
