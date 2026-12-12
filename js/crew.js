@@ -200,7 +200,9 @@ TEAM.brief.push(c => {
   return out;
 });
 TEAM.brief.push(c => {
-  const f = latestFocus(); if (f) return [{p:5, role:"coach", t:`Focus from ${raceShort(f.race)}: ${f.focus[0]}.`}];
+  // a saved monthly focus wins until a newer debrief replaces it
+  const mf = monthFocus(), lf = latestFocus(); if (mf && !(lf && lf.race.debrief && lf.race.debrief.at > (mf.at||0))) return [{p:5, role:"coach", t:`This month's focus: ${mf.focus}.`}];
+  if (lf) return [{p:5, role:"coach", t:`Focus from ${raceShort(lf.race)}: ${lf.focus[0]}.`}];
   const g = goalsActive(); if (g.length){ const pick = g[dayIdx(c.today) % g.length]; return [{p:5, role:"coach", t:`Season goal: ${pick.text}.`}]; }
   return [{p:5, role:"coach", t:"Set 3 to 5 season goals so the team knows what you're chasing.", act:"goals", btn:"Set goals"}];
 });
@@ -276,9 +278,7 @@ TEAM.status.psych.push(c => ({t:"Breathing tools and pre-race routine"}));
 
 function renderTeam(c){
   if (teamRole && ROLES.some(r=>r.k===teamRole)) return renderRole(teamRole, c);
-  const chev = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
-  const row = r => { const s = roleStatus(r.k, c); return `<button class="rolecard rolerow" data-act="role" data-k="${r.k}"><span class="ico">${roleIco(r.k)}</span><span class="grow"><b>${esc(r.name)}</b> <span class="muted">· ${esc(s.t||r.sub)}</span></span>${chev}</button>`; };
-  view.innerHTML = `<div class="pghead">${slashTtl("Crew")}</div><div class="crewlist">${ROLES.map(row).join("")}</div>`;
+  tab = "race"; lsSet("dh-tab", tab); renderRace(); // the crew list lives on Race
 }
 function renderRole(k, c){
   const r = ROLES.find(x=>x.k===k);
@@ -411,7 +411,9 @@ TEAM.home.psych.push({o:20, fn:c => cuesCard()});
 
 /* ----- Sports psych: confidence, nerves, evidence bank ----- */
 TEAM.daily.push({k:"conf", t:"Confidence on the bike", lo:"Low", hi:"High"});
-function evidence(){
+/* evidence bank lines, flow days first */
+function evidence(){ return withFlowDays(evidenceBase()); }
+function evidenceBase(){
   const out = [];
   (Store.goals||[]).filter(g=>g.done).forEach(g => out.push({t:`Season goal done: ${g.text}`}));
   racesSorted().filter(r=>r.result&&r.result.time).forEach(r => { const pb = pctBehind(r.result); out.push({t:`${r.name}: ${fmtTime(r.result.time)}${r.result.place?`, ${r.result.place}${r.result.field?` of ${r.result.field}`:""}`:""}${pb!=null?` (${pb.toFixed(1)}% back)`:""}`}); });
@@ -438,7 +440,7 @@ function raceMindPre(r){
     ${RM_SCALE(r, "preNerves", "Nerves before your run", "Calm", "Very nervous")}
     ${RM_SCALE(r, "preConf", "Confidence before your run", "Low", "High")}
     
-    <button class="btn ghost block" data-act="evidence">Read your evidence bank</button></section>`;
+    ${resetBtn(r.id, "Drop-in reset at the gate · 60 s")}<button class="btn ghost block" data-act="evidence">Read your evidence bank</button></section><button class="btn ghost block" data-act="pov" data-k="${esc(venueKey(r.venue||r.name))}">POV Study · ${esc(r.venue||r.name)}</button>`;
 }
 function raceMindPost(r){
   const m = r.mind||{};
@@ -449,9 +451,7 @@ function raceMindPost(r){
     <div class="field"><label for="rm-calm">What helped me stay calm?</label><textarea id="rm-calm" data-rmind="calm" data-id="${esc(r.id)}">${esc(m.calm||"")}</textarea></div>
     </section>`;
 }
-{ const _day = raceDayHtml, _res = raceResultHtml;
-  raceDayHtml = r => raceMindPre(r) + _day(r);
-  raceResultHtml = r => _res(r) + raceMindPost(r); }
+
 document.addEventListener("change", async e => { const f = e.target.dataset && e.target.dataset.rmind; if (!f) return; const r = raceById(e.target.dataset.id); if (!r) return; await raceSave(r.id, {mind:Object.assign({}, r.mind||{}, {[f]:e.target.value.trim()})}); toast("Saved"); });
 function openEvidence(){ openSheet(`<div class="sheethead"><div><span class="label">Sports psych</span><h2 class="t30">You're ready</h2></div>${closeBtn}</div>${cueChip()}${evidenceCard()}`); }
 
@@ -660,9 +660,10 @@ function whyHtml(r){
     
     ${acts.length?`<ul class="brieflist">${acts.map(x=>`<li><span class="who">${roleIco(x.role)}</span><span><b>${esc(roleName(x.role))}:</b> ${esc(x.t)}</span></li>`).join("")}</ul>`:""}</section>`;
 }
-{ const _res2 = raceResultHtml; raceResultHtml = r => { const h = _res2(r); const i = h.indexOf('<button class="btn primary block" type="submit">Save result and debrief</button>'); return i>=0 ? h.slice(0,i) + whyHtml(r) + h.slice(i) : h + whyHtml(r); }; }
+
 // interval and skills suggestions follow the debrief for 4 weeks
-{ const _iv = ivSuggest; ivSuggest = c => { const r = activeDebrief(); if (r && c.phase!==1){ const w = r.debrief.why; if (w.includes("slow")) return "starts"; if (w.includes("fade")) return "bursts"; } return _iv(c); }; }
+// a race debrief that says slow starts or fading picks the interval type
+function ivFromDebrief(c){ const r = activeDebrief(); if (r && c.phase!==1){ const w = r.debrief.why; if (w.includes("slow")) return "starts"; if (w.includes("fade")) return "bursts"; } return null; }
 TEAM.brief.push(c => { const r = activeDebrief(); if (!r) return []; const acts = routedActions(r); if (!acts.length) return []; return [{p:4.9, role:acts[0].role, t:`From your ${raceShort(r)} debrief: ${acts[0].t}`}]; });
 
 /* ----- to-do lists per role (mechanic, nutritionist, trainer) ----- */
@@ -726,12 +727,11 @@ function openTrack(key){
   overlay.querySelectorAll("#lineadd input").forEach(i => i.setAttribute("style","border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface);min-width:0"));
 }
 async function trackSave(key, patch){ const ex = trackDoc(key); const v = venues().find(x=>x.key===key); await Store.put("tracks", Object.assign({key, name:(v||{}).name||key, lines:[], notes:""}, ex||{}, patch)); }
-{ const _trk = raceTrackHtml; raceTrackHtml = r => _trk(r) + `<button class="btn ghost block" data-act="track" data-k="${esc(venueKey(r.venue||r.name))}">Line choices and past years at ${esc(r.venue||r.name)}</button>`; }
+
 
 /* ----- Head coach: the monthly review sheet was retired Dec 12; a saved focus still shows in the brief until it expires ----- */
 function monthFocus(){ const rv = Store.settings.reviews||{}; const k = Object.keys(rv).sort().pop(); if (!k || !rv[k].focus) return null; const at = rv[k].at||0; return (Date.now()-at) < 45*86400000 ? rv[k] : null; }
 // the month's focus beats a season goal in the brief, unless a fresh race debrief has its own
-{ const i = TEAM.brief.findIndex(f => /Season goal: /.test(f.toString())); if (i>=0){ const _f = TEAM.brief[i]; TEAM.brief[i] = c => { const mf = monthFocus(); const lf = latestFocus(); if (mf && !(lf && lf.race.debrief && lf.race.debrief.at > (mf.at||0))) return [{p:5, role:"coach", t:`This month's focus: ${mf.focus}.`}]; return _f(c); }; } }
 
 /* ----- clicks and forms ----- */
 async function team3Click(a, t){
@@ -808,7 +808,7 @@ function fuelItems(r){
   out.push({m:25, t:"Last small snack if hungry: gel or chews. A sports-drink mouth rinse in the gate is fine", fuel:1});
   return out;
 }
-{ const _tl = timelineOf; timelineOf = r => { const base = _tl(r); const f = fuelItems(r); if (!f.length) return base; return base.filter(x => !(f.some(y=>y.caf) && /caffeine/i.test(x.t)) && !/^Snack \(banana/.test(x.t) && !/^Gel or chews$/.test(x.t)).concat(f); }; }
+function withFuelTimeline(r, base){ const f = fuelItems(r); if (!f.length) return base; return base.filter(x => !(f.some(y=>y.caf) && /caffeine/i.test(x.t)) && !/^Snack \(banana/.test(x.t) && !/^Gel or chews$/.test(x.t)).concat(f); }
 function fuelPlanCard(r){
   const w = wkg();
   if (!w) return `<section class="card stack"><span class="label">Fuel plan · Nutritionist</span><div class="small muted">Set body weight under Nutritionist to fill this in.</div><button class="btn sm ghost" data-act="role" data-k="fuel">Set weight</button></section>`;
@@ -823,14 +823,14 @@ function fuelPlanCard(r){
     </section>`;
 }
 DEFAULT_KIT.push("Salty snacks (pretzels, jerky)","Recovery shake or chocolate milk","Caffeine (your tested dose)");
-{ const _day2 = raceDayHtml; raceDayHtml = r => { const h = _day2(r); const i = h.indexOf('<section class="card"><div class="row between"><span class="label">Kit list'); return i>=0 ? h.slice(0,i) + fuelPlanCard(r) + h.slice(i) : h + fuelPlanCard(r); }; }
+
 
 /* ----- race-day check on the Result tab ----- */
 function fuelCheckHtml(r){
   const fc = r.fuelCheck||{}; const q = (k, t) => `<div class="row between small g8"><span>${t}</span><span class="seg" style="display:flex"><button type="button" data-act="fcheck" data-id="${esc(r.id)}" data-k="${k}" data-v="1" aria-pressed="${fc[k]===true}" style="min-height:36px;padding:4px 12px">Yes</button><button type="button" data-act="fcheck" data-id="${esc(r.id)}" data-k="${k}" data-v="0" aria-pressed="${fc[k]===false}" style="min-height:36px;padding:4px 12px">No</button></span></div>`;
   return `<section class="card stack"><span class="label">Race-day fuel check</span>${q("ate","Ate to plan?")}${q("drank","Drank to plan?")}${q("caf","Caffeine on time (or skipped on purpose)?")}${(fc.ate===false||fc.drank===false||fc.caf===false)?`<div class="small muted">Noted.</div>`:""}</section>`;
 }
-{ const _res4 = raceResultHtml; raceResultHtml = r => { const h = _res4(r); const i = h.indexOf('<section class="card stack"><span class="label">Where it went wrong'); return i>=0 ? h.slice(0,i) + fuelCheckHtml(r) + h.slice(i) : h + fuelCheckHtml(r); }; }
+
 
 /* ----- Nutritionist home and brief ----- */
 TEAM.home.fuel.push({o:30, fn:c => { const nr = nextRace(c.today); return nr && daysTo(nr.date) <= 21 ? `<section class="card row between g12"><div class="grow0"><span class="label">Race weekend</span><div class="fw7">${esc(nr.name)}</div></div><button class="btn sm primary" data-act="race" data-id="${esc(nr.id)}" data-tab2="day">Open</button></section>` : ""; }});
@@ -860,9 +860,9 @@ function setupLibCard(){
     ${b?`<form id="setupsave" class="stack g8 rule10"><div class="small">Save <b>${esc(b.name)}</b>'s setup as it is now:</div><input id="su-venue" maxlength="60" placeholder="Track or venue" aria-label="Venue" list="su-venues"><datalist id="su-venues">${venues().map(v=>`<option value="${esc(v.name)}">`).join("")}</datalist><div class="daychips" id="su-cond">${SETUP_CONDS.map(x=>`<button type="button" data-v="${x}" aria-pressed="${x==="Dry"}">${x}</button>`).join("")}</div><input id="su-notes" maxlength="100" placeholder="How it felt" aria-label="Notes"><button class="btn sm primary" type="submit">Save to library</button></form>`:`<div class="small muted">Add your bike first.</div>`}</section>`;
 }
 TEAM.home.mech.push({o:30, fn:c => setupLibCard()});
-{ const _pr = racePracticeHtml; racePracticeHtml = r => { const sg = suggestSetup(r, r.cond); const cond = r.cond||null;
-  const box = `<section class="card stack"><span class="label">Mechanic's suggestion</span><div class="daychips">${SETUP_CONDS.map(x=>`<button type="button" data-act="racecond" data-id="${esc(r.id)}" data-v="${x}" aria-pressed="${cond===x}">${x}</button>`).join("")}</div>${sg?`<div class="small">Last setup at ${esc(sg.venue||r.venue)}${sg.cond?` in ${esc(sg.cond).toLowerCase()} conditions`:""} (${esc(sg.date.slice(0,4))}): <b>${esc(setupSummary(sg.vals)||"no numbers saved")}</b>${sg.notes?`. ${esc(sg.notes)}`:""}</div>`:`<div class="small muted">No saved setup for this track yet.</div>`}</section>`;
-  return box + _pr(r); }; }
+// Mechanic's suggestion for the track and conditions, shown above the practice log
+function mechSuggestHtml(r){ const sg = suggestSetup(r, r.cond); const cond = r.cond||null;
+  return `<section class="card stack"><span class="label">Mechanic's suggestion</span><div class="daychips">${SETUP_CONDS.map(x=>`<button type="button" data-act="racecond" data-id="${esc(r.id)}" data-v="${x}" aria-pressed="${cond===x}">${x}</button>`).join("")}</div>${sg?`<div class="small">Last setup at ${esc(sg.venue||r.venue)}${sg.cond?` in ${esc(sg.cond).toLowerCase()} conditions`:""} (${esc(sg.date.slice(0,4))}): <b>${esc(setupSummary(sg.vals)||"no numbers saved")}</b>${sg.notes?`. ${esc(sg.notes)}`:""}</div>`:`<div class="small muted">No saved setup for this track yet.</div>`}</section>`; }
 
 /* ----- Mechanic: tire log ----- */
 const tiresOn = () => (Store.tires||[]).filter(t=>!t.removed).sort((a,b)=>(a.pos||"").localeCompare(b.pos||""));
@@ -888,7 +888,7 @@ async function bikeNoteToMech(r, note){
   const hint = (BIKE_HINTS.find(([re]) => re.test(note||""))||[])[1];
   await Store.put("todos", {role:"mech", text:`${raceShort(r)} practice: "${(note||"bike issue").slice(0,80)}"${hint?` · Try: ${hint}`:""}`, src:r.id+"|pr"+Date.now(), done:false, savedAt:Date.now()});
 }
-{ const _prh = racePracticeHtml; racePracticeHtml = r => { const h = _prh(r); const st = overlay._prun || {}; const tog = `<button type="button" class="check" data-pbike="1" aria-pressed="${!!st.bike}"><span class="box">✓</span><span class="plain">Bike issue: send this note to the mechanic</span></button>`; return h.replace('<button class="btn primary block" data-act="prsave"', tog + '<button class="btn primary block" data-act="prsave"'); }; }
+
 document.addEventListener("click", e => { const b = e.target.closest("[data-pbike]"); if (!b) return; const st = overlay._prun || (overlay._prun = {feel:null, good:[], bad:[], crash:false}); st.bike = !st.bike; b.setAttribute("aria-pressed", String(st.bike)); });
 
 /* ----- clicks and forms ----- */
@@ -931,7 +931,7 @@ function splitsHtml(r){
   const sp = r.splits||[]; if (!sp.length) return "";
   return `<section class="card stack"><span class="label">Splits</span><div class="kv">${sp.map(x=>`<span><b>${esc(x.n)}</b>${x.rank?`<br><span class="small muted">${esc(x.rank)}</span>`:""}</span><span>${esc(fmtTime(x.t))}${x.med!=null?`<br><span class="small muted">+${esc(x.med)} s to median</span>`:""}${x.win!=null?`<br><span class="small muted">+${esc(x.win)} s to winner</span>`:""}</span>`).join("")}</div></section>`;
 }
-{ const _resH = raceResultHtml; raceResultHtml = r => splitsHtml(r) + _resH(r); }
+
 TEAM.home.trainer.push({o:91, fn:c => { const hs = (Store.niggles||[]).filter(n=>n.resolved).sort((a,b)=>(b.date||"").localeCompare(a.date||"")); if (!hs.length) return "";
   return `<section class="card stack"><span class="label">Health history</span>${hs.map(n=>`<div class="small rule6"><b>${esc(n.area)}</b> · ${esc(fmtD(parseYmd(n.date)))} ${esc(n.date.slice(0,4))}${n.note?`<br>${esc(n.note)}`:""}</div>`).join("")}</section>`; }});
 TEAM.home.fuel.push({o:12, fn:c => { const h = Store.settings.fuelHistory||[]; if (!h.length) return "";

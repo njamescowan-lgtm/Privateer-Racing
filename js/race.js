@@ -98,7 +98,9 @@ function ivSteps(k){
   else for (let i=1;i<=6;i++){ w(45, "Hard", "Race-run effort", `Effort ${i} of 6`); r(i<6?150:180, i<6?"Easy spin":"Cool-down spin", i<6?`Recover · ${i} of 6 done`:"Cool-down"); }
   return S;
 }
-function ivSuggest(c){
+/* interval type: a race debrief decides first */
+function ivSuggest(c){ return ivFromDebrief(c) || ivSuggestBase(c); }
+function ivSuggestBase(c){
   if (c.phase===1 || c.phase===2) return "sim4";
   if (c.phase===3) return c.week%2 ? "sim5" : "sim4"; // build from 4 to 5 minutes in spring
   const cw = c.wk - (Store.settings.offset||0); const r = c.race || nextRace();
@@ -218,9 +220,13 @@ const raceById = id => Store.races.find(r=>r.id===id);
 async function raceSave(id, patch){ const r = raceById(id); if (!r) return; await Store.put("races", Object.assign({}, r, patch)); }
 const pctBehind = res => res && res.time && res.winner ? ((res.time - res.winner)/res.winner*100) : null;
 const startDate = r => r.startDate || raceDay(r);
-function timelineOf(r){ return (r.timeline && r.timeline.length) ? r.timeline : (Store.settings.timelineTpl || DEFAULT_TIMELINE); }
+/* race-day timeline, with the fuel plan merged in */
+function timelineOf(r){ return withFuelTimeline(r, timelineOfBase(r)); }
+function timelineOfBase(r){ return (r.timeline && r.timeline.length) ? r.timeline : (Store.settings.timelineTpl || DEFAULT_TIMELINE); }
 const minToClock = (hhmm, before) => { const [h,mi] = hhmm.split(":").map(Number); let t = h*60+mi-before; t = (t+1440)%1440; const H = Math.floor(t/60), M = t%60; return `${(H%12)||12}:${pad(M)} ${H<12?"am":"pm"}`; };
-function latestFocus(){ const done = racesSorted().filter(r => r.debrief && (r.debrief.focus||[]).some(Boolean)); const r = done[done.length-1]; return r ? {race:r, focus:r.debrief.focus.filter(Boolean)} : null; }
+/* the newest focus: race debrief, then a newer vision session, then a newer ride debrief */
+function latestFocus(){ return rideDebriefFocus(visionFocus(latestFocusBase())); }
+function latestFocusBase(){ const done = racesSorted().filter(r => r.debrief && (r.debrief.focus||[]).some(Boolean)); const r = done[done.length-1]; return r ? {race:r, focus:r.debrief.focus.filter(Boolean)} : null; }
 function focusCard(){ const f = latestFocus(); if (!f) return ""; return `<section class="card stack"><span class="label">Skill focus · from your ${esc(f.race.name)} debrief</span><ol class="movelist">${f.focus.map((x,i)=>`<li><span>${i+1}</span><span>${esc(x)}</span></li>`).join("")}</ol></section>`; }
 function venueTwin(r){ const v = (r.venue||"").trim().toLowerCase(); if (!v) return null; return racesSorted().filter(x => x.id!==r.id && (x.venue||"").trim().toLowerCase()===v && x.date < r.date && ((x.sections||[]).length || x.debrief || x.setup)).pop() || null; }
 
@@ -271,7 +277,9 @@ function raceLine(r){
   const sub = res.time ? `${fmtTime(res.time)}${res.place?` · ${res.place}${res.field?` of ${res.field}`:""}`:""}${pb!=null?` · ${pb.toFixed(1)}% behind the winner`:""}` : `${fmtDow(parseYmd(r.date))}${r.confirmed?"":" · date not confirmed"}`;
   return `<button class="dayitem" data-act="race" data-id="${esc(r.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag ${r.pri==="B"?"":"done"}">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b> ${res.time?"":regChip(r)}<div class="small muted">${esc(sub)}</div></div></button>`;
 }
-function renderRace(){
+/* Race tab: races and results, then the crew list */
+function renderRace(){ renderRaceBase(); view.insertAdjacentHTML("beforeend", `<section class="stack g8"><span class="label">Crew</span>${crewListHtml(current())}</section>`); }
+function renderRaceBase(){
   const rs = racesSorted(); const today = ymd(new Date());
   const up = rs.filter(r => raceDay(r) >= today), past = rs.filter(r => raceDay(r) < today);
   let h = `<div class="pghead">${slashTtl("Race")}<button class="btn sm ghost" data-act="races">Races</button></div>`;
@@ -335,7 +343,7 @@ function bindRaceInfo(r){
 function raceDayHtml(r){
   const tl = timelineOf(r).slice().sort((a,b)=>b.m-a.m);
   const kit = r.kit || {}; const items = kit.items || DEFAULT_KIT; const done = new Set(kit.done||[]);
-  return `<section class="card stack"><span class="label">Your start</span>
+  return raceMindPre(r) + `<section class="card stack"><span class="label">Your start</span>
       <div class="grid2"><div class="field"><label for="rd-date">Race day</label><input id="rd-date" type="date" value="${esc(startDate(r))}"></div><div class="field"><label for="rd-time">Start time</label><input id="rd-time" type="time" value="${esc(r.start||"")}"></div></div>
       <button class="btn sm ghost" data-act="rdsave" data-id="${esc(r.id)}">Save start time</button>
       </section>
@@ -344,7 +352,7 @@ function raceDayHtml(r){
       <button class="btn primary block" data-act="ics" data-id="${esc(r.id)}" ${r.start?"":"disabled"}>${r.start?"Add timeline and schedule to my calendar":"Add your start time to export"}</button>
       
       <button class="btn ghost block" data-act="routine">Start the 25-minute pre-race routine</button></section>
-    <section class="card"><div class="row between"><span class="label">Kit list · ${done.size} of ${items.length}</span>${done.size?`<button class="linkbtn" data-act="kitclear" data-id="${esc(r.id)}">Untick all</button>`:""}</div>
+    ${fuelPlanCard(r)}<section class="card"><div class="row between"><span class="label">Kit list · ${done.size} of ${items.length}</span>${done.size?`<button class="linkbtn" data-act="kitclear" data-id="${esc(r.id)}">Untick all</button>`:""}</div>
       ${items.map((x,i)=>`<button type="button" class="check" data-act="kittick" data-id="${esc(r.id)}" data-i="${i}" aria-pressed="${done.has(i)}"><span class="box">✓</span><span>${esc(x)}</span></button>`).join("")}
       <form id="kitadd" class="row" style="margin-top:8px;gap:8px" data-id="${esc(r.id)}"><input id="kit-new" maxlength="60" placeholder="Add an item" class="f1" aria-label="New kit item"><button class="btn sm ghost" type="submit">Add</button></form></section>`;
 }
@@ -379,7 +387,7 @@ function raceTrackHtml(r){
       ${sec.video?`<a class="small" href="${esc(sec.video)}" target="_blank" rel="noopener">Video</a>`:""}
       <div class="row wrap">${sec.photo?`<button class="btn sm primary" data-act="secdraw" data-id="${esc(r.id)}" data-s="${esc(sec.id)}">Draw lines</button>`:""}<button class="btn sm ghost" data-act="secedit" data-id="${esc(r.id)}" data-s="${esc(sec.id)}">Edit</button></div></section>`).join("")}
     ${secs.length?"":`<div class="empty">No sections yet. Walk the track top to bottom and add each key section: the start, any steep or technical crux, jumps, and the finish.</div>`}
-    <button class="btn primary block" data-act="secedit" data-id="${esc(r.id)}">+ Add section</button>`;
+    <button class="btn primary block" data-act="secedit" data-id="${esc(r.id)}">+ Add section</button><button class="btn ghost block" data-act="track" data-k="${esc(venueKey(r.venue||r.name))}">Line choices and past years at ${esc(r.venue||r.name)}</button>`;
 }
 function openSection(r, sid){
   const ex = sid ? (r.sections||[]).find(s=>s.id===sid) : null; const sec = ex || {tags:[]}; const tags = new Set(sec.tags||[]);
@@ -435,7 +443,7 @@ async function openMarkup(r, sid){
 function racePracticeHtml(r){
   const runs = r.runs||[]; const secs = r.sections||[]; const bikes = Store.bikes.filter(b=>!b.retired);
   const st = overlay._prun || (overlay._prun = {feel:null, good:[], bad:[], crash:false});
-  let h = `<section class="card stack"><span class="label">Log practice run ${runs.length+1}</span>
+  let h = resetBtn(r.id, "Drop-in reset before your run · 60 s") + mechSuggestHtml(r) + `<section class="card stack"><span class="label">Log practice run ${runs.length+1}</span>
     <div class="field"><label>Feel</label><div class="scale" role="group">${[1,2,3,4,5].map(n=>`<button type="button" data-pfeel="${n}" aria-pressed="${st.feel===n}" style="min-height:52px;font-size:20px;font-weight:800">${n}</button>`).join("")}</div><div class="small muted">1 sketchy, 5 flowing</div></div>
     ${secs.length?`<div class="field"><label>Sections: tap once if it went well, twice if it went badly</label><div class="daychips">${secs.map(s=>`<button type="button" data-psec="${esc(s.id)}" data-state="${st.good.includes(s.id)?"good":st.bad.includes(s.id)?"bad":""}" style="${st.good.includes(s.id)?"background:var(--good);color:#fff;border-color:var(--good)":st.bad.includes(s.id)?"background:var(--danger);color:#fff;border-color:var(--danger)":""}">${esc(s.name)}</button>`).join("")}</div></div>`:""}
     <div class="grid2"><div class="field"><label for="pr-time">Time (optional)</label><input id="pr-time" inputmode="decimal" placeholder="m:ss" value="${esc(st.time||"")}"></div>
@@ -443,7 +451,7 @@ function racePracticeHtml(r){
     <div class="field"><label for="pr-setup">Setup change before this run</label><input id="pr-setup" maxlength="80" placeholder="e.g. rear rebound 2 clicks slower" value="${esc(st.setup||"")}"></div>
     <div class="field"><label for="pr-video">Video link (optional)</label><input id="pr-video" type="url" maxlength="300" placeholder="Google Photos or YouTube link" value="${esc(st.video||"")}"></div>
     <div class="field"><label for="pr-note">Note</label><textarea id="pr-note" placeholder="Tap the mic on your keyboard to talk">${esc(st.note||"")}</textarea></div>
-    <button class="btn primary block" data-act="prsave" data-id="${esc(r.id)}" style="min-height:56px">Save run</button></section>`;
+    <button type="button" class="check" data-pbike="1" aria-pressed="${!!st.bike}"><span class="box">✓</span><span class="plain">Bike issue: send this note to the mechanic</span></button><button class="btn primary block" data-act="prsave" data-id="${esc(r.id)}" style="min-height:56px">Save run</button></section>`;
   if (runs.length) h += `<section class="card"><span class="label">Runs</span>${runs.slice().reverse().map(x=>`<div class="dayitem"><span class="tag">${x.n}</span><div class="grow small"><b>Feel ${x.feel||"–"}/5</b>${x.time?` · ${esc(fmtTime(x.time))}`:""}${x.crash?` · <b style="color:var(--danger)">crash</b>`:""}${x.setup?`<br>Setup: ${esc(x.setup)}`:""}${(x.good||[]).length?`<br><span style="color:var(--good)">Good:</span> ${esc(x.good.map(id=>(secs.find(s=>s.id===id)||{}).name||"").filter(Boolean).join(", "))}`:""}${(x.bad||[]).length?`<br><span style="color:var(--danger)">Bad:</span> ${esc(x.bad.map(id=>(secs.find(s=>s.id===id)||{}).name||"").filter(Boolean).join(", "))}`:""}${x.note?`<br>${esc(x.note)}`:""}${x.video?`<br><a href="${esc(x.video)}" target="_blank" rel="noopener">Video</a>`:""}</div><button class="linkbtn" data-act="prdel" data-id="${esc(r.id)}" data-n="${x.n}">Delete</button></div>`).join("")}</section>`;
   // setup used
   const su = r.setup;
@@ -465,7 +473,7 @@ function bindPractice(r){
 function raceResultHtml(r){
   const res = r.result||{}; const db = r.debrief||{}; const pb = pctBehind(res); const f = db.focus||[];
   const secs = r.sections||[]; const lost = new Set(db.lostSecs||[]);
-  return `<form id="resform" class="stack"><section class="card stack"><span class="label">Result</span>
+  return splitsHtml(r) + `<form id="resform" class="stack"><section class="card stack"><span class="label">Result</span>
       <div class="grid2"><div class="field"><label for="rs-time">Your time</label><input id="rs-time" inputmode="decimal" placeholder="m:ss.s" value="${esc(res.time?fmtTime(res.time):"")}"></div>
         <div class="field"><label for="rs-win">Winner's time (category)</label><input id="rs-win" inputmode="decimal" placeholder="m:ss.s" value="${esc(res.winner?fmtTime(res.winner):"")}"></div></div>
       <div class="grid2"><div class="field"><label for="rs-place">Place</label><input id="rs-place" type="number" inputmode="numeric" min="1" value="${esc(res.place||"")}"></div>
@@ -477,7 +485,7 @@ function raceResultHtml(r){
       ${secs.length?`<div class="field"><label>Sections that cost you</label><div class="daychips">${secs.map(s=>`<button type="button" data-lost="${esc(s.id)}" aria-pressed="${lost.has(s.id)}">${esc(s.name)}</button>`).join("")}</div></div>`:""}
       <div class="field"><label>1 to 3 things to train next</label>${[0,1,2].map(i=>`<input id="db-f${i}" maxlength="80" value="${esc(f[i]||"")}" placeholder="${["e.g. Commit on steep slabs from the gate","e.g. Pedal out of flat turns","(optional)"][i]}" class="mt6">`).join("")}</div>
     </section>
-    <button class="btn primary block" type="submit">Save result and debrief</button></form>`;
+    ${fuelCheckHtml(r)}${whyHtml(r)}<button class="btn primary block" type="submit">Save result and debrief</button></form>` + raceMindPost(r);
 }
 function bindResult(r){
   const lost = new Set((r.debrief||{}).lostSecs||[]);

@@ -102,6 +102,17 @@ if (process.env.PR_PRIVATE_WORDS) {
       const afterMerge = JSON.stringify(COLLS.map(cn => (Store[cn]||[]).map(x => x.id).sort()));
       if (afterMerge !== before) throw new Error("merge duplicated or lost items");
     }));
+    await step("crash causes route to the crew; ride confidence saves with the ride", async () => {
+      const r = await app(async () => { closeOverlay(); openCrash(); $("#cr-what").value = "Washed out"; overlay.querySelector('[data-cause]').click();
+        const nT = Store.todos.length; $("#crashform").requestSubmit(); await new Promise(r => setTimeout(r, 300));
+        const cr = Store.crashes.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0];
+        const out = [(cr.cause||[]).length, Store.todos.length > nT];
+        closeOverlay(); openActivity({w:"X", act:"trail"}); const c3 = overlay.querySelector('#ac-conf [data-v="3"]'); if (c3) c3.click();
+        const n = Store.sessions.length; $("#actform").requestSubmit(); await new Promise(r => setTimeout(r, 300));
+        const s = Store.sessions.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0]; out.push(Store.sessions.length > n, s && s.conf);
+        closeOverlay(); return out; });
+      if (r[0] !== 1 || !r[1] || !r[2] || r[3] !== 3) throw new Error(`crash/confidence hooks ${r}`);
+    });
     await step("a failed save shows Not Saved, and clears on the next good save", async () => {
       const r = await app(async () => { const si = IDB.set, ls = Storage.prototype.setItem;
         IDB.set = () => Promise.reject(new Error("test")); Storage.prototype.setItem = () => { throw new Error("test"); };

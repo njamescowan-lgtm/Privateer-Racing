@@ -3,7 +3,9 @@
    Water, Vitamins and Meditation stay in the race data; Life habits, their notes and ratings stay in the private Life store.
    Wake Up fills itself from the check-in wake time; Strength and Ride fill themselves from logged sessions. */
 let wkOff = 0, wkOpen = null; // wkOpen = {d, k}: the done day whose note and rating are showing
-function wkItems(){
+/* Weekly rows with the Habit page edits applied */
+function wkItems(){ return hpWkItems(wkItemsBase()); }
+function wkItemsBase(){
   return [
     {g:"Daily", k:"wake", t:"Wake Up", ico:"sun", tg: habTarget("wake"), on: wakeUp, auto:1},
     {g:"Daily", k:"vit", t:"Vitamins", ico:"vit", tg: habTarget("vit"), on: ds => habDone(dailyFor(ds), "vit")},
@@ -40,7 +42,7 @@ function wkHtml(page){
   let h = `<div class="dqhead wkhead"><div class="dqtop"><div class="dqttl"><span class="dqslash" aria-hidden="true"><i></i><i></i><i></i><i></i></span><h2>Weekly Alignment</h2></div>${page ? "" : closeBtn}</div>
     <div class="dqplate"><div class="dqpl"><span class="dqdd num">W${isoWeek(d0)}</span><span class="dqmm"><span>${MON[d0.getMonth()]} ${d0.getDate()}</span><span>To ${d0.getMonth()===d6.getMonth() ? "" : MON[d6.getMonth()]+" "}${d6.getDate()}</span></span></div><div class="dqnav">${arrow(-1, wkOff<=wkMinOff(), "Previous week", "M15 6l-6 6 6 6")}${arrow(1, wkOff>=0, "Next week", "M9 6l6 6-6 6")}</div></div>
     ${wkOff<0 ? `<button type="button" class="linkbtn small dqtoday" data-wkx="wk" data-v="0">Back To This Week</button>` : ""}
-    <!--wkmotto--></div>`;
+    ${mottoHtml()}</div>`;
   // each group: habits at target / habits, and a flag that rises with days done toward the targets
   const gs = {}; its.forEach(it => { const g = gs[it.g] = gs[it.g] || {n:0, t:0, got:0, need:0}; g.t++; if (it.full) g.n++; const tg = it.avoid ? 1 : Math.max(1, it.tg); g.need += tg; g.got += it.avoid ? (it.full ? 1 : 0) : Math.min(it.n, tg); });
   h += `<div class="wkrows"><div class="wkdays">${days.map(ds => `<span class="${ds===today?"now":""}">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}</div>`;
@@ -83,14 +85,6 @@ document.addEventListener("click", async e => {
 });
 document.addEventListener("change", e => { const el = e.target; if (el && el.classList && el.classList.contains("wknote")) setLifeHNote(el.dataset.d, el.dataset.k, el.value); });
 
-/* ----- Today: Weekly Alignment row under Daily Alignment ----- */
-function weeklyRow(){
-  if (!wkFullPrev) wkFullPrev = wkFullNow();
-  const its = wkStats(monWeek(0)), raised = its.filter(x => x.full).length, all = its.length && raised===its.length;
-  const chev = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
-  return `<div class="wkrowwrap"><button class="todayrow wkrowbtn" data-act="weekly">${flagPole(its.length ? raised/its.length : 0, true)}<span class="grow"><b>Weekly Alignment</b>${all ? `<span class="fullfleet">${FLAG_SVG}Full Fleet</span>` : `<small class="num">${raised} of ${its.length} flags raised</small>`}</span>${chev}</button><button type="button" class="btn sm primary wkwater" data-act="water" data-d="250">+250 ml</button></div>`;
-}
-{ const _cr = checkinRow; checkinRow = c => _cr(c) + weeklyRow(); }
 /* Flag Raised: when a habit reaches its weekly target, toast it and pop its flag; every flag up = Full Fleet */
 let wkFullPrev = null, wkJust = new Set();
 const wkFullNow = () => new Set(wkStats(monWeek(0)).filter(x => x.full).map(x => x.k));
@@ -106,15 +100,9 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
 TEAM.clicks.push(async a => { if (a==="weekly"){ openWeekly(0); return true; } return false; });
 
 /* ----- Life › Targets: pick an icon per habit ----- */
-{ const _lt = lifeTargets; lifeTargets = () => { let h = _lt();
-    Life.habits.forEach(x => { const btn = `<button type="button" class="habico" data-k="${esc(x.k)}" aria-label="Icon: ${esc(x.t)}">${lico(habIco(x), 20)}</button>`;
-      h = h.replace(`<input class="lifename" data-k="${esc(x.k)}"`, btn + `<input class="lifename" data-k="${esc(x.k)}"`); });
-    return h; }; }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".habico"); if (!b) return; const h = lifeHabit(b.dataset.k); if (!h) return;
   const open = b.nextElementSibling && b.nextElementSibling.classList.contains("habpick"); document.querySelectorAll(".habpick").forEach(x => x.remove()); if (open) return;
   b.insertAdjacentHTML("afterend", `<span class="habpick">${HAB_ICOS.map(k => `<button type="button" data-hk="${esc(h.k)}" data-ico="${k}" aria-pressed="${habIco(h)===k}" aria-label="${k}">${lico(k, 20)}</button>`).join("")}</span>`); });
 document.addEventListener("click", async e => { const b = e.target.closest && e.target.closest("[data-ico]"); if (!b) return; const h = lifeHabit(b.dataset.hk); if (!h) return; h.ico = b.dataset.ico; await Life.save(); });
 /* long-press today's pill logs a Mini (smallest version) */
-{ const _lm = lifeMiniLog, _mm = medMiniLog;
-  lifeMiniLog = async k => { await _lm(k); wkDraw(); wkRaiseCheck(); };
-  medMiniLog = async k => { await _mm(k); wkDraw(); wkRaiseCheck(); }; }
+

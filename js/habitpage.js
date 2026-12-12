@@ -22,13 +22,15 @@ const habGroup = k => BUILTIN[k] ? habMeta(k).g : ((lifeHabit(k)||{}).g || "Life
 const habHidden = k => !!(BUILTIN[k] && habMeta(k).hide);
 
 /* Weekly: built-ins take their name, icon, group and When from habMeta; hidden ones drop out; rows sort Daily, Life, Training */
-{ const _wi = wkItems; wkItems = () => _wi().filter(it => !habHidden(it.k)).map(it => {
+// Weekly rows: hidden habits out, built-in edits applied, sorted by group
+function hpWkItems(items){ return items.filter(it => !habHidden(it.k)).map(it => {
     if (BUILTIN[it.k]){ const m = habMeta(it.k); Object.assign(it, {t:m.t, ico:m.ico, g:m.g}); if (m.when) it.when = m.when; }
     else it.g = habGroup(it.k);
     return it; }).map((it, i) => ({it, i})).sort((a, b) => (HAB_GROUPS.indexOf(a.it.g) - HAB_GROUPS.indexOf(b.it.g)) || (a.i - b.i)).map(x => x.it); }
 /* Monthly: same names, hidden built-ins left out */
-{ const BYT = {"Strength":"str", "Ride":"ride", "Wake Up":"wake", "Meditation":"med", "Vitamins":"vit", "Water":"water"};
-  const _hr = habitRows; habitRows = kind => _hr(kind).filter(r => { const k = r.act==="lifeday" ? null : (BUILTIN[r.k] ? r.k : BYT[r.t]); if (!k) return true; r.t = habMeta(k).t; return !habHidden(k); }); }
+// built-in habit rows carry their edited name and drop when hidden
+const HP_BYT = {"Strength":"str", "Ride":"ride", "Wake Up":"wake", "Meditation":"med", "Vitamins":"vit", "Water":"water"};
+function hpHabitRows(rows){ return rows.filter(r => { const k = r.act==="lifeday" ? null : (BUILTIN[r.k] ? r.k : HP_BYT[r.t]); if (!k) return true; r.t = habMeta(k).t; return !habHidden(k); }); }
 
 /* one stepper row: built-in targets use the shared tgstep rows */
 function tgStepRow(k, label){ const r = TG_ROWS.find(x => x.k===k); if (!r) return "";
