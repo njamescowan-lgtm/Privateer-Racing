@@ -434,12 +434,13 @@ let failures = [];
       await app(() => closeOverlay());
       if (away.join() !== "true,true" || r.join() !== "true,") throw new Error(`shortcut/away ${away} ${r}`);
     });
-    await step("one mood a day; Bed and Wake: On Target and 15-minute steps", async () => {
+    await step("one mood a day; Bed and Wake: 15-minute steps from the target, no On Target button", async () => {
       const keep = await app(() => JSON.stringify(dailyFor(todayKey()) || null));
       await app(() => { closeOverlay(); openDaily(todayKey()); });
       const txt = await page.textContent(".sheet"); if (txt.includes("Mood Tonight") || txt.includes("Grateful For")) throw new Error("Evening should be gone");
-      await page.click(".dqontg"); await page.waitForTimeout(150);
-      const a = await app(() => { const tg = sleepTargets(); return [overlay._daily.bed === tg.bed, overlay._daily.wake === tg.up]; });
+      if (await page.$(".dqontg")) throw new Error("On Target button should be gone");
+      await page.click('[data-dqs="bed"][data-v="15"]'); await page.click('[data-dqs="bed"][data-v="-15"]'); await page.waitForTimeout(150);
+      const a = await app(() => { const tg = sleepTargets(); return [overlay._daily.bed === tg.bed, true]; });
       await page.click('[data-dqs="wake"][data-v="15"]'); await page.waitForTimeout(400);
       const b = await app(() => { const tg = sleepTargets(), d = dailyFor(todayKey()) || {}; return [hm2m(d.wake) - hm2m(tg.up), d.bed === tg.bed, d.sleepH > 0]; });
       await app(async k => { closeOverlay(); const o = JSON.parse(k); if (o) await Store.put("daily", o); else { const e = dailyFor(todayKey()); if (e) await Store.del("daily", e.id, {quiet:true}); } }, keep);
