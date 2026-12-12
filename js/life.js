@@ -71,6 +71,9 @@ async function mergeLife(b){
   (b.habits||[]).forEach(x => { if (!x || !x.k || !x.t) return; const m = Life.habits.find(h => h.k===x.k || h.t.toLowerCase()===String(x.t).toLowerCase()); if (m) return; Life.habits.push(Object.assign({k:String(x.k), t:String(x.t).slice(0,30), tg: Math.min(7, Math.max(1, Number(x.tg)||1))}, x.rate ? {rate:1} : {})); added++; });
   (b.habits||[]).forEach(x => { const m = x && x.when && Life.habits.find(h => h.k===x.k || h.t.toLowerCase()===String(x.t||"").toLowerCase()); if (m && !m.when) m.when = String(x.when).slice(0,24); });
   (b.habits||[]).forEach(x => { const m = x && x.avoid && Life.habits.find(h => h.k===x.k || h.t.toLowerCase()===String(x.t||"").toLowerCase()); if (m && !m.avoid){ m.avoid = 1; m.tg = 7; if (/^\d{4}-\d\d-\d\d$/.test(x.since||"")) m.since = x.since; } });
+  // icon, group and Days Since ride along too, so a restore keeps them
+  (b.habits||[]).forEach(x => { const m = x && Life.habits.find(h => h.k===x.k || h.t.toLowerCase()===String(x.t||"").toLowerCase()); if (!m) return;
+    if (x.ico && !m.ico) m.ico = String(x.ico).slice(0,20); if (x.g && !m.g) m.g = String(x.g).slice(0,20); if (x.gap) m.gap = 1; });
   (b.habits||[]).forEach(x => { const m = x && x.rate && Life.habits.find(h => h.k===x.k || h.t.toLowerCase()===String(x.t||"").toLowerCase()); if (m) m.rate = 1; });
   Object.entries(b.days||{}).forEach(([ds, o]) => { Life.days[ds] = Object.assign({}, o, Life.days[ds]); });
   Object.entries(b.notes||{}).forEach(([ds, o]) => { Life.notes[ds] = Object.assign({}, o, Life.notes[ds]); });

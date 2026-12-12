@@ -39,7 +39,7 @@ function hsCard(h, days){
   const fx = v => v==null ? "–" : (Math.round(v*10)/10).toFixed(1);
   const tile = (v, l) => `<div class="stat hsstat"><b>${v}</b><span>${l}</span></div>`;
   const unit = (n, u, col) => `<em class="num"${col?` style="color:${col}"`:""}>${n}</em><small>${u}</small>`;
-  const sinceCol = d.since==null ? null : d.since <= 7 ? "var(--g2)" : d.since <= 14 ? "var(--s4)" : "var(--s1)";
+  const sinceCol = d.since==null ? null : gapCol(d.since);
   return `<section class="card stack g12 hscard"><div class="row between"><span class="label row g6" style="align-items:center">${lico(habIco(h), 18)}${esc(h.t)}</span><span class="small muted">Last ${HS_WKS} Weeks</span></div>
     <div class="stats hsstats">
       ${tile(d.since==null ? "–" : unit(d.since, d.since===1 ? "Day" : "Days", sinceCol), "Since Last")}
