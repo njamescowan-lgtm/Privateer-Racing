@@ -34,6 +34,8 @@ const habHidden = k => !!(BUILTIN[k] && habMeta(k).hide);
 function tgStepRow(k, label){ const r = TG_ROWS.find(x => x.k===k); if (!r) return "";
   return `<div class="tgrow"><span>${esc(label || r.t)}</span><div class="tgstep"><button type="button" data-act="tgstep" data-k="${r.k}" data-d="-1" aria-label="Lower ${esc(label || r.t)}">−</button><output id="tg-${r.k}" class="num">${tgOut(r, tgVal(r.k))}</output><button type="button" data-act="tgstep" data-k="${r.k}" data-d="1" aria-label="Raise ${esc(label || r.t)}">+</button></div></div>`; }
 const hpSeg = (act, k, opts, on) => `<div class="seg" style="display:flex">${opts.map(([v, t]) => `<button type="button" class="f1 h40" data-hp="${act}" data-k="${esc(k)}" data-v="${esc(v)}" aria-pressed="${v===on}">${esc(t)}</button>`).join("")}</div>`;
+// custom habits that sit together on Weekly: same group, and avoid habits always after the rest
+const hpSibs = h => Life.habits.filter(x => habGroup(x.k)===habGroup(h.k) && !!x.avoid===!!h.avoid);
 function habPageHtml(k){
   const b = BUILTIN[k], h = b ? null : lifeHabit(k); if (!b && !h) return "";
   const m = b ? habMeta(k) : h, ic = b ? m.ico : habIco(h), g = habGroup(k), ek = esc(k), name = b ? m.t : h.t;
@@ -46,7 +48,8 @@ function habPageHtml(k){
   else if (h.avoid) x += `<div class="tgrow"><span>Since</span><input type="date" class="lifesince" data-k="${ek}" value="${esc(h.since||"")}" max="${todayKey()}" aria-label="Since"></div>`;
   else x += `<div class="tgrow"><span>Days a Week</span><div class="tgstep"><button type="button" data-hp="tg" data-k="${ek}" data-v="-1" aria-label="Lower Days a Week">−</button><output class="num">${esc(h.tg)}</output><button type="button" data-hp="tg" data-k="${ek}" data-v="1" aria-label="Raise Days a Week">+</button></div></div>`;
   x += `</div>`;
-  if (h) x += `<div class="tglist"><div class="tgrow"><span>Rating</span>${hpSeg("rate", k, [["0","Off"],["1","On"]], h.rate ? "1" : "0")}</div><div class="tgrow"><span>Avoid</span>${hpSeg("avoid", k, [["0","Off"],["1","On"]], h.avoid ? "1" : "0")}</div></div>`;
+  if (h) x += `<div class="tglist"><div class="tgrow"><span>Rating</span>${hpSeg("rate", k, [["0","Off"],["1","On"]], h.rate ? "1" : "0")}</div><div class="tgrow"><span>Avoid</span>${hpSeg("avoid", k, [["0","Off"],["1","On"]], h.avoid ? "1" : "0")}</div>${h.avoid ? "" : `<div class="tgrow"><span>Days Since</span>${hpSeg("gap", k, [["0","Off"],["1","On"]], h.gap ? "1" : "0")}</div>`}</div>`;
+  if (h){ const sib = hpSibs(h), i = sib.indexOf(h); if (sib.length > 1) x += `<div class="tglist"><div class="tgrow"><span>Order</span><div class="tgstep"><button type="button" data-hp="mv" data-k="${ek}" data-v="-1" aria-label="Move up" ${i===0?"disabled":""}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><output class="num">${i+1}<small class="muted">/${sib.length}</small></output><button type="button" data-hp="mv" data-k="${ek}" data-v="1" aria-label="Move down" ${i===sib.length-1?"disabled":""}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div></div></div>`; }
   x += `<div class="stack g6"><span class="label">Icon</span><div class="hpicos">${HP_ICOS.map(i => `<button type="button" data-hp="ico" data-k="${ek}" data-v="${i}" aria-pressed="${i===ic}" aria-label="${i}">${lico(i, 22)}</button>`).join("")}</div></div>`;
   x += `</section><button type="button" class="btn ghost hpbottom${b ? "" : " hpdel"}" data-hp="${b ? "hide" : "del"}" data-k="${ek}">${b ? "Hide Habit" : "Delete Habit"}</button>`;
   return x;
@@ -75,6 +78,9 @@ document.addEventListener("click", async e => {
   if (a==="grp"){ if (!HAB_GROUPS.includes(v)) return; if (b) await setHabMeta(k, {g:v}); else { if (v==="Life") delete h.g; else h.g = v; await Life.save(); } hpDraw(k); return; }
   if (a==="tg" && h){ h.tg = Math.min(7, Math.max(1, h.tg + Number(v))); await Life.save(); hpDraw(k); return; }
   if (a==="rate" && h){ if (v==="1") h.rate = 1; else delete h.rate; await Life.save(); hpDraw(k); return; }
+  if (a==="gap" && h){ if (v==="1") h.gap = 1; else delete h.gap; await Life.save(); hpDraw(k); return; }
+  if (a==="mv" && h){ const sib = hpSibs(h), j = sib.indexOf(h) + Number(v); if (j < 0 || j >= sib.length) return;
+    const a1 = Life.habits.indexOf(h), a2 = Life.habits.indexOf(sib[j]); Life.habits[a1] = sib[j]; Life.habits[a2] = h; await Life.save(); hpDraw(k); return; }
   if (a==="avoid" && h){ if (v==="1"){ if (!h.avoid){ h.avoid = 1; h.tg = 7; if (!h.since) h.since = todayKey(); } } else delete h.avoid; await Life.save(); hpDraw(k); return; }
   if (a==="hide" && b){ await setHabMeta(k, {hide:1}); closeOverlay(); toast(`${habMeta(k).t} hidden`, {undo: () => setHabMeta(k, {hide:null})}); return; }
   if (a==="del" && h){ const i = Life.habits.indexOf(h); Life.habits.splice(i, 1); await Life.save(); closeOverlay();
