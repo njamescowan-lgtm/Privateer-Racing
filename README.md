@@ -8,5 +8,6 @@ Open the GitHub Pages link in Chrome on Android and tap **Install app**. Your lo
 
 - `index.html` is the app shell. Styles live in `css/app.css`.
 - `js/*.js` are plain scripts loaded in order (no build step). They share one global scope, so a later file can use anything an earlier file defines.
+- `docs/FILES.md` maps each file to its feature and main functions.
 - When you change the app, bump `VERSION` in `sw.js`. If you add a file, add it to the list in `sw.js` too.
 - Before shipping, run `node tests/smoke.js` and `node tests/offline.js`. They need Playwright with Chromium.
