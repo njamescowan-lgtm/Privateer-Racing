@@ -676,7 +676,7 @@ main .recap [data-act="recapwk"]{visibility:hidden}
 .hschili{display:inline-flex;color:var(--s1)}
 .hsstats .stat b em{font-style:normal}
 .hsstats .stat b small{font:700 12px var(--body);color:var(--muted);margin-left:3px;text-transform:uppercase;align-self:flex-end;margin-bottom:4px}
-/* ----- dh-v115: design audit fixes (James approved Dec 12) ----- */
+/* ----- dh-v116: design audit fixes (James approved Dec 12) ----- */
 /* 2: no blue. Rest, sleep and "other activity" use a desert neutral: ink by day, bone at night */
 :root{--rest:#4A453E}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--rest:#D9D0C1}}

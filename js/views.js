@@ -167,6 +167,19 @@ function weightChart(ws, goal, all){
     <path d="${line}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
     <text x="${L}" y="${H-5}" font-size="11" fill="var(--muted)">${esc(fmtD(parseYmd(ws[0].date)))}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="11" fill="var(--muted)">${esc(fmtD(parseYmd(ws[ws.length-1].date)))}</text></svg>`;
 }
+/* Race weight pace: a straight line from the first weigh-in to the goal on the A race;
+   on pace when the 7-day average sits at or under it (0.3 kg of slack for day-to-day noise) */
+function wtPace(goal){
+  const A = typeof seasonTarget==="function" ? seasonTarget() : null; if (!goal || !A) return null;
+  const all = (Store.weights||[]).filter(w => w.kg).sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||"")));
+  if (all.length < 2) return null;
+  const day = ds => parseYmd(ds).getTime()/86400000, t0 = day(all[0].date), tA = day(A.date), tn = day(todayKey());
+  if (tn - t0 < 14 || tA <= tn) return null;
+  const firsts = all.filter((w,i) => !i || all[i-1].date !== w.date), wk = firsts.filter(w => day(w.date) > tn - 7);
+  if (!wk.length) return null;
+  const avg = wk.reduce((a,w)=>a+w.kg,0)/wk.length, k0 = all[0].kg, exp = k0 - (k0 - goal)*(tn - t0)/(tA - t0);
+  return {ok: avg <= exp + 0.3, avg, exp};
+}
 function weightCard(){
   const since = ymd(addDays(new Date(), -182));
   const all = (Store.weights||[]).filter(w => w.kg && w.date >= since).sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||"")));
@@ -174,8 +187,8 @@ function weightCard(){
   const goal = Number(Store.settings.wtGoal)||null, now = ws.length ? ws[ws.length-1].kg : Number(Store.settings.weight)||null;
   const chg = ws.length > 1 ? Math.round((now - ws[0].kg)*10)/10 : null, togo = now && goal ? Math.round((now - goal)*10)/10 : null;
   const inp = (id, val, lbl) => `<div class="field compact" style="flex:1;min-width:0"><label for="${id}">${lbl}</label><input id="${id}" type="number" inputmode="decimal" step="0.1" min="40" max="150" value="${esc(val??"")}" placeholder="kg"></div>`;
-  const last = all[all.length-1];
-  return `<section class="card stack" id="wtcard"><div class="row between"><span class="label">Race Weight</span><span class="small muted">${now?`${now} kg`:""}${now && togo!=null?" · ":""}${togo==null?"":togo<=0?"At race weight":`${togo} kg to go`}</span></div>
+  const last = all[all.length-1], pace = wtPace(goal);
+  return `<section class="card stack" id="wtcard"><div class="row between"><span class="label">Race Weight</span><span class="small muted">${pace ? `<span class="status${pace.ok?"":" soon"}">${pace.ok?"On Pace":"Behind"}</span> ` : ""}${now?`${now} kg`:""}${now && togo!=null?" · ":""}${togo==null?"":togo<=0?"At race weight":`${togo} kg to go`}</span></div>
     ${weightChart(ws, goal, all)}<div class="tglist">${tgStepRow("wt", "Goal")}</div></section>`;
 }
 { const _odw = openDaily; openDaily = (ds, preset) => { _odw(ds, preset); ds = ds || todayKey();

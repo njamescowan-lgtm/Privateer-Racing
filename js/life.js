@@ -62,6 +62,7 @@ function renderLife(c){
   h += `<section class="card stack g14">${habitGridN(days, "life")}</section>`;
   h += `<section class="card stack g14">${sleepChartN(days)}${checkinStrips(days)}</section>`;
   h += weightCard();
+  if (lifeMoOff===0) h += dhSeasonCard() + streaksCard(c);
   view.innerHTML = h;
 }
 

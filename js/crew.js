@@ -246,7 +246,7 @@ function briefCard(c){
 }
 function briefMore(c){
   const {rest} = briefRest(c);
-  const list = rest.filter(x => x.p>1 || x!==rest.find(y => y.p<=1));
+  const list = rest.filter(x => x.p>1 || x!==rest.find(y => y.p<=1)).slice(0, 1); // one next action: the rest wait on each crew page
   return list.length ? `<section class="card stack"><span class="label">From your crew</span><ul class="brieflist">${list.map(x => `<li><span class="who">${roleIco(x.role)}</span><span><b>${esc(roleName(x.role))}:</b> ${esc(x.t)} ${itemBtn(x)}</span></li>`).join("")}</ul></section>` : "";
 }
 /* Stripe Gauge + Skull: four stripes fill red to gold, the skull lights when it's full */
@@ -296,7 +296,7 @@ function renderRole(k, c){
 TEAM.home.coach.push({o:10, fn:c => goalsCard()});
 TEAM.home.coach.push({o:20, fn:c => seasonCard(c)});
 TEAM.home.coach.push({o:30, fn:c => focusCard()});
-TEAM.home.coach.push({o:40, fn:c => recapCard(progWk==null ? c.wk : progWk, c)});
+TEAM.home.coach.push({o:40, fn:c => { const r = recapData(c.wk); return `<section class="card row between g12"><div class="grow0"><span class="label">Week Recap</span><div class="fw7">${r.strength}/${r.target} Strength · ${hmText(r.mins||0)}</div></div><button class="btn sm ghost" data-act="weekly">Open</button></section>`; }});
 // Trainer
 TEAM.home.trainer.push({o:5, fn:c => rtrBanner()});
 TEAM.home.trainer.push({o:10, fn:c => { const ds = recentDaily(7); if (!ds.length) return `<section class="card row between g12"><div class="grow0"><span class="label">Readiness</span></div><button class="btn sm primary" data-act="daily">Align</button></section>`;
@@ -305,7 +305,8 @@ TEAM.home.trainer.push({o:10, fn:c => { const ds = recentDaily(7); if (!ds.lengt
 TEAM.home.trainer.push({o:20, fn:c => loadCard(c)});
 TEAM.home.trainer.push({o:30, fn:c => skillsCard(c)});
 TEAM.home.trainer.push({o:40, fn:c => testsCard()});
-TEAM.home.trainer.push({o:50, fn:c => `<section class="card row between g12"><div class="grow0"><span class="label">Benchmarks</span></div><div class="row g6"><button class="btn sm ghost" data-act="gotoprog">Trends</button><button class="btn sm primary" data-act="bench">Record</button></div></section>`});
+TEAM.home.trainer.push({o:50, fn:c => benchCard()});
+TEAM.home.trainer.push({o:55, fn:c => strengthLogCard()});
 TEAM.home.trainer.push({o:90, fn:c => crashLogHtml()});
 // Line scout
 TEAM.home.scout.push({o:10, fn:c => { const up = racesSorted().filter(r => raceDay(r) >= ymd(c.today));
@@ -732,33 +733,8 @@ function openTrack(key){
 async function trackSave(key, patch){ const ex = trackDoc(key); const v = venues().find(x=>x.key===key); await Store.put("tracks", Object.assign({key, name:(v||{}).name||key, lines:[], notes:""}, ex||{}, patch)); }
 { const _trk = raceTrackHtml; raceTrackHtml = r => _trk(r) + `<button class="btn ghost block" data-act="track" data-k="${esc(venueKey(r.venue||r.name))}">Line choices and past years at ${esc(r.venue||r.name)}</button>`; }
 
-/* ----- Head coach: monthly review ----- */
-const monthKey = d => ymd(d).slice(0,7);
-function reviewDue(c){ const d = c.today; if (d.getDate() > 7) return false; const firstSun = (() => { for (let i=1;i<=7;i++){ const x = new Date(d.getFullYear(), d.getMonth(), i); if (x.getDay()===0) return i; } })(); if (d.getDate() < firstSun) return false; const prev = monthKey(addDays(new Date(d.getFullYear(), d.getMonth(), 1), -1)); return !((Store.settings.reviews||{})[prev]); }
-function monthStats(y, m){
-  const a = ymd(new Date(y, m, 1)), b = ymd(new Date(y, m+1, 0)); const inM = x => x.date >= a && x.date <= b;
-  const ss = Store.sessions.filter(inM);
-  return {str:ss.filter(isStrength).length, rides:ss.filter(s=>s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act))).length, mind:(Store.mind||[]).filter(inM).length, bms:Store.benchmarks.filter(inM), races:racesSorted().filter(r=>r.date>=a && r.date<=b)};
-}
-function openReview(){
-  const now = new Date(); const pm = new Date(now.getFullYear(), now.getMonth()-1, 1); const key = monthKey(pm);
-  const s = monthStats(pm.getFullYear(), pm.getMonth()); const s0 = monthStats(pm.getFullYear(), pm.getMonth()-1);
-  const ex = (Store.settings.reviews||{})[key] || {};
-  const bms = Store.benchmarks.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||""));
-  const gains = BENCH.map(b => { const v = bms.filter(x=>x.date <= ymd(new Date(pm.getFullYear(), pm.getMonth()+1, 0))).map(x=>x[b.k]).filter(x=>x!=null&&x!==""); return v.length>1 ? `${b.name}: ${v[v.length-2]} → ${v[v.length-1]} ${b.unit}` : null; }).filter(Boolean);
-  const delta = (a,b) => b ? (a>b?` <span style="color:var(--good)">▲ ${a-b}</span>`:a<b?` <span class="muted">▼ ${b-a}</span>`:"") : "";
-  openSheet(`<div class="sheethead"><div><span class="label">Head coach · monthly review</span><h2 class="t30">${MON[pm.getMonth()]} in one screen</h2></div>${closeBtn}</div>
-    <div class="grid3 card"><div><div class="big">${s.str}${delta(s.str,s0.str)}</div><div class="small muted">Strength</div></div><div><div class="big">${s.rides}${delta(s.rides,s0.rides)}</div><div class="small muted">Rides and Skills</div></div><div><div class="big">${s.mind}${delta(s.mind,s0.mind)}</div><div class="small muted">Mind Sessions</div></div></div>
-    ${gains.length?`<section class="card stack"><span class="label">Benchmark changes</span><ul class="evlist">${gains.map(g=>`<li>${esc(g)}</li>`).join("")}</ul></section>`:""}
-    ${s.races.length?`<section class="card stack"><span class="label">Races</span>${s.races.map(raceLine).join("")}</section>`:""}
-    <section class="card stack"><span class="label">Season goals · one line each</span>${goalsActive().length?goalsActive().map(g=>`<div class="field"><label>${esc(g.text)}</label><input data-rev="${esc(g.id)}" maxlength="100" value="${esc((ex.notes||{})[g.id]||"")}" placeholder="Closer, same, or further? Why?"></div>`).join(""):`<div class="small muted">No active goals. <button class="linkbtn" data-act="goals">Set some</button></div>`}</section>
-    <section class="card stack"><span class="label">Next month's one focus</span><input id="rev-focus" maxlength="100" value="${esc(ex.focus||"")}" placeholder="e.g. Hard starts every skills session"></section>
-    <button class="btn primary block" data-act="revsave" data-k="${key}">Save review</button>`);
-  overlay.querySelectorAll("[data-rev],#rev-focus").forEach(i => i.setAttribute("style","border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface);min-width:0;width:100%"));
-}
+/* ----- Head coach: the monthly review sheet was retired Dec 12; a saved focus still shows in the brief until it expires ----- */
 function monthFocus(){ const rv = Store.settings.reviews||{}; const k = Object.keys(rv).sort().pop(); if (!k || !rv[k].focus) return null; const at = rv[k].at||0; return (Date.now()-at) < 45*86400000 ? rv[k] : null; }
-TEAM.brief.push(c => reviewDue(c) ? [{p:3.9, role:"coach", t:"First Sunday: your monthly review is ready. Five minutes.", act:"review", btn:"Start"}] : []);
-TEAM.home.coach.push({o:15, fn:c => { const f = monthFocus(); return `<section class="card row between g12"><div class="grow0"><span class="label">Monthly review</span><div class="fw7">${f?`Focus: ${esc(f.focus)}`:"First Sunday of each month"}</div></div><button class="btn sm ${reviewDue(c)?"primary":"ghost"}" data-act="review">${reviewDue(c)?"Start":"Open"}</button></section>`; }});
 // the month's focus beats a season goal in the brief, unless a fresh race debrief has its own
 { const i = TEAM.brief.findIndex(f => /Season goal: /.test(f.toString())); if (i>=0){ const _f = TEAM.brief[i]; TEAM.brief[i] = c => { const mf = monthFocus(); const lf = latestFocus(); if (mf && !(lf && lf.race.debrief && lf.race.debrief.at > (mf.at||0))) return [{p:5, role:"coach", t:`This month's focus: ${mf.focus}.`}]; return _f(c); }; } }
 
@@ -769,8 +745,6 @@ async function team3Click(a, t){
     case "track": openTrack(t.dataset.k); return true;
     case "trackadd": { openSheet(`<div class="sheethead"><div><span class="label">Track library</span><h2 class="t30">Add a track</h2></div>${closeBtn}</div><form id="trknew" class="stack"><div class="field"><label for="tk-n">Venue or trail</label><input id="tk-n" maxlength="60" required placeholder="e.g. Your local hill"></div><button class="btn primary block" type="submit">Add</button></form>`); return true; }
     case "linerm": { const d = trackDoc(t.dataset.k); if (d){ const ls = (d.lines||[]).slice(); ls.splice(Number(t.dataset.i),1); await trackSave(t.dataset.k, {lines:ls}); } openTrack(t.dataset.k); return true; }
-    case "review": openReview(); return true;
-    case "revsave": { const notes = {}; overlay.querySelectorAll("[data-rev]").forEach(i => { if (i.value.trim()) notes[i.dataset.rev] = i.value.trim(); }); const rv = Object.assign({}, Store.settings.reviews||{}, {[t.dataset.k]:{notes, focus:$("#rev-focus").value.trim(), at:Date.now()}}); await Store.setSettings({reviews:rv}); closeOverlay(); toast("Review saved. New month, one focus."); return true; }
   }
   return false;
 }
