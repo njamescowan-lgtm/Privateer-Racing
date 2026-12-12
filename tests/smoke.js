@@ -14,7 +14,7 @@ const OPENERS = [
   ["openSettings"], ["openDaily"], ["openActivity", {}], ["openActivity", {w:"X", act:"park"}], ["openCommute", {}],
   ["openPreview", "A"], ["openPreview", "B"], ["openPreview", "C"], ["openBench"], ["openBike"], ["openBike", "t-b1"], ["openCrash"],
   ["openRace", "t-r1"], ["openRace", "t-r0"], ["openRaceEdit"], ["openRaces"], ["openGoals"], ["openRGoal"], ["openNiggle"], ["openNiggle", "t-n1"],
-  ["openChecklist"], ["openAssess"], ["openReview"], ["openTools"], ["openSkillsPicker"], ["openEvidence"], ["openCafTrial"],
+  ["openChecklist"], ["openAssess"], ["openTools"], ["openSkillsPicker"], ["openEvidence"], ["openCafTrial"],
   ["openReset"], ["openBreath", "box"], ["openSetupTest", "t-b1"], ["openLinePlan"], ["openRtr"], ["openMove", "A", "@D+1"], ["openWeekly"], ["openWeekly", -1], ["openHabit", "water"], ["openHabit", "wake"], ["openHabit", "str"], ["openAddHabit"]
 ];
 let failures = [];
@@ -44,7 +44,13 @@ let failures = [];
     await step("boot", async () => { const n = await app(() => Store.sessions.length); if (n < 3) throw new Error("sample data did not persist"); });
     for (const t of ["today", "weekly", "life", "cal", "race"]) await step(`tab ${t}`, () => page.click(`#tab-${t}`));
     for (const r of ["wk", "4wk"]) await step(`progress ${r}`, () => app(r => { tab = "log"; logSub = "progress"; progRange = r; render(); }, r));
-    await step("progress season", async () => { await app(() => { tab = "race"; render(); }); const t = await page.textContent("main"); for (const w of ["DH-Bike Hours", "Streaks", "Benchmarks"]) if (!t.includes(w)) throw new Error(`${w} missing on Season`);
+    await step("progress season", async () => {
+      // one home per number: Race = races + crew; DH bike + streaks on Monthly; testing on Trainer; plan bar on Plan
+      await app(() => { tab = "race"; render(); }); const rt = await page.textContent("main"); for (const w of ["Benchmarks", "Streaks", "Power Test"]) if (rt.includes(w)) throw new Error(`${w} should not be on Race`);
+      await app(() => { lifeMoOff = 0; tab = "life"; render(); }); const mt = await page.textContent("main"); for (const w of ["Park Days", "Streaks"]) if (!mt.includes(w)) throw new Error(`${w} missing on Monthly`);
+      await app(() => { tab = "team"; teamRole = "trainer"; render(); }); const tt = await page.textContent("main"); for (const w of ["Benchmarks", "Power Test", "Timed Test Runs", "Rider Skills"]) if (!tt.includes(w)) throw new Error(`${w} missing on Trainer`);
+      await app(() => { tab = "team"; teamRole = "coach"; render(); }); if (await page.$("main .recap")) throw new Error("Head Coach should link to Weekly, not copy the recap");
+      await app(() => { teamRole = null; tab = "cal"; planView = "week"; render(); });
       if (await page.$(".plegend")) throw new Error("legend should be gone");
       const nf = await page.$$eval(".pflag", e => e.length), nr = await app(() => racesSorted().filter(r => r.date >= ymd(START)).length);
       if (nf !== nr) throw new Error(`race flags ${nf} vs races ${nr}`);
@@ -404,7 +410,7 @@ let failures = [];
       await app(async k => { Life.days = JSON.parse(k); await Life.save(); wkOff = 0; }, keep);
       if (r.join() !== "true,true,true,true") throw new Error(`limits/month ${r}`);
       if (w.join() !== "weekly,true,true,true" || !(w2 < 0)) throw new Error(`week chip ${w} ${w2}`);
-      if (!rt.includes("Season") || !rt.includes("Benchmarks")) throw new Error("Season should be on Race");
+      if (!rt.includes("Crew") || rt.includes("Benchmarks")) throw new Error("Race should hold races and crew only");
       if (!lb) throw new Error("+ Log Activity missing on Today");
       if (await page.$("#tab-log")) throw new Error("Log tab should be gone");
     });
