@@ -83,7 +83,7 @@ async function doRestore(how){
   if (how==="replace"){
     COLLS.forEach(cn => Store[cn] = b[cn]||[]); Store.settings = Object.assign({offset:0}, b.settings||{});
   } else {
-    (b.setups||[]).forEach(x => { if (!x.bike && x.bikeMatch){ const re = new RegExp(x.bikeMatch, "i"); const bk = (Store.bikes||[]).concat(b.bikes||[]).find(k => !k.retired && re.test([k.name,k.make,k.model,k.nickname].filter(Boolean).join(" "))); if (bk) x.bike = bk.id; } });
+    (b.setups||[]).forEach(x => { if (!x.bike && x.bikeMatch){ let re; try { re = new RegExp(x.bikeMatch, "i"); } catch(e){ return; } const bk = (Store.bikes||[]).concat(b.bikes||[]).find(k => !k.retired && re.test([k.name,k.make,k.model,k.nickname].filter(Boolean).join(" "))); if (bk) x.bike = bk.id; } });
     b.setups = (b.setups||[]).filter(x => x.bike || !x.bikeMatch);
     COLLS.forEach(cn => {
       const mine = new Map((Store[cn]||[]).map(x=>[x.id, x]));
@@ -95,7 +95,12 @@ async function doRestore(how){
     Store.settings = Object.assign({offset:0}, b.settings||{}, Store.settings); // the phone's settings win
   }
   try { const have = new Set(await IDB.keys("photos")); for (const [id, url] of Object.entries(b.photos||{})){ if (how==="replace" || !have.has(id)) await IDB.set("photos", id, await (await fetch(url)).blob()); } } catch(e){ console.warn("photo restore", e); }
-  await Store.saveLocal(); await fixPreStart(); await loadsToLb(); pendingRestore = null; const box = $("#restorebox"); if (box) box.innerHTML = ""; closeOverlay(); render();
+  await Store.saveLocal(); applyProgStart(); await fixPreStart(); await loadsToLb();
+  // data updates an older backup missed run now (each is safe to run twice), so merged records match today's format
+  const done = {};
+  for (const [k, fn] of MIGRATIONS){ if ((b.settings||{})[k]) continue; try { await fn(); done[k] = 1; } catch(e){ console.warn("data update after restore failed", k, e); } }
+  if (Object.keys(done).length) await Store.setSettings(done);
+  pendingRestore = null; const box = $("#restorebox"); if (box) box.innerHTML = ""; closeOverlay(); render();
   toast(how==="replace" ? "Backup restored" : `Merged: ${added} added, ${updated} updated`);
 }
 async function photosForBackup(){
@@ -156,7 +161,7 @@ function openCommuteBase(o){
     <form id="comform" class="stack">
       <div class="daychips" id="cm-kind"><button type="button" data-k="commute" aria-pressed="${kind==="commute"}">Commute</button><button type="button" data-k="ptest" aria-pressed="${kind==="ptest"}">Power test (20 min)</button></div>
       <div class="small muted" id="cm-ptnote" ${kind==="ptest"?"":"hidden"}>20 min steady on ${esc(ivClimb())}, Eco or Off. Never with a passenger on board.</div>
-      <div class="grid2"><div class="field"><label for="cm-date">Date</label><input id="cm-date" type="date" value="${esc(ex?ex.date:(o.date||ymd(new Date())))}" min="2026-11-01" max="2027-12-31"></div>
+      <div class="grid2"><div class="field"><label for="cm-date">Date</label><input id="cm-date" type="date" value="${esc(ex?ex.date:(o.date||ymd(new Date())))}"></div>
         <div class="field"><label for="cm-dur">Minutes</label><input id="cm-dur" type="number" inputmode="numeric" min="0" step="5" value="${src&&src.dur?Math.round(src.dur/60):(kind==="ptest"?20:"")}" placeholder="e.g. 45"></div></div>
       <div class="field"><label for="cm-w">Average watts</label><input id="cm-w" type="number" inputmode="numeric" min="0" max="2000" value="${esc(src&&src.watts?src.watts:"")}" placeholder="From the bike's power meter"></div>
       <div class="field"><label>Assist mode</label><div class="daychips" id="cm-assist">${ASSIST.map(a=>`<button type="button" data-assist="${a}" aria-pressed="${st.assist===a}">${a}</button>`).join("")}</div></div>
@@ -370,3 +375,39 @@ TEAM.clicks.push(async (a, t) => {
 });
 
 
+
+/* ============ Export (CSV) ============ */
+const csvCell = v => { const t = v==null ? "" : String(v); return /[",\n]/.test(t) ? `"${t.replace(/"/g,'""')}"` : t; };
+const toCsv = rows => rows.map(r=>r.map(csvCell).join(",")).join("\n");
+function exportData(kind){
+  const ss = Store.sessions.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+  let rows, name;
+  if (kind==="sessions"){
+    rows = [["Date","Program week","Type","Activity","Minutes","Effort (1-10)","Feel","Trail or park","Laps","Conditions","Bike","Notes"]];
+    ss.forEach(s => { const p = planAt(s.wk||0); const b = s.bike ? (Store.bikes.find(x=>x.id===s.bike)||{}).name : "";
+      rows.push([s.date, p.phase==="M"?(p.title||"Season"):`P${p.phase} W${p.n}`, sessionTag(s), sessionTitle(s), s.dur?Math.round(s.dur/60):"", s.rpe||"", s.feel?(FEEL.find(f=>f.k===s.feel)||{}).t:"", s.place||"", s.laps||"", s.cond||"", b||"", s.notes||""]); });
+    name = "sessions";
+  } else if (kind==="sets"){
+    rows = [["Date","Workout","Station","Move","Set or round","Number","Reps or seconds","Weight lb"]];
+    ss.forEach(s => (s.entries||[]).forEach(e => rows.push([s.date, sessionTag(s), e.st, canon(e.move), e.kind, e.n, e.reps, e.load||""])));
+    name = "sets-and-reps";
+  } else if (kind==="benchmarks"){
+    rows = [["Date"].concat(BENCH.map(b=>`${b.name} (${b.unit})`)).concat(["Notes"])];
+    Store.benchmarks.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||"")).forEach(x => rows.push([x.date].concat(BENCH.map(b=>x[b.k]??"")).concat([x.notes||""])));
+    name = "benchmarks";
+  } else {
+    rows = [["Date","Trail or park","What happened","What hurt","How bad","Days off","Damage","Notes"]];
+    Store.crashes.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||"")).forEach(x => rows.push([x.date, x.place||"", x.what||"", (x.parts||[]).join("; "), x.sev||"", x.daysOff??"", x.damage||"", x.notes||""]));
+    name = "crashes";
+  }
+  return {name:`dh-${name}-${ymd(new Date())}.csv`, text:toCsv(rows), count:rows.length-1};
+}
+async function saveFile(name, text, mime){
+  try { const file = new File([text], name, {type:mime}); if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:name}); return "shared"; } }
+  catch(e){ if (e && e.name==="AbortError") return null; }
+  downloadFile(new Blob([text], {type:mime}), name); return "download";
+}
+function exportCard(){
+  return `<section class="card stack"><h3 class="t22">Export</h3>
+    <div class="row wrap">${[["sessions","All activities"],["sets","Sets and reps"],["benchmarks","Benchmarks"],["crashes","Crash log"]].map(([k,l])=>`<button class="btn sm ghost" data-act="export" data-k="${k}">${l}</button>`).join("")}</div></section>`;
+}

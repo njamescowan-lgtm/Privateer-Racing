@@ -950,3 +950,11 @@ TEAM.clicks.push(async (a, t) => {
   return false;
 });
 TEAM.clicks.push(async (a, t) => { if (a !== "pinfo") return false; const el = $("#pinfo"); if (el) el.textContent = t.dataset.t || ""; return true; });
+
+/* ----- Crew lives on the Race tab (five tabs) ----- */
+function crewListHtml(c){
+  const chev = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+  return `<div class="crewlist">${ROLES.map(r => { const s = roleStatus(r.k, c); return `<button class="rolecard rolerow" data-act="role" data-k="${r.k}"><span class="ico">${roleIco(r.k)}</span><span class="grow"><b>${esc(r.name)}</b> <span class="muted">· ${esc(s.t||r.sub)}</span></span>${chev}</button>`; }).join("")}</div>`;
+}
+// crew pages sit under the Race tab
+function teamTabAria(){ if (tab==="team"){ const rb = $("#tab-race"); if (rb) rb.setAttribute("aria-selected", "true"); } }

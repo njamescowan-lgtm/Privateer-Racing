@@ -404,11 +404,12 @@ function targetsList(life){
   });
   return h + "</div>";
 }
+document.addEventListener("change", e => { if (e.target && e.target.id==="set-start") setProgStart(e.target.value).then(() => { const i = $("#set-start"); if (i) i.value = ymd(START); }); });
 function settingsHtml(){
   let h = "";
   h += `<section class="card stack"><h3 class="t22">Backup</h3><div class="small muted">${Store.settings.lastBackup?`Last backup: ${esc(fmtDow(new Date(Store.settings.lastBackup)))}`:"No backup yet"}</div>
     <div class="row wrap"><button class="btn sm primary" data-act="backup">Save backup file</button><label class="btn sm ghost" for="restore-file">Restore from file</label><input id="restore-file" type="file" accept=".txt,.json,text/plain,application/json" hidden></div><div id="restorebox"></div></section>
-    ${mottosCard()}<section class="card stack"><h3 class="t22">Safety Copies</h3><div id="snaplist" class="stack g6"></div></section>`;
+    ${mottosCard()}<section class="card stack"><h3 class="t22">Program</h3><div class="field" style="margin:0"><label for="set-start">Program Start</label><input id="set-start" type="date" value="${esc(ymd(START))}"></div></section><section class="card stack"><h3 class="t22">Safety Copies</h3><div id="snaplist" class="stack g6"></div></section>`;
   h += exportCard();
   h += `<div class="small muted tc">Version ${esc(APP_VERSION.replace(/^dh-v/,""))}</div>`;
   return h;
