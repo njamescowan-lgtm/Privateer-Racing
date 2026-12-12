@@ -14,11 +14,11 @@ function wkItems(){
     {g:"Training", k:"ride", t:"Ride", ico:"ride", tg: habTarget("ride"), on: ds => Store.sessions.some(s => s.date===ds && (s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act)))), auto:1}
   ];
 }
-/* "Days Since" habits: on this week, once 7+ days have passed since the last entry, the row shows the days instead of the count */
+/* "Days Since" habits: while nothing is logged yet this week, the row shows the days since the last entry instead of the count */
 const gapCol = n => n <= 7 ? "var(--g2)" : n <= 14 ? "var(--s4)" : "var(--s1)";
 function lifeSince(k){ const today = todayKey(), last = Object.keys(Life.days).filter(ds => ds <= today && lifeDone(ds, k)).sort().pop();
   return last ? Math.round((parseYmd(today) - parseYmd(last)) / 86400000) : null; }
-function wkGap(it){ if (!it.gap || wkOff !== 0) return null; const n = lifeSince(it.k); return n != null && n >= 7 ? n : null; }
+function wkGap(it){ if (!it.gap || wkOff !== 0 || it.n > 0) return null; return lifeSince(it.k); }
 function wkStats(days){ const today = todayKey(), its = wkItems(); its.forEach(it => { it.n = days.filter(ds => ds<=today && it.on(ds)).length; it.full = it.tg > 0 && it.n >= it.tg;
   if (it.avoid){ const h = lifeHabit(it.k), live = days.filter(ds => ds<=today && h.since && ds>=h.since); it.full = live.length > 0 && !live.some(ds => lifeSlip(ds, it.k)); } }); return its; }
 function wkDrawer(ds, it){
