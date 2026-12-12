@@ -468,13 +468,12 @@ function dqClock(t, ghost){ if (!t){ if (!ghost) return `<b class="dqnone">--:--
     const tg = sleepTargets(), TG = {bed: tg.bed, wake: tg.up};
     const tile = (k, t) => `<div class="dqt dqtw"><button type="button" class="dqtime" data-dqt="${k}"><small>${t}</small><span></span></button><span class="dqstep"><button type="button" data-dqs="${k}" data-v="-15" aria-label="${t} 15 min earlier">−</button><button type="button" data-dqs="${k}" data-v="15" aria-label="${t} 15 min later">+</button></span></div>`;
     row.innerHTML = `${tile("bed", "Bed")}${tile("wake", "Wake")}${wt?`<label class="dqt" for="dq-wt"><small>Weight</small><span class="dqwt"></span></label>`:""}`;
-    const paint = () => { ["bed", "wake"].forEach(k => { row.querySelector(`[data-dqt="${k}"] span`).innerHTML = dqClock(st[k], TG[k]); });
-      const on = st.bed===TG.bed && st.wake===TG.wake, ob = row.parentNode && row.parentNode.querySelector(".dqontg"); if (ob) ob.setAttribute("aria-pressed", String(on)); };
+    const paint = () => { ["bed", "wake"].forEach(k => { row.querySelector(`[data-dqt="${k}"] span`).innerHTML = dqClock(st[k], TG[k]); }); };
     sleepF.before(row); sleepF.hidden = true;
-    row.insertAdjacentHTML("afterend", `<div class="dqtgrow"><button type="button" class="btn sm ghost dqontg" data-dqs="tg" data-v="0">On Target</button></div>`); paint();
+    paint();
     const hmAdd = (t, d) => { const m = ((hm2m(t) + d) % 1440 + 1440) % 1440; return String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0"); };
     row.parentNode.addEventListener("click", e => { const b = e.target.closest("[data-dqs]"); if (!b) return; const k = b.dataset.dqs;
-      if (k==="tg"){ st.bed = TG.bed; st.wake = TG.wake; } else st[k] = hmAdd(st[k] || TG[k], Number(b.dataset.v));
+      st[k] = hmAdd(st[k] || TG[k], Number(b.dataset.v));
       st.sleepH = sleepHours(st); paint(); });
     if (wt){ row.querySelector(".dqwt").append(wt); row.querySelector(".dqwt").insertAdjacentHTML("beforeend", "<em>kg</em>"); wtF.remove(); }
     row.addEventListener("click", e => { const b = e.target.closest("[data-dqt]"); if (b) sb.querySelector(`[data-sbt="${b.dataset.dqt}"]`).click(); });
