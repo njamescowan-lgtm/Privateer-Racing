@@ -27,7 +27,7 @@ async function fillSnapList(){
   const box = $("#snaplist"); if (!box) return;
   const list = await safetyCopies();
   box.innerHTML = list.length ? list.map((s, i) => { const d = new Date(s.exportedAt);
-    return `<div class="row between small g8"><span><b>${esc(s.reason||"Copy")}</b> · ${esc(fmtDow(d))}, ${pad(d.getHours())}:${pad(d.getMinutes())} · ${(s.sessions||[]).length} sessions</span><button class="btn sm ghost" data-act="snaprestore" data-i="${i}">Restore</button></div>`; }).join("") : `<div class="small muted">None yet.</div>`;
+    return `<div class="row between small g8"><span><b>${esc(s.reason||"Copy")}</b> · ${esc(fmtDow(d))}, ${esc(fmtClock(pad(d.getHours())+":"+pad(d.getMinutes())))} · ${(s.sessions||[]).length} sessions</span><button class="btn sm ghost" data-act="snaprestore" data-i="${i}">Restore</button></div>`; }).join("") : `<div class="small muted">None yet.</div>`;
 }
 function restoreChoice(line){
   return `<div class="banner warn"><div class="stack g8">${line}

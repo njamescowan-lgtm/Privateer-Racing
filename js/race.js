@@ -117,7 +117,7 @@ function loadCard(c){
   const max = Math.max(100, ...wks.map(x=>x.load));
   const W0 = 320, H0 = 120, bw = W0/wks.length;
   const bars = wks.map((x,i) => { const h = Math.round((x.load/max)*(H0-34)); const now = x.w===c.wk; const lbl = planLabel(planAt(x.w));
-    return `<g><title>${esc(lbl)}: load ${x.load}</title><rect x="${(i*bw+3).toFixed(1)}" y="${H0-16-h}" width="${(bw-6).toFixed(1)}" height="${Math.max(h,1)}" rx="4" fill="${now?"var(--accent)":"color-mix(in srgb,var(--accent) 45%,var(--surface2))"}"/>${now&&x.load?`<text x="${(i*bw+bw/2).toFixed(1)}" y="${H0-20-h}" text-anchor="middle" font-size="11" fill="var(--ink)">${x.load}</text>`:""}<text x="${(i*bw+bw/2).toFixed(1)}" y="${H0-2}" text-anchor="middle" font-size="10" fill="var(--muted)">${x.w+1}</text></g>`; }).join("");
+    return `<g><title>${esc(lbl)}: load ${x.load}</title><rect x="${(i*bw+3).toFixed(1)}" y="${H0-16-h}" width="${(bw-6).toFixed(1)}" height="${Math.max(h,1)}" rx="4" fill="${now?"var(--s4)":"color-mix(in srgb,var(--muted) 40%,transparent)"}"/>${now&&x.load?`<text x="${(i*bw+bw/2).toFixed(1)}" y="${H0-20-h}" text-anchor="middle" font-size="11" fill="var(--ink)">${x.load}</text>`:""}<text x="${(i*bw+bw/2).toFixed(1)}" y="${H0-2}" text-anchor="middle" font-size="10" fill="var(--muted)">${x.w+1}</text></g>`; }).join("");
   const cur = wks[wks.length-1].load, prev4 = wks.slice(-5,-1).filter(x=>x.load>0); const avg = prev4.length ? prev4.reduce((a,x)=>a+x.load,0)/prev4.length : 0;
   let msg = "";
   if (avg && cur > avg*1.2) msg = `Heavy week: ${Math.round((cur/avg-1)*100)}% above your 4-week average. Turn the assist up to Tour+ or Cargo on your commutes rather than skipping strength.`;
@@ -274,13 +274,13 @@ function raceLine(r){
 function renderRace(){
   const rs = racesSorted(); const today = ymd(new Date());
   const up = rs.filter(r => raceDay(r) >= today), past = rs.filter(r => raceDay(r) < today);
-  let h = `<div class="row between"><h2 style="font-size:40px;font-weight:800;text-transform:uppercase;line-height:1">Race</h2><button class="btn sm ghost" data-act="races">Races</button></div>`;
+  let h = `<div class="pghead">${slashTtl("Race")}<button class="btn sm ghost" data-act="races">Races</button></div>`;
   if (!rs.length){ view.innerHTML = h + `<div class="empty">No races yet.<br><br><button class="btn primary" data-act="races">Add races</button></div>`; return; }
   const nr = up[0];
   if (nr){ const d = daysTo(nr.date); const kit = nr.kit||{}; const nk = (kit.items||DEFAULT_KIT).length, dk = (kit.done||[]).length;
     h += `<section class="card next stack"><div class="row between"><span class="label">Next race${nr.pri==="B"?" · tune-up":""}</span><span class="small muted">${d<=0?"Today":d===1?"Tomorrow":`${d} days`}</span></div>
       <h3>${esc(nr.name)}</h3><div class="small muted">${esc(fmtDow(parseYmd(nr.date)))}${Number(nr.days)>1?` to ${esc(fmtD(parseYmd(raceDay(nr))))}`:""}${nr.venue?` · ${esc(nr.venue)}`:""}${nr.start?` · start ${esc(minToClock(nr.start,0))}`:""}</div>
-      <div class="row wrap small"><span class="chip">${(nr.sections||[]).length} track section${(nr.sections||[]).length===1?"":"s"}</span><span class="chip">Kit ${dk}/${nk}</span><span class="chip">${(nr.runs||[]).length} practice run${(nr.runs||[]).length===1?"":"s"}</span></div>
+      <div class="row wrap small"><span class="chip">${(nr.sections||[]).length} Track Section${(nr.sections||[]).length===1?"":"s"}</span><span class="chip">Kit ${dk}/${nk}</span><span class="chip">${(nr.runs||[]).length} Practice Run${(nr.runs||[]).length===1?"":"s"}</span></div>
       <button class="btn primary block" data-act="race" data-id="${esc(nr.id)}">Open race</button></section>`; }
   h += focusCard();
   if (up.length>1) h += `<section class="card"><span class="label">Coming up</span>${up.slice(1).map(raceLine).join("")}</section>`;
@@ -292,7 +292,7 @@ function renderRace(){
 function openRace(id, tb){
   const r = raceById(id); if (!r){ closeOverlay(); return; }
   if (tb) raceTab = tb;
-  const tabs = [["info","Info"],["day","Race day"],["track","Track"],["practice","Practice"],["result","Result"]];
+  const tabs = [["info","Info"],["day","Race Day"],["track","Track"],["practice","Practice"],["result","Result"]];
   let h = `<div class="sheethead" data-plate="race"><div class="mw0"><span class="label">${esc(fmtDow(parseYmd(r.date)))}${r.venue?` · ${esc(r.venue)}`:""}</span><h2 class="t28">${esc(r.name)}</h2></div>${closeBtn}</div>
     <div class="seg" role="tablist" style="display:flex;overflow-x:auto">${tabs.map(([k,l])=>`<button data-act="racetab" data-id="${esc(r.id)}" data-k="${k}" aria-pressed="${raceTab===k}" style="flex:1;white-space:nowrap;padding:8px 10px">${l}</button>`).join("")}</div>`;
   const twin = venueTwin(r);
@@ -541,7 +541,7 @@ function openRtr(id){
   const r = x.rtr; const hrs = (Date.now() - r.since)/3600000; const ready = hrs >= 24; const nextNeedsClear = RTR_STEPS[r.step] && RTR_STEPS[r.step].clear && !r.cleared;
   openSheet(`<div class="sheethead"><div><span class="label">Crash on ${esc(fmtD(parseYmd(x.date)))}</span><h2 class="t28">Return to ride</h2></div>${closeBtn}</div>
     <p class="muted m0">Six steps from Canada's 2024 concussion guideline. Each step takes at least 24 hours. If symptoms come back or get worse, drop back a step. If symptoms are severe or getting worse, see a doctor now.</p>
-    <div class="card">${RTR_STEPS.map((s,i)=>`<div class="dayitem"><span class="tag ${i+1<r.step||r.done?"done":""}" style="${i+1===r.step&&!r.done?"background:var(--accent);color:var(--accent-ink);border-color:var(--accent)":""}">${i+1}</span><div class="grow"><b>${esc(s.t)}</b><div class="small muted">${esc(s.d)}</div></div></div>`).join("")}</div>
+    <div class="card">${RTR_STEPS.map((s,i)=>`<div class="dayitem"><span class="tag ${i+1<r.step||r.done?"done":""}" style="${i+1===r.step&&!r.done?"background:var(--ink);color:var(--bg);border-color:var(--ink)":""}">${i+1}</span><div class="grow"><b>${esc(s.t)}</b><div class="small muted">${esc(s.d)}</div></div></div>`).join("")}</div>
     ${r.done ? `<div class="advice ok">All six steps done. Welcome back.</div>` : `
     <div class="small muted">On step ${r.step} for ${hrs<48?`${Math.floor(hrs)} hours`:`${Math.floor(hrs/24)} days`}.${ready?"":` You can move on after ${Math.ceil(24-hrs)} more hours.`}</div>
     ${RTR_STEPS[r.step] && RTR_STEPS[r.step].clear ? `<button type="button" class="check" data-act="rtrclear" data-id="${esc(x.id)}" aria-pressed="${!!r.cleared}"><span class="box">✓</span><span class="plain">I have a clearance letter from a doctor or nurse practitioner</span></button>` : ""}

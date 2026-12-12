@@ -46,3 +46,12 @@ TEAM.clicks.unshift(async (a, t) => {
   if (a==="gowk"){ tab = "weekly"; wkOff = Math.max(wkMinOff(), Math.min(0, Number(t.dataset.v)||0)); wkOpen = null; lsSet("dh-tab", tab); render(); window.scrollTo(0,0); return true; }
   if (a==="gotoprog"){ tab = "race"; lsSet("dh-tab", tab); render(); window.scrollTo(0,0); return true; }
   return false; });
+/* One filled orange button per screen: the main block button (or the first one) stays orange, the rest are outlined */
+function markPrimary(){
+  [$("#view"), ...document.querySelectorAll("#overlay .sheet")].forEach(root => { if (!root) return;
+    const all = [...root.querySelectorAll(".btn.primary")].filter(b => !b.closest("[hidden]"));
+    const keep = all.find(b => b.classList.contains("block")) || all[0];
+    all.forEach(b => b.classList.toggle("alt", b !== keep)); });
+}
+{ let q = 0; const mo = new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; markPrimary(); }); });
+  [$("#view"), $("#overlay")].forEach(el => el && mo.observe(el, {childList:true, subtree:true})); }

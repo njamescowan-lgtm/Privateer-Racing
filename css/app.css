@@ -676,3 +676,48 @@ main .recap [data-act="recapwk"]{visibility:hidden}
 .hschili{display:inline-flex;color:var(--s1)}
 .hsstats .stat b em{font-style:normal}
 .hsstats .stat b small{font:700 12px var(--body);color:var(--muted);margin-left:3px;text-transform:uppercase;align-self:flex-end;margin-bottom:4px}
+/* ----- dh-v116: design audit fixes (James approved Dec 12) ----- */
+/* 2: no blue. Rest, sleep and "other activity" use a desert neutral: ink by day, bone at night */
+:root{--rest:#4A453E}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--rest:#D9D0C1}}
+:root[data-theme="dark"]{--rest:#D9D0C1}
+:root[data-theme="light"]{--rest:#4A453E}
+.runner.rest{--state:var(--ink)}
+.mdots i.on{background:var(--s4)}
+/* 1 + 10: one gold for done. Fills are bright gold in both themes; list icon tiles match Weekly (black tile, gold icon, gold ring) */
+.grid18 .c.on,.card>.bar i,.svc .bar i,.rolecard.rolerow .dot.ok{background:var(--s4)}
+.pill.done,.pill.act{background:var(--s4);border-color:var(--s4);color:#141414}
+.dayitem .tag.done,.dayitem .tag.act{background:#000;color:var(--s4);box-shadow:0 0 0 2px var(--s4)}
+.dayitem .tag.race{background:#000;color:var(--s1);box-shadow:0 0 0 2px var(--s1)}
+.crewlist .rolerow .ico{color:var(--muted)}
+/* 3: orange only on buttons */
+.dayc.today,.card.today{box-shadow:inset 0 0 0 2px var(--ink)}
+.wbar i{background:var(--s4)}
+/* 4: one filled orange button per screen (the rest are outlined; set by markPrimary) */
+.btn.primary.alt{background:transparent;color:var(--ink);border:0;box-shadow:inset 0 0 0 1.5px var(--line)}
+/* 5: one card-title style: spaced-caps label */
+#view .card h3.t22:not(.keep),.sheet .card h3.t22:not(.keep){font:700 13px/1.2 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+#view .dayc h3.t22,#view .dayc h3.t18,#view .card h3.t18{font:700 18px/1.1 var(--display);letter-spacing:0;text-transform:none;color:var(--ink)}
+/* 6: plate headers on Plan, Race and crew pages */
+.pghead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0 10px;border-bottom:2px solid var(--ink);margin-bottom:4px}
+.pghead .dqttl h2{font-size:20px}
+.crewhead{border-bottom:2px solid var(--ink);padding-bottom:16px;margin-bottom:6px}
+.crewhead .hpico{width:56px;height:56px;border-radius:16px}.crewhead .hpico svg{width:30px;height:30px}
+.crewhead .hptitle{font-size:38px}
+/* 7: dark mode: scales keep their true hue; part-filled water is a clean gold level */
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .scale.grad button:not([aria-pressed="true"]){background:color-mix(in srgb,var(--sc) 32%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--sc) 75%,transparent)}}
+:root[data-theme="dark"] .scale.grad button:not([aria-pressed="true"]){background:color-mix(in srgb,var(--sc) 32%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--sc) 75%,transparent)}
+.wkp:not(.on):not(.mini)[style*="--wf"]{background:linear-gradient(to top,color-mix(in srgb,var(--s4) 70%,transparent) var(--wf,0%),var(--surface2) 0);box-shadow:inset 0 0 0 2px var(--s4)}
+.wkp.now:not(.on):not(.mini)[style*="--wf"]{box-shadow:0 0 0 3px var(--ink),inset 0 0 0 2px var(--s4)}
+/* 8: plate accent red in both themes (flame red at night) */
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .dqmm span:last-child{color:#FF5A4A}}
+:root[data-theme="dark"] .dqmm span:last-child{color:#FF5A4A}
+/* 12: one field-label style in forms */
+.hpform .label{font:600 14px var(--body);letter-spacing:0;text-transform:none;color:var(--ink)}
+/* 13: Gnar-O-Meter fits one row */
+.gnar{display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}.gnar button{min-width:0;padding-inline:0}
+/* 14: cue line under a plate title */
+.platecue{font:600 13px var(--body);color:var(--muted);margin-top:4px}
+.flbl{font-weight:600;font-size:15px}
+#hpbox .field input{font:inherit;font-size:16px;font-weight:500;width:100%;max-width:none;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink)}
+.sheet>.platecue{margin:-4px 0 12px}

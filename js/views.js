@@ -61,7 +61,7 @@ function renderToday(c){
   // phase header
   const seasonBars = Array.from({length:PROG_WKS}, (_,j) => { const i = j + RESTART_WK; return `<i class="p${planAt(i).phase} ${i<c.wk?"past":""} ${i===c.wk?"now":""}"></i>`; }).join(""), progNo = Math.max(1, c.wk - RESTART_WK + 1);
   h += `<section class="phasehead g8">
-    <div class="phaseline"><span>${c.phase==="M" ? `<b>${esc(c.title||"Race season")}</b>` : `<b>${esc(PHASES[c.phase])}</b> · Week ${progNo} of ${PROG_WKS}`}</span><span class="num">${c.before ? `Starts ${fmtDow(START)}` : `${fmtD(c.weekStart)} – ${fmtD(weekEnd)}`}</span></div>
+    <div class="phaseline"><span>${c.phase==="M" ? `<b>${esc(c.title||"Race season")}</b>` : `<b>${esc(PHASES[c.phase])}</b> · Week ${progNo} of ${PROG_WKS}`}</span><span class="num">${c.before ? `Starts ${fmtDow(START)}` : fmtRange(c.weekStart, weekEnd)}</span></div>
     ${c.phase!=="M" ? `<div class="season" aria-label="Season progress: week ${progNo} of ${PROG_WKS}">${seasonBars}</div>` : ""}
   </section>`;
 
@@ -144,7 +144,7 @@ function spark(vals){
   const n = vals.length; const xy = vals.map((v,i)=> v==null?null:[n===1?48:4+i*(88/(n-1)), 28-((v-min)/rng)*24]).filter(Boolean);
   const path = xy.map((p,i)=>`${i?"L":"M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("");
   const last = xy[xy.length-1];
-  return `<svg viewBox="0 0 96 32" aria-hidden="true"><path d="${path}" stroke="var(--accent)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${xy.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>`).join("")}<circle cx="${last[0]}" cy="${last[1]}" r="4" fill="var(--accent)"/></svg>`;
+  return `<svg viewBox="0 0 96 32" aria-hidden="true"><path d="${path}" stroke="var(--ink)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${xy.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5"/>`).join("")}<circle cx="${last[0]}" cy="${last[1]}" r="4" fill="var(--accent)"/></svg>`;
 }
 
 /* ----- Body weight: one weigh-in per day, rolling 7-day average, race-weight line ----- */
@@ -164,7 +164,7 @@ function weightChart(ws, goal, all){
     <text x="${L-6}" y="${Y(hi)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${hi}</text><text x="${L-6}" y="${Y(lo)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${lo}</text>
     ${goal?`<line x1="${L}" y1="${Y(goal)}" x2="${W-R}" y2="${Y(goal)}" stroke="var(--good)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${W-R}" y="${Y(goal)-5}" text-anchor="end" font-size="11" font-weight="600" fill="var(--good)">Race ${goal}</text>`:""}
     ${(all||ws).filter(w=>w.kg>=lo&&w.kg<=hi).map(w=>`<circle cx="${X(w.date).toFixed(1)}" cy="${Y(w.kg).toFixed(1)}" r="2.5" ${wtAM(w)?`fill="var(--muted)" opacity=".5"`:`fill="none" stroke="var(--muted)" stroke-width="1.2"`}/>`).join("")}
-    <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${line}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
     <text x="${L}" y="${H-5}" font-size="11" fill="var(--muted)">${esc(fmtD(parseYmd(ws[0].date)))}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="11" fill="var(--muted)">${esc(fmtD(parseYmd(ws[ws.length-1].date)))}</text></svg>`;
 }
 /* Race weight pace: a straight line from the first weigh-in to the goal on the A race;
@@ -273,21 +273,21 @@ function raceRunCard(c){
     <div class="big">${d<=0?"Race Day":d}<span class="unit">${d<=0?"":" days"}</span></div>
     <div class="rline"><span class="rnow"></span>${marks}</div>${rows}</section>`;
 }
-const PHASE_COL = {spring:"var(--g2)", race:"var(--s4)", summer:"#2C6E91", block:"var(--s1)", taper:"#000", rec:"var(--muted)", off:"var(--surface2)"};
+const PHASE_COL = {spring:"var(--g2)", race:"var(--s4)", summer:"var(--s2)", block:"var(--s1)", taper:"#000", rec:"var(--muted)", off:"var(--surface2)"};
 function phaseLineCard(c){
   const ps = seasonPhases().filter(p => p.k !== "off"), endWk = ps.length ? ps[ps.length-1].to + 1 : 30;
-  const segs = [{from:RESTART_WK,to:5,n:1,name:PHASES[1],col:"var(--p1)"},{from:6,to:11,n:2,name:PHASES[2],col:"var(--p2)"},{from:12,to:17,n:3,name:PHASES[3],col:"var(--p3)"}]
+  const segs = [{from:RESTART_WK,to:5,n:1,name:PHASES[1],col:"var(--s4)"},{from:6,to:11,n:2,name:PHASES[2],col:"var(--s3)"},{from:12,to:17,n:3,name:PHASES[3],col:"var(--s1)"}]
     .concat(ps.length ? ps.map(p => ({from:p.from, to:p.to, n:p.n, name:p.name, col:PHASE_COL[p.k]})) : [{from:18,to:endWk-1,n:null,name:"Race Season",col:"var(--pm)"}]);
   const pct = w => Math.max(0, Math.min(100, (w-RESTART_WK)/(endWk-RESTART_WK)*100)), off = Store.settings.offset||0, cw = c.wk - off, now = Math.min(cw+0.5, endWk);
   const A = seasonTarget(), wkD = w => fmtD(addDays(START, (w+off)*7));
-  const segInfo = g => `${g.n?`Phase ${g.n} · `:""}${titleCase(g.name)} · ${wkD(g.from)} to ${fmtD(addDays(START, (g.to+off)*7+6))}`;
+  const segInfo = g => `${g.n?`Phase ${g.n} · `:""}${titleCase(g.name)} · ${wkD(g.from)} – ${fmtD(addDays(START, (g.to+off)*7+6))}`;
   const races = racesSorted().filter(r => r.date >= ymd(START)).map(r => ({r, w:calWkOf(raceDay(r)) - off})).filter(x => x.w < endWk);
   const flag = (x) => { const a = x.r.pri !== "B", reg = !!x.r.registered, sz = a ? 22 : 15;
     return `<button type="button" class="pflag${a?" a":""}" style="left:${pct(x.w+0.5)}%" data-act="pinfo" data-t="${esc(`${x.r.name} · ${fmtD(parseYmd(x.r.date))} · ${a?"A race":"B race"} · ${reg?"Registered":"Target"}`)}" aria-label="${esc(x.r.name)}"><svg viewBox="0 0 12 14" width="${sz}" height="${Math.round(sz*14/12)}" aria-hidden="true"><path d="M1.5 1v12.5" stroke="currentColor" stroke-width="1.6"/><path d="M2.5 1.5h8l-2 3 2 3h-8z" style="fill:${reg?"currentColor":"var(--surface)"}" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></button>`; };
   const cur = segs.find(g => cw >= g.from && cw <= g.to);
   return `<section class="card stack"><div class="row between"><span class="label">Plan</span><span class="small muted">${esc(planLabel(c))}</span></div>
     <div class="pwrap"><div class="pflags">${races.map(flag).join("")}</div>
-    <div class="pline">${segs.map(g => { const w = pct(g.to+1)-pct(g.from); return `<button type="button" style="left:${pct(g.from)}%;width:${w}%;background:${g.col}" data-act="pinfo" data-t="${esc(segInfo(g))}" aria-label="${esc(segInfo(g))}">${w>4.5&&g.n?g.n:""}</button>`; }).join("")}<i style="left:${pct(now)}%"></i></div>
+    <div class="pline">${segs.map(g => { const w = pct(g.to+1)-pct(g.from); return `<button type="button" style="left:${pct(g.from)}%;width:${w}%;background:${g.col}${/s4|s3|surface2/.test(g.col)?";color:#141414":""}" data-act="pinfo" data-t="${esc(segInfo(g))}" aria-label="${esc(segInfo(g))}">${w>4.5&&g.n?g.n:""}</button>`; }).join("")}<i style="left:${pct(now)}%"></i></div>
     <div class="pnow" style="left:${pct(now)}%">Today</div></div>
     <div class="row between small muted"><span>${esc(fmtD(addDays(START, RESTART_WK*7)))}</span><span>${A?esc(fmtD(parseYmd(A.date))):""}</span></div>
     <div class="pinfo small" id="pinfo">${cur?esc(segInfo(cur)):""}</div></section>`;
@@ -435,7 +435,7 @@ function openPreview(L){
     const sug = ivSuggest(c); const k = ivSel || sug; const pr = IV_PRESETS[k]; const mins = Math.round(ivSteps(k).reduce((a,x)=>a+(x.secs||0),0)/60);
     openSheet(`<div class="sheethead" data-plate="interval"><div><span class="label">Conditioning</span><h2 class="t30">${INTERVALS.name}</h2></div>${closeBtn}</div>
       <div class="banner warn m0"><div>${esc(IV_SAFE)}</div></div>
-      <div class="card stack g6">${Object.entries(IV_PRESETS).filter(([kk,v])=>!v.hidden || kk===k).map(([kk,v])=>`<button type="button" class="check" data-act="ivsel" data-k="${kk}" aria-pressed="${kk===k}"><span class="box">✓</span><span class="plain"><b>${esc(v.name)}</b>${kk===sug?` <span class="small" style="color:var(--accent)">suggested this week</span>`:""}<br><span class="small muted">${esc(v.sub)}</span></span></button>`).join("")}</div>
+      <div class="card stack g6">${Object.entries(IV_PRESETS).filter(([kk,v])=>!v.hidden || kk===k).map(([kk,v])=>`<button type="button" class="check" data-act="ivsel" data-k="${kk}" aria-pressed="${kk===k}"><span class="box">✓</span><span class="plain"><b>${esc(v.name)}</b>${kk===sug?` <span class="small" style="color:var(--good)">suggested this week</span>`:""}<br><span class="small muted">${esc(v.sub)}</span></span></button>`).join("")}</div>
       <div class="card"><b>${esc(pr.name)}</b> · about ${mins} min<div class="small muted">${pr.where?`<b>${esc(pr.where)}</b> `:""}${esc(pr.why)} Warm-up and cool-down spins are built in.</div></div>
       <button class="btn primary block" data-act="start" data-w="I">Start interval timer</button>
       <button class="btn ghost block" data-act="quicklog" data-w="I">Log without timer</button>`);
@@ -650,7 +650,7 @@ const doneElsewhere = (it, k) => { const s = doneSess(it); return !!s && s.date 
 const planIco = L => L==="S" ? "trail" : letterIco(L);
 let calMonth = null, calSel = null;
 let planView = lsGet("dh-planview", "week"), planWkOff = 0;
-const planSeg = () => `<div class="row between"><h2 class="t28">Plan</h2><div class="seg" role="tablist" style="display:flex">${[["week","Week"],["month","Month"],["history","History"]].map(([v,t])=>`<button data-act="planview" data-v="${v}" aria-pressed="${planView===v}">${t}</button>`).join("")}</div></div>`;
+const planSeg = () => `<div class="pghead">${slashTtl("Plan")}<div class="seg" role="tablist" style="display:flex">${[["week","Week"],["month","Month"],["history","History"]].map(([v,t])=>`<button data-act="planview" data-v="${v}" aria-pressed="${planView===v}">${t}</button>`).join("")}</div></div>`;
 function renderCal(c){
   if (planView==="history") return renderHistory();
   if (planView !== "month") return renderWeekPlan(c);
@@ -702,7 +702,7 @@ function dayCardHtml(k, compact){
   const pl = plannedFor(d).filter(it => !doneElsewhere(it, k)), ex = extraPlans(k);
   const daySessions = Store.sessions.filter(s=>s.date===k), races = racesSorted().filter(r => k>=r.date && k<=raceDay(r));
   let h = `<section class="card stack${compact?" dayc":""}${k===tk?" today":""}"><div class="row between"><h3 class="${compact?"t18":"t22"}">${esc(fmtDow(d))}</h3><div class="row g6">${k>=tk?`<button class="btn sm ghost" data-act="planadd" data-date="${k}">+ Plan</button>`:""}${k<=tk?`<button class="btn sm ghost" data-act="quicklog" data-date="${k}">+ Log</button>`:""}</div></div><div>`;
-  races.forEach(r => { h += `<div class="dayitem"><span class="tag" style="background:var(--accent);color:var(--accent-ink);border-color:var(--accent)">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b> ${regChip(r)}<div class="small muted">${esc(r.venue||"")}</div></div><button class="btn sm ghost" data-act="raceedit" data-id="${esc(r.id)}">Edit</button></div>`; });
+  races.forEach(r => { h += `<div class="dayitem"><span class="tag race">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b> ${regChip(r)}<div class="small muted">${esc(r.venue||"")}</div></div><button class="btn sm ghost" data-act="raceedit" data-id="${esc(r.id)}">Edit</button></div>`; });
   if (!pl.length && !ex.length && !daySessions.length && !races.length) h += `<div class="small muted">${compact?"Rest":"Nothing planned."}</div>`;
   pl.forEach(it => {
     const done = isDone(it);
@@ -722,7 +722,7 @@ function renderWeekPlan(c){
   const today = new Date(), mon = addDays(today, -((today.getDay()+6)%7) + planWkOff*7);
   const wk = planWkFor(mon), p = dayIdx(mon) >= 0 ? planAt(wk) : null;
   let h = planSeg() + `<div class="calhead"><button class="iconbtn" data-act="planwk" data-d="-1" aria-label="Previous week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
-    <div class="tc"><h2 style="font-size:22px">${esc(fmtD(mon))} – ${esc(fmtD(addDays(mon, 6)))}</h2>${p?`<div class="small muted">${esc(planLabel(p))}</div>`:""}</div>
+    <div class="tc"><h2 style="font-size:22px">${esc(fmtRange(mon, addDays(mon, 6)))}</h2>${p?`<div class="small muted">${esc(planLabel(p))}</div>`:""}</div>
     <button class="iconbtn" data-act="planwk" data-d="1" aria-label="Next week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button></div>`;
   for (let i=0; i<7; i++) h += dayCardHtml(ymd(addDays(mon, i)), true);
   if (planWkOff) h += `<button class="linkbtn" data-act="planwk" data-d="0">This Week</button>`;
