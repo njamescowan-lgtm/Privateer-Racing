@@ -113,6 +113,20 @@ if (process.env.PR_PRIVATE_WORDS) {
         closeOverlay(); return out; });
       if (r[0] !== 1 || !r[1] || !r[2] || r[3] !== 3) throw new Error(`crash/confidence hooks ${r}`);
     });
+    await step("merging an old backup runs the data updates it missed", async () => {
+      const r = await app(async () => { const keep = JSON.parse(JSON.stringify(await backupData()));
+        try { pendingRestore = {app:"dh-offseason-tracker", version:3, exportedAt:new Date().toISOString(), settings:{offset:0}, sessions:[],
+            bikes:[{id:"old-b1", name:"Old Bike", setup:{forkReb:7}, savedAt:1}], setups:[{id:"old-x", bikeMatch:"([bad", vals:{}}]};
+          await doRestore("merge"); const b = Store.bikes.find(x => x.id==="old-b1"); return [b && b.setup.forkLSR, b && ("forkReb" in b.setup), !!b && !!(b.make || b.nickname || b.model)];
+        } finally { pendingRestore = keep; await doRestore("replace"); } });
+      if (r[0] !== 7 || r[1] || !r[2]) throw new Error(`old backup not updated ${r}`);
+    });
+    await step("Program Start moves the plan and moves back", async () => {
+      const r = await app(async () => { const wk0 = Store.sessions.map(s => s.wk).join(); const next = ymd(addDays(new Date(), 30));
+        await setProgStart(next); const moved = [ymd(START), (START.getDay()), Store.sessions.every(s => !s.date || s.date >= ymd(START) || s.wk === -1), current().before, RESTART_WK];
+        await setProgStart(ymd(START_DEFAULT)); return [...moved, Store.settings.progStart || null, ymd(START) === ymd(START_DEFAULT), Store.sessions.map(s => s.wk).join() === wk0]; });
+      if (r[1] !== 1 || !r[2] || !r[3] || r[4] !== 0 || r[5] !== null || !r[6] || !r[7]) throw new Error(`program start ${r}`);
+    });
     await step("a failed save shows Not Saved, and clears on the next good save", async () => {
       const r = await app(async () => { const si = IDB.set, ls = Storage.prototype.setItem;
         IDB.set = () => Promise.reject(new Error("test")); Storage.prototype.setItem = () => { throw new Error("test"); };

@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "dh-v118"; // keep in step with VERSION in sw.js
+const APP_VERSION = "dh-v119"; // keep in step with VERSION in sw.js
 /* ============ Helpers ============ */
 const $ = (s, r=document) => r.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -31,13 +31,37 @@ function toast(msg, o){
 function calWeek(today){ return Math.max(0, Math.floor(dayIdx(today)/7)); }
 function planAt(wk){ // wk = 0-based program week index
   if (wk >= 18) return Object.assign({wk, phase:"M", week:null, deload:false}, seasonWeek(wk));
-  if (wk < 6){ const i = P1_MAP[Math.max(0, wk)]; return {wk, phase:1, week:i+1, n:Math.max(1, wk), deload: i===5}; }
+  if (wk < 6){ const i = P1_MAP[Math.max(0, wk)]; return {wk, phase:1, week:i+1, n:Math.max(1, wk - RESTART_WK + 1), deload: i===5}; }
   const phase = Math.floor(wk/6)+1, week = wk%6+1;
   return {wk, phase, week, n:week, deload: week===6};
 }
 /* The program restarted at Week 1 in its second calendar week. Phase 1 runs 5 weeks so Phase 2 keeps its dates:
    P1_MAP turns the calendar week into the Phase 1 week to train (week 5 of 6 is dropped, the deload stays). */
-const P1_MAP = [0,0,1,2,3,5], RESTART_WK = 1, PROG_WKS = 18 - RESTART_WK;
+let P1_MAP = [0,0,1,2,3,5], RESTART_WK = 1, PROG_WKS = 18 - RESTART_WK;
+/* A program start set in Settings runs all 18 weeks straight from that Monday; the first season keeps its restart */
+function applyProgStart(){
+  const ps = Store.settings.progStart;
+  if (ps){ START = parseYmd(ps); P1_MAP = [0,1,2,3,4,5]; RESTART_WK = 0; }
+  else { START = START_DEFAULT; P1_MAP = [0,0,1,2,3,5]; RESTART_WK = 1; }
+  PROG_WKS = 18 - RESTART_WK;
+}
+const monOfYmd = ds => { const d = parseYmd(ds); return ymd(addDays(d, -((d.getDay()+6)%7))); };
+/* New program start: a safety copy, logs before it leave the program weeks, the plan shift resets */
+async function setProgStart(ds){
+  const prev = Store.settings.progStart || null, next = ds ? monOfYmd(ds) : null;
+  if (next === (prev || null) || (!prev && next === ymd(START_DEFAULT))) return;
+  await safetyCopy("Before Program Start Change");
+  await Store.setSettings({progStart: next && next !== ymd(START_DEFAULT) ? next : null, offset: 0});
+  applyProgStart();
+  // logs before the start leave the program weeks (their week is kept in wk0, so moving the start back restores it)
+  const k = ymd(START);
+  Store.sessions = Store.sessions.map(s => {
+    if (s.date && s.date < k && s.wk !== -1) return Object.assign({}, s, {wk0: s.wk, wk: -1});
+    if (s.date && s.date >= k && s.wk === -1 && s.wk0 != null){ const o = Object.assign({}, s, {wk: s.wk0}); delete o.wk0; return o; }
+    return s; });
+  await Store.saveLocal(); render();
+  toast(`Program starts ${fmtDow(START)}`);
+}
 const wkLabel = p => p.phase==="M" ? null : `Phase ${p.phase}, Week ${p.n||p.week}`;
 function current(){
   const today = new Date();
@@ -114,6 +138,7 @@ const Store = {
     if (d && ls && (ls.savedAt||0) > (d.savedAt||0)) d = ls;
     d = d || {};
     COLLS.forEach(cn => this[cn] = d[cn]||[]); this.settings = Object.assign({offset:0}, d.settings||{});
+    applyProgStart();
     await Life.load(); // personal habits live in their own store
   },
   async saveLocal(){

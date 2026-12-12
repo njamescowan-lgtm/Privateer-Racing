@@ -1,6 +1,8 @@
 "use strict";
 /* ============ Program (from "DH Off-Season Strength Program") ============ */
-const START = new Date(2026, 10, 30); // a Monday: program weeks run Monday to Sunday
+// a Monday: program weeks run Monday to Sunday. Settings › Program Start moves it for the next off-season (settings.progStart)
+const START_DEFAULT = new Date(2026, 10, 30);
+let START = START_DEFAULT;
 const PHASES = {1:"Foundation", 2:"Strength", 3:"Power and race endurance", M:"In-season maintenance"};
 const P1 = {work:[30,35,40,40,45,30], rest:[30,25,20,20,15,30], rounds:[3,3,3,3,3,2],
   notes:["Learn the moves, perfect form","","","Add the harder variation of one move if 40s felt easy","Hardest week of the phase","Deload: no jumps. Retest your benchmarks"]};

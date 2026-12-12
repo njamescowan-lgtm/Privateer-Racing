@@ -83,7 +83,7 @@ async function doRestore(how){
   if (how==="replace"){
     COLLS.forEach(cn => Store[cn] = b[cn]||[]); Store.settings = Object.assign({offset:0}, b.settings||{});
   } else {
-    (b.setups||[]).forEach(x => { if (!x.bike && x.bikeMatch){ const re = new RegExp(x.bikeMatch, "i"); const bk = (Store.bikes||[]).concat(b.bikes||[]).find(k => !k.retired && re.test([k.name,k.make,k.model,k.nickname].filter(Boolean).join(" "))); if (bk) x.bike = bk.id; } });
+    (b.setups||[]).forEach(x => { if (!x.bike && x.bikeMatch){ let re; try { re = new RegExp(x.bikeMatch, "i"); } catch(e){ return; } const bk = (Store.bikes||[]).concat(b.bikes||[]).find(k => !k.retired && re.test([k.name,k.make,k.model,k.nickname].filter(Boolean).join(" "))); if (bk) x.bike = bk.id; } });
     b.setups = (b.setups||[]).filter(x => x.bike || !x.bikeMatch);
     COLLS.forEach(cn => {
       const mine = new Map((Store[cn]||[]).map(x=>[x.id, x]));
@@ -95,7 +95,12 @@ async function doRestore(how){
     Store.settings = Object.assign({offset:0}, b.settings||{}, Store.settings); // the phone's settings win
   }
   try { const have = new Set(await IDB.keys("photos")); for (const [id, url] of Object.entries(b.photos||{})){ if (how==="replace" || !have.has(id)) await IDB.set("photos", id, await (await fetch(url)).blob()); } } catch(e){ console.warn("photo restore", e); }
-  await Store.saveLocal(); await fixPreStart(); await loadsToLb(); pendingRestore = null; const box = $("#restorebox"); if (box) box.innerHTML = ""; closeOverlay(); render();
+  await Store.saveLocal(); applyProgStart(); await fixPreStart(); await loadsToLb();
+  // data updates an older backup missed run now (each is safe to run twice), so merged records match today's format
+  const done = {};
+  for (const [k, fn] of MIGRATIONS){ if ((b.settings||{})[k]) continue; try { await fn(); done[k] = 1; } catch(e){ console.warn("data update after restore failed", k, e); } }
+  if (Object.keys(done).length) await Store.setSettings(done);
+  pendingRestore = null; const box = $("#restorebox"); if (box) box.innerHTML = ""; closeOverlay(); render();
   toast(how==="replace" ? "Backup restored" : `Merged: ${added} added, ${updated} updated`);
 }
 async function photosForBackup(){
@@ -156,7 +161,7 @@ function openCommuteBase(o){
     <form id="comform" class="stack">
       <div class="daychips" id="cm-kind"><button type="button" data-k="commute" aria-pressed="${kind==="commute"}">Commute</button><button type="button" data-k="ptest" aria-pressed="${kind==="ptest"}">Power test (20 min)</button></div>
       <div class="small muted" id="cm-ptnote" ${kind==="ptest"?"":"hidden"}>20 min steady on ${esc(ivClimb())}, Eco or Off. Never with a passenger on board.</div>
-      <div class="grid2"><div class="field"><label for="cm-date">Date</label><input id="cm-date" type="date" value="${esc(ex?ex.date:(o.date||ymd(new Date())))}" min="2026-11-01" max="2027-12-31"></div>
+      <div class="grid2"><div class="field"><label for="cm-date">Date</label><input id="cm-date" type="date" value="${esc(ex?ex.date:(o.date||ymd(new Date())))}"></div>
         <div class="field"><label for="cm-dur">Minutes</label><input id="cm-dur" type="number" inputmode="numeric" min="0" step="5" value="${src&&src.dur?Math.round(src.dur/60):(kind==="ptest"?20:"")}" placeholder="e.g. 45"></div></div>
       <div class="field"><label for="cm-w">Average watts</label><input id="cm-w" type="number" inputmode="numeric" min="0" max="2000" value="${esc(src&&src.watts?src.watts:"")}" placeholder="From the bike's power meter"></div>
       <div class="field"><label>Assist mode</label><div class="daychips" id="cm-assist">${ASSIST.map(a=>`<button type="button" data-assist="${a}" aria-pressed="${st.assist===a}">${a}</button>`).join("")}</div></div>

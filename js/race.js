@@ -160,7 +160,7 @@ function openRaceEdit(id){
     <form id="raceform" class="stack">
       <div class="field"><label for="rc-name">Race</label><input id="rc-name" required maxlength="80" value="${esc(r.name||"")}" placeholder="e.g. BC Cup Silver Star"></div>
       <div class="grid2"><div class="field"><label for="rc-venue">Venue</label><input id="rc-venue" maxlength="60" value="${esc(r.venue||"")}"></div>
-        <div class="field"><label for="rc-date">First day</label><input id="rc-date" type="date" required value="${esc(r.date||"")}" min="2026-12-01" max="2028-12-31"></div></div>
+        <div class="field"><label for="rc-date">First day</label><input id="rc-date" type="date" required value="${esc(r.date||"")}"></div></div>
       <div class="grid2"><div class="field"><label for="rc-days">Days</label><select id="rc-days">${[1,2,3].map(n=>`<option ${Number(r.days)===n?"selected":""}>${n}</option>`).join("")}</select></div>
         <div class="field"><label for="rc-run">Run length (min)</label><input id="rc-run" type="number" inputmode="decimal" min="1" max="10" step="0.5" value="${esc(r.runMin||"")}"></div></div>
       <div class="field"><label>Priority</label><div class="daychips"><button type="button" data-pri="A" aria-pressed="${r.pri!=="B"}">A: target race</button><button type="button" data-pri="B" aria-pressed="${r.pri==="B"}">B: tune-up</button></div></div>
