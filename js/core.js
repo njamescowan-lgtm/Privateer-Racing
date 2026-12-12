@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "dh-v113"; // keep in step with VERSION in sw.js
+const APP_VERSION = "dh-v115"; // keep in step with VERSION in sw.js
 /* ============ Helpers ============ */
 const $ = (s, r=document) => r.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -197,3 +197,7 @@ async function migrate(){
   if (COLLS.some(cn => (Store[cn]||[]).length)) await safetyCopy("Before Update");
   for (const [k, fn] of todo){ try { await fn(); await Store.setSettings({[k]:1}); } catch(e){ console.warn("data update failed", k, e); } }
 }
+// small slash-stripe title used by the plate headers (Weekly, Monthly, Plan, Race, crew pages)
+const slashTtl = t => `<div class="dqttl"><span class="dqslash" aria-hidden="true"><i></i><i></i><i></i><i></i></span><h2>${esc(t)}</h2></div>`;
+// one date-range style: "Dec 7 – 13", or "Dec 28 – Jan 3" across months
+const fmtRange = (a, b) => a.getMonth()===b.getMonth() ? `${fmtD(a)} – ${b.getDate()}` : `${fmtD(a)} – ${fmtD(b)}`;

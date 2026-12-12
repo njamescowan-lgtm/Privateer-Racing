@@ -41,8 +41,8 @@ function habPageHtml(k){
   const m = b ? habMeta(k) : h, ic = b ? m.ico : habIco(h), g = habGroup(k), ek = esc(k), name = b ? m.t : h.t;
   let x = `<div class="hphead"><div class="dqtop"><div class="dqttl"><span class="dqslash" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="hpkind">Habit</span>${b && b.auto ? `<span class="chip hpauto">Auto</span>` : ""}</div>${closeBtn}</div><div class="hpplate"><span class="hpico">${lico(ic, 40)}</span><h2 class="hptitle">${esc(name)}</h2></div></div><section class="card stack g14">`;
   x += `<div class="field" style="margin:0"><label for="hp-name">Name</label><input id="hp-name" class="${b ? "hpname" : "lifename"}" data-k="${ek}" maxlength="30" value="${esc(name)}"></div>`;
-  x += `<div class="stack g6"><span class="label">Group</span>${hpSeg("grp", k, HAB_GROUPS.map(v => [v, v]), g)}</div>`;
-  if (!(b && b.nowhen) && !(h && h.avoid)) x += `<div class="field" style="margin:0"><label for="hp-when">When</label><input id="hp-when" class="${b ? "hpwhen" : "lifewhen"}" data-k="${ek}" maxlength="24" value="${esc(m.when||"")}" placeholder="When"></div>`;
+  x += `<div class="stack g6"><span class="flbl">Group</span>${hpSeg("grp", k, HAB_GROUPS.map(v => [v, v]), g)}</div>`;
+  if (!(b && b.nowhen) && !(h && h.avoid)) x += `<div class="field" style="margin:0"><label for="hp-when">When</label><input id="hp-when" class="${b ? "hpwhen" : "lifewhen"}" data-k="${ek}" maxlength="24" value="${esc(m.when||"")}"></div>`;
   x += `<div class="tglist">`;
   if (b) x += tgStepRow(k, "Days a Week") + (b.extra||[]).map(e => tgStepRow(e)).join("");
   else if (h.avoid) x += `<div class="tgrow"><span>Since</span><input type="date" class="lifesince" data-k="${ek}" value="${esc(h.since||"")}" max="${todayKey()}" aria-label="Since"></div>`;
@@ -50,7 +50,7 @@ function habPageHtml(k){
   x += `</div>`;
   if (h) x += `<div class="tglist"><div class="tgrow"><span>Rating</span>${hpSeg("rate", k, [["0","Off"],["1","On"]], h.rate ? "1" : "0")}</div><div class="tgrow"><span>Avoid</span>${hpSeg("avoid", k, [["0","Off"],["1","On"]], h.avoid ? "1" : "0")}</div>${h.avoid ? "" : `<div class="tgrow"><span>Days Since</span>${hpSeg("gap", k, [["0","Off"],["1","On"]], h.gap ? "1" : "0")}</div>`}</div>`;
   if (h){ const sib = hpSibs(h), i = sib.indexOf(h); if (sib.length > 1) x += `<div class="tglist"><div class="tgrow"><span>Order</span><div class="tgstep"><button type="button" data-hp="mv" data-k="${ek}" data-v="-1" aria-label="Move up" ${i===0?"disabled":""}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><output class="num">${i+1}<small class="muted">/${sib.length}</small></output><button type="button" data-hp="mv" data-k="${ek}" data-v="1" aria-label="Move down" ${i===sib.length-1?"disabled":""}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div></div></div>`; }
-  x += `<div class="stack g6"><span class="label">Icon</span><div class="hpicos">${HP_ICOS.map(i => `<button type="button" data-hp="ico" data-k="${ek}" data-v="${i}" aria-pressed="${i===ic}" aria-label="${i}">${lico(i, 22)}</button>`).join("")}</div></div>`;
+  x += `<div class="stack g6"><span class="flbl">Icon</span><div class="hpicos">${HP_ICOS.map(i => `<button type="button" data-hp="ico" data-k="${ek}" data-v="${i}" aria-pressed="${i===ic}" aria-label="${i}">${lico(i, 22)}</button>`).join("")}</div></div>`;
   x += `</section><button type="button" class="btn ghost hpbottom${b ? "" : " hpdel"}" data-hp="${b ? "hide" : "del"}" data-k="${ek}">${b ? "Hide Habit" : "Delete Habit"}</button>`;
   return x;
 }
@@ -58,7 +58,7 @@ function openHabit(k){ const html = habPageHtml(k); if (!html) return; openSheet
 const hpDraw = k => { const box = $("#hpbox"); if (box && box.dataset.k===k) box.innerHTML = habPageHtml(k); };
 function openAddHabit(){
   const hidden = Object.keys(BUILTIN).filter(habHidden);
-  openSheet(`<div class="sheethead"><div><span class="label">Habit</span><h2 class="t30">Add Habit</h2></div>${closeBtn}</div>
+  openSheet(`<div class="hphead"><div class="dqtop"><div class="dqttl"><span class="dqslash" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="hpkind">Habit</span></div>${closeBtn}</div><div class="hpplate"><span class="hpico">${lico("star", 40)}</span><h2 class="hptitle">Add Habit</h2></div></div>
     <form class="row g8 hpadd"><div class="field f1" style="margin:0"><input id="hp-new" maxlength="30" aria-label="Name" placeholder="Name"></div><button class="btn primary">Add</button></form>
     ${hidden.length ? `<span class="label" style="margin-top:14px;display:block">Hidden</span><div class="tglist">${hidden.map(k => `<div class="tgrow"><span>${esc(habMeta(k).t)}</span><button type="button" class="btn sm ghost" data-hp="show" data-k="${k}">Show</button></div>`).join("")}</div>` : ""}`);
 }
