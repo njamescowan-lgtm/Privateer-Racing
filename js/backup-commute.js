@@ -127,7 +127,7 @@ function weekLoad(wk){
   return {rides:com.length, comMin:mins(com), sessN:rest.length, sessMin:mins(rest), load, avg, heavy: !!(avg && load > avg*1.2), pct: avg ? Math.round((load/avg-1)*100) : 0};
 }
 const HEAVY_TIP = "Turn the assist up to Tour+ or Cargo on your commutes rather than skipping strength.";
-const PTEST_WKS = [6, 13]; // program weeks 7 and 14
+const PTEST_WKS = [6, 13]; // program weeks 6 and 13
 function ptestDue(today){
   const wk = Math.floor(dayIdx(today)/7); const w0 = PTEST_WKS.find(w => wk >= w && wk < w+4); if (w0==null) return false;
   const from = ymd(addDays(START, w0*7));

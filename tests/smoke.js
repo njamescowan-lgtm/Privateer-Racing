@@ -501,6 +501,24 @@ let failures = [];
     });
     await page.reload(); await page.waitForFunction(() => window.PR_EVAL && window.PR_EVAL("Store.ready"));
     await step("no second run", async () => { const n = await app(async () => (await IDB.get("kv", "snaps")).length); if (n !== 1) throw new Error(`copies ${n}`); });
+    await step("audit fixes: fatigue, autosave", async () => {
+      // a check-in with no sleep times or energy is not a tired week
+      const adv = await app(() => { const c = current(); return adviceFor({ck:{sleep:null, energy:null, sore:2}, strength:1, target:3, p:c, wk:c.wk}, c); });
+      if (adv.repeat) throw new Error("blank sleep/energy should not warn of fatigue");
+      const adv2 = await app(() => { const c = current(); return adviceFor({ck:{sleep:2, energy:4, sore:2}, strength:1, target:3, p:c, wk:c.wk}, c); });
+      if (!adv2.repeat) throw new Error("real low sleep should still warn");
+      // race info saves when a field changes, with no Save button
+      const rid = await app(async () => { closeOverlay(); await Store.put("races", {id:"t-ra", name:"Autosave DH", date:ymd(addDays(new Date(), 30)), days:1, pri:"B", savedAt:1}); openRace("t-ra", "info"); return "t-ra"; });
+      if (await page.$('#rinfo button[type="submit"]')) throw new Error("Race info should have no Save button");
+      await page.fill("#ri-plate", "42"); await page.dispatchEvent("#ri-plate", "change"); await page.waitForTimeout(150);
+      if ((await app(id => raceById(id).plate, rid)) !== "42") throw new Error("race info did not autosave");
+      // mottos save when a box changes
+      await app(() => { closeOverlay(); openSettings(); });
+      if (await page.$('[data-act="mosave"]')) throw new Error("Mottos should have no Save button");
+      await page.fill("#mo-weekly", "Line One\nLine Two"); await page.dispatchEvent("#mo-weekly", "change"); await page.waitForTimeout(150);
+      const m = await app(() => Store.settings.mottos); if (!m || m.length !== 2) throw new Error("mottos did not autosave");
+      await app(async () => { await Store.setSettings({mottos: []}); await Store.del("races", "t-ra"); closeOverlay(); });
+    });
     await ctx.close();
   }
   await browser.close(); server.close();
