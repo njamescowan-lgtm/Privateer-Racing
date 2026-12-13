@@ -21,7 +21,7 @@ Scripts load in this order (see `index.html`). They share one global scope, so a
 | 15 | `js/mottos.js` | Mottos and daily tip | `mottoHtml`, `tipHtml`, `mottosCard` |
 | 16 | `js/habitpage.js` | Habit page: add, edit, order, hide | `openHabit`, `openAddHabit`, `setHabMeta` |
 | 17 | `js/habitstats.js` | Rated-habit stats card on Monthly | `renderRatedStats` |
-| 18 | `js/flair.js` | New PB toast and Trophy Case, Crew Rank, A-race Readiness, Park Day Punch Card, Phase Patches, race week, Phase Heat | `pbList`, `rankCard`, `raceReadyCard`, `punchCard`, `patchesCard`, `phaseSegs`, `flairDraw` |
+| 18 | `js/flair.js` | New PB toast and Trophy Case, Crew Rank, A-race Readiness, Park Day Punch Card, Phase Patches, race week, Phase Heat, habit streaks | `pbList`, `rankCard`, `raceReadyCard`, `punchCard`, `patchesCard`, `phaseSegs`, `flairDraw`, `habStreak`, `streaksTodayCard` |
 
 ## Where to Look
 
