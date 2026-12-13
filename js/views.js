@@ -70,7 +70,7 @@ function renderToday(c){
     ${c.phase!=="M" ? `<div class="season" aria-label="Season progress: week ${progNo} of ${PROG_WKS}">${seasonBars}</div>` : ""}
   </section>${tipHtml()}`;
 
-  h += briefCard(c);
+  h += briefCard(c) + checkinRow(c) + weeklyRow();
   // banners
   const offset = Store.settings.offset||0;
   if (offset<0) h += `<div class="banner warn"><div>You're repeating weeks: <strong>${-offset} week${offset<-1?"s":""} behind</strong> the calendar. <button class="linkbtn" data-act="resetoffset">Back on schedule</button></div></div>`;
@@ -89,7 +89,7 @@ function renderToday(c){
     <div class="week3" style="grid-template-columns:repeat(${letters.length},1fr) 40px">${letters.map(L => {
       const s = wkSessions.filter(x=>x.w===L).sort(byDate)[0];
       return `<button class="wtile ${s?"done":""}" data-act="preview" data-w="${L}">${s?`<span class="wax" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${SKULL_P}"/></svg></span>`:""}<span class="L">${ico(letterIco(L), 30)}</span><span class="t">${esc((L==="AC"?"A+C":L)+" · "+workoutDef(L,ctx).name)}</span>${s ? `<span class="st">✓ ${esc(DOW[parseYmd(s.date).getDay()])}</span>` : ""}</button>`;}).join("")}${flagPole(letters.length ? doneL.size/letters.length : 0)}</div></section>`;
-  h += checkinRow(c) + streaksTodayCard() + weeklyRow();
+  h += streaksTodayCard();
   h += commuteCard(c);
 
   h += `<details class="more"><summary>More This Week</summary><div class="stack" style="margin-top:12px">${briefMore(c)}${commuteLoadCard(c)}`;
