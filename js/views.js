@@ -70,11 +70,12 @@ function renderToday(c){
     ${c.phase!=="M" ? `<div class="season" aria-label="Season progress: week ${progNo} of ${PROG_WKS}">${seasonBars}</div>` : ""}
   </section>${tipHtml()}`;
 
-  h += briefCard(c);
+  h += briefCard(c) + checkinRow(c) + weeklyRow();
   // banners
   const offset = Store.settings.offset||0;
   if (offset<0) h += `<div class="banner warn"><div>You're repeating weeks: <strong>${-offset} week${offset<-1?"s":""} behind</strong> the calendar. <button class="linkbtn" data-act="resetoffset">Back on schedule</button></div></div>`;
-  if (hasAnyData()){ const ba = backupAge(); if (ba==null || ba>=7) h += `<div class="banner warn"><div>${ba==null ? "<strong>You haven't saved a backup yet.</strong> Your log lives only on this phone." : `<strong>Last backup was ${ba} days ago.</strong>`} <button class="linkbtn" data-act="backup">Back up now</button></div></div>`; }
+  let backupNag = "";
+  if (hasAnyData()){ const ba = backupAge(); if (ba==null || ba>=7) backupNag = `<div class="banner warn"><div>${ba==null ? "<strong>You haven't saved a backup yet.</strong> Your log lives only on this phone." : `<strong>Last backup was ${ba} days ago.</strong>`} <button class="linkbtn" data-act="backup">Back up now</button></div></div>`; }
   if (c.phase!=="M" && c.deload){
     h += `<div class="banner"><div><strong>Deload week.</strong> Lighter, no jumps.</div></div>`;
   }
@@ -89,7 +90,7 @@ function renderToday(c){
     <div class="week3" style="grid-template-columns:repeat(${letters.length},1fr) 40px">${letters.map(L => {
       const s = wkSessions.filter(x=>x.w===L).sort(byDate)[0];
       return `<button class="wtile ${s?"done":""}" data-act="preview" data-w="${L}">${s?`<span class="wax" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${SKULL_P}"/></svg></span>`:""}<span class="L">${ico(letterIco(L), 30)}</span><span class="t">${esc((L==="AC"?"A+C":L)+" · "+workoutDef(L,ctx).name)}</span>${s ? `<span class="st">✓ ${esc(DOW[parseYmd(s.date).getDay()])}</span>` : ""}</button>`;}).join("")}${flagPole(letters.length ? doneL.size/letters.length : 0)}</div></section>`;
-  h += checkinRow(c) + streaksTodayCard() + weeklyRow();
+  h += streaksTodayCard();
   h += commuteCard(c);
 
   h += `<details class="more"><summary>More This Week</summary><div class="stack" style="margin-top:12px">${briefMore(c)}${commuteLoadCard(c)}`;
@@ -113,7 +114,7 @@ function renderToday(c){
   // plan adjust
   h += `<details class="ref card"><summary>Missed a week? Adjust the plan</summary>
     <div class="row wrap mt10"><button class="btn sm ghost" data-act="shift" data-d="-1">Repeat a week (shift back 1)</button>${offset<0?`<button class="btn sm ghost" data-act="shift" data-d="1">Shift forward 1</button>`:""}</div></details>`;
-  h += `</div></details>`;
+  h += `</div></details>` + backupNag;
 
   view.innerHTML = h;
 }
