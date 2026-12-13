@@ -74,7 +74,8 @@ function renderToday(c){
   // banners
   const offset = Store.settings.offset||0;
   if (offset<0) h += `<div class="banner warn"><div>You're repeating weeks: <strong>${-offset} week${offset<-1?"s":""} behind</strong> the calendar. <button class="linkbtn" data-act="resetoffset">Back on schedule</button></div></div>`;
-  if (hasAnyData()){ const ba = backupAge(); if (ba==null || ba>=7) h += `<div class="banner warn"><div>${ba==null ? "<strong>You haven't saved a backup yet.</strong> Your log lives only on this phone." : `<strong>Last backup was ${ba} days ago.</strong>`} <button class="linkbtn" data-act="backup">Back up now</button></div></div>`; }
+  let backupNag = "";
+  if (hasAnyData()){ const ba = backupAge(); if (ba==null || ba>=7) backupNag = `<div class="banner warn"><div>${ba==null ? "<strong>You haven't saved a backup yet.</strong> Your log lives only on this phone." : `<strong>Last backup was ${ba} days ago.</strong>`} <button class="linkbtn" data-act="backup">Back up now</button></div></div>`; }
   if (c.phase!=="M" && c.deload){
     h += `<div class="banner"><div><strong>Deload week.</strong> Lighter, no jumps.</div></div>`;
   }
@@ -113,7 +114,7 @@ function renderToday(c){
   // plan adjust
   h += `<details class="ref card"><summary>Missed a week? Adjust the plan</summary>
     <div class="row wrap mt10"><button class="btn sm ghost" data-act="shift" data-d="-1">Repeat a week (shift back 1)</button>${offset<0?`<button class="btn sm ghost" data-act="shift" data-d="1">Shift forward 1</button>`:""}</div></details>`;
-  h += `</div></details>`;
+  h += `</div></details>` + backupNag;
 
   view.innerHTML = h;
 }
