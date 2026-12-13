@@ -153,3 +153,32 @@ TEAM.clicks.push(async (a, t) => {
   if (a === "patchsew"){ const seen = lsGet("dh-patchseen", []); if (!seen.includes(Number(t.dataset.n))) lsSet("dh-patchseen", seen.concat(Number(t.dataset.n))); closeOverlay(); try { navigator.vibrate && navigator.vibrate([60, 50, 160]); } catch(e){} toast("Patch Sewn On"); return true; }
   return false;
 });
+
+/* ----- Habit streaks: Streaks card on Today (race-side habits) and a flame chip on each Weekly row -----
+   Daily-group habits and any habit at 5+ days a week: days done in a row; each Mon-Sun week may miss its spare days (7 - target, at least 1).
+   Fewer days a week: weeks in a row at target. Today and the current week never break a streak.
+   Avoid habits keep their own day count; Days Since habits and habits without a target get none. */
+function habStreak(it){
+  if (!it || it.avoid || it.gap || !(it.tg > 0)) return null;
+  const first = firstLogDate(), today = todayKey();
+  if (it.g === "Daily" || it.tg >= 5){
+    const spare = Math.max(1, 7 - it.tg), miss = {}; let n = 0;
+    for (let i = 0; i < 800; i++){ const d = addDays(parseYmd(today), -i), ds = ymd(d); if (ds < first) break;
+      if (it.on(ds)){ n++; continue; } if (i === 0) continue;
+      const wk = ymd(addDays(d, -((d.getDay()+6)%7))); miss[wk] = (miss[wk]||0) + 1; if (miss[wk] > spare) break; }
+    return n >= 2 ? {n, u:"d"} : null;
+  }
+  let n = 0;
+  for (let off = 0; off >= wkMinOff(); off--){ const got = monWeek(off).filter(ds => ds <= today && ds >= first && it.on(ds)).length;
+    if (got >= it.tg) n++; else if (off !== 0) break; }
+  return n >= 1 ? {n, u:"w"} : null;
+}
+const FLAME = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5c.8 3.6 4.2 5.6 5.6 9.2 1.7 4.4-.9 10.3-5.6 10.3S4.7 17.6 6 13.4c.6-2 1.9-3 2.4-4.6.8 1.4.9 2.8.7 4 1.9-2.6 3.4-6.6 2.9-11.3zM12 21c1.9 0 3.2-1.4 3.2-3.3 0-2.2-1.9-3.3-2.6-5.2-1.2 1.6-1.5 3-1.2 4.3-.7-.4-1.2-1.1-1.4-1.9-.8.9-1.2 1.8-1.2 2.9C8.8 19.6 10.1 21 12 21z"/></svg>`;
+function streakChip(it){ if (wkOff !== 0) return ""; const s = habStreak(it); if (!s) return "";
+  return `<span class="stchip" aria-label="Streak ${s.n} ${s.u==="d"?"days":"weeks"}">${FLAME}${s.n}${s.u==="w"?"w":""}</span>`; }
+function streaksTodayCard(){
+  let list; try { list = wkItems().filter(it => !it.life).map(it => ({it, s: habStreak(it)})).filter(x => x.s); } catch(e){ console.warn("streaks", e); return ""; }
+  if (!list.length) return "";
+  list.sort((a, b) => b.s.n * (b.s.u==="w" ? 7 : 1) - a.s.n * (a.s.u==="w" ? 7 : 1));
+  return `<section class="card stack stkcard"><span class="label">Streaks</span><div class="stk">${list.slice(0, 4).map((x, i) => `<div class="stt${i===0?" hot":""}"><span class="ti">${lico(x.it.ico, 20)}</span><span class="sn num">${x.s.n}</span><span class="su">${x.s.u==="d" ? "Days" : x.s.n===1 ? "Wk" : "Wks"}</span><span class="sl">${esc(x.it.t)}</span></div>`).join("")}</div></section>`;
+}
