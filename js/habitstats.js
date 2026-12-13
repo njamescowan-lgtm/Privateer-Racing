@@ -34,12 +34,21 @@ function hsBars(d){
     <text x="${L-5}" y="${Y(d.tg)+4}" text-anchor="end" font-size="11" font-weight="600" fill="var(--good)">${d.tg}</text>
     <text x="${L}" y="${H-5}" font-size="11" fill="var(--muted)">${esc(fmtD(parseYmd(d.wk[0].a)))}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="11" fill="var(--muted)">${esc(fmtD(parseYmd(d.wk[HS_WKS-1].a)))}</text></svg>`;
 }
+/* Log habits (Days Since on, or no target): 12 weeks x Mon-Sun, a square per day, filled in that day's rating colour */
+function hsGrid(h, d){
+  const W = 320, L = 2, R = 2, B = 20, p = (W-L-R)/HS_WKS, c = p - 5, H = 7*p + B, today = todayKey();
+  const cells = d.wk.map((w,i) => Array.from({length:7}, (_,j) => { const ds = ymd(addDays(parseYmd(w.a), j)); if (ds > d.end) return "";
+    const on = lifeDone(ds, h.k), x = (L + i*p + 2.5).toFixed(1), y = (j*p + 2.5).toFixed(1);
+    return `<rect x="${x}" y="${y}" width="${c.toFixed(1)}" height="${c.toFixed(1)}" rx="5" fill="${on ? hsRateCol(lifeRate(ds, h.k)) : "color-mix(in srgb, var(--muted) 14%, transparent)"}"${ds===today?` stroke="var(--ink)" stroke-width="1.5"`:""}/>`; }).join("")).join("");
+  return `<svg viewBox="0 0 ${W} ${H.toFixed(0)}" width="100%" role="img" aria-label="Days logged" style="display:block">${cells}
+    <text x="${L+2}" y="${H-5}" font-size="11" fill="var(--muted)">${esc(fmtD(parseYmd(d.wk[0].a)))}</text><text x="${W-R-2}" y="${H-5}" text-anchor="end" font-size="11" fill="var(--muted)">${esc(fmtD(parseYmd(d.wk[HS_WKS-1].a)))}</text></svg>`;
+}
 function hsCard(h, days){
   const d = hsData(h, days), cur = lifeMoOff === 0, nm = cur ? "This Month" : MON[parseYmd(days[0]).getMonth()];
   const fx = v => v==null ? "–" : (Math.round(v*10)/10).toFixed(1);
   const tile = (v, l) => `<div class="stat hsstat"><b>${v}</b><span>${l}</span></div>`;
   const unit = (n, u, col) => `<em class="num"${col?` style="color:${col}"`:""}>${n}</em><small>${u}</small>`;
-  const sinceCol = d.since==null ? null : gapCol(d.since);
+  const sinceCol = d.since==null ? null : gapCol(d.since), log = h.gap || !h.tg;
   return `<section class="card stack g12 hscard"><div class="row between"><span class="label row g6" style="align-items:center">${lico(habIco(h), 18)}${esc(h.t)}</span><span class="small muted">Last ${HS_WKS} Weeks</span></div>
     <div class="stats hsstats">
       ${tile(d.since==null ? "–" : unit(d.since, d.since===1 ? "Day" : "Days", sinceCol), "Since Last")}
@@ -47,8 +56,8 @@ function hsCard(h, days){
       ${tile(d.avgR==null ? "–" : `${fx(d.avgR)}<i class="hschili">${hsChili(20)}</i>`, "Avg Rating")}
       ${tile(d.mo, nm)}
       ${tile(fx(d.perMo), "Per Month")}
-      ${tile(d.nLive ? unit(`${d.atTg}/${d.nLive}`, "Wks") : "–", "At Target")}
-    </div>${d.win.length ? hsBars(d) : ""}</section>`;
+      ${log ? tile(d.pmo, d.pmName) : tile(d.nLive ? unit(`${d.atTg}/${d.nLive}`, "Wks") : "–", "At Target")}
+    </div>${!d.win.length ? "" : log ? hsGrid(h, d) : hsBars(d)}</section>`;
 }
 function renderRatedStats(c){
     const hs = Life.habits.filter(h => h.rate && !h.avoid); if (!hs.length) return;
