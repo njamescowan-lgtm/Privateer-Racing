@@ -331,9 +331,15 @@ if (process.env.PR_PRIVATE_WORDS) {
     await step("check-in streak forgives one missed day a week", async () => {
       const r = await app(async () => { const keep = Store.daily.slice();
         try { const t = new Date(); Store.daily = []; let skipped = 0;
-          for (let i=1;i<=12;i++){ const d = addDays(t, -i); if ((d.getDay()+6)%7 === 2 && i > 1){ skipped++; continue; } Store.daily.push({id:"t"+i, date:ymd(d)}); }
+          for (let i=1;i<=12;i++){ const d = addDays(t, -i); if ((d.getDay()+6)%7 === 2 && i > 1){ skipped++; continue; } Store.daily.push({id:"t"+i, date:ymd(d), bed:"23:00", wake:"07:00", energy:3, sore:3, stress:3, mood:3}); }
           return [dailyStreak(), 12 - skipped]; } finally { Store.daily = keep; } });
       if (r[0] !== r[1]) throw new Error(`streak should survive one miss a week: ${r}`);
+    });
+    await step("alignment arch: Sleep half, Feel half, streak needs both", async () => {
+      const r = await app(() => [dqHalves({bed:"01:15"}), dqHalves({bed:"23:00", wake:"07:00", energy:3, sore:3, stress:3}), dqFull({bed:"23:00", wake:"07:00", energy:3, sore:3, stress:3, mood:3})].map(x => JSON.stringify(x)).join("|"));
+      if (r !== '{"sleep":false,"feel":false}|{"sleep":true,"feel":false}|true') throw new Error(r);
+      const s = await app(() => { const keep = Store.daily.slice(); try { Store.daily = [{id:"p1", date:ymd(addDays(new Date(), -1)), bed:"01:15"}]; return dailyStreak(); } finally { Store.daily = keep; } });
+      if (s !== 0) throw new Error(`a one-field day should not count: ${s}`);
     });
     await step("sleep and weight targets live on Life, training targets in Settings", async () => {
       const r = await app(() => { const l = targetsList(true), s = targetsList(); return [l.includes("Race Weight") && l.includes("Bedtime") && l.includes("Wake Time"), s.includes("Race Weight") || s.includes("Bedtime"), s.includes("Strength")]; });

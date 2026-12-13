@@ -78,8 +78,11 @@ const DAILY_Q = [
 function dailyLine(d){ if (!d) return ""; return [d.sleepH?`slept ${Math.round(d.sleepH*10)/10} h`:"", d.energy?`energy ${SCALE_WORDS.energy[d.energy-1]}`:"", d.sore?`soreness ${SCALE_WORDS.sore[d.sore-1]}`:""].filter(Boolean).join(", "); }
 let nigReturn = null;
 // check-in streak: today never breaks it, and one missed day per Mon-Sun week is forgiven (a grace day)
+// Daily Alignment halves: Sleep = Bed + Wake, Feel = all four scales; a day counts once both are in
+function dqHalves(d){ return {sleep: !!(d && d.bed && d.wake), feel: !!(d && d.energy && d.sore && d.stress && d.mood)}; }
+function dqFull(d){ const h = dqHalves(d); return h.sleep && h.feel; }
 function dailyStreakInfo(){ let n = 0, graceNow = false; const used = new Set(), t = new Date(), wkNow = ymd(addDays(t, -((t.getDay()+6)%7)));
-  for (let i=0;i<400;i++){ const d = addDays(t, -i), k = ymd(d); if (dailyFor(k)){ n++; continue; } if (i===0) continue;
+  for (let i=0;i<400;i++){ const d = addDays(t, -i), k = ymd(d); if (dqFull(dailyFor(k))){ n++; continue; } if (i===0) continue;
     const wk = ymd(addDays(d, -((d.getDay()+6)%7))); if (!used.has(wk)){ used.add(wk); if (wk===wkNow) graceNow = true; continue; } break; }
   return {n, graceNow}; }
 function dailyStreak(){ return dailyStreakInfo().n; }
@@ -257,9 +260,9 @@ function stripeGauge(frac){ const f = Math.max(0, Math.min(1, frac||0)), n = Mat
 function checkinRow(c){
   const d = dailyFor(ymd(c.today));
   const chev = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
-  const am = !!(d && (d.energy || d.sore || d.stress || d.mood || d.bed || d.wake)), sk = dailyStreakInfo().n;
+  const h = dqHalves(d), full = h.sleep && h.feel, sk = dailyStreakInfo().n;
   const half = (side, on) => `<span class="cihalf ${side}${on?" on":""}"><i></i></span>`;
-  return `<button class="todayrow cirow${am?" done":""}" data-act="daily"><span class="ciarc" aria-hidden="true">${half("l",am)}${half("r",am)}<span class="cihz"></span></span><span class="grow"><b>Daily Alignment</b>${sk>1?`<span class="cistreak num">${sk} days running</span>`:""}</span>${chev}</button>`;
+  return `<button class="todayrow cirow${full?" done":""}" data-act="daily"><span class="ciarc" aria-hidden="true">${half("l",h.sleep)}${half("r",h.feel)}<span class="cihz"></span></span><span class="grow"><b>Daily Alignment</b>${sk>1?`<span class="cistreak num">${sk} days running</span>`:""}</span>${chev}</button>`;
 }
 
 /* ----- Team tab and role homes ----- */
