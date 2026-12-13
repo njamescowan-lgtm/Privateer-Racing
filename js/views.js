@@ -2,7 +2,7 @@
 /* The check-in saves as you tap: an autosave takes a snapshot of the text fields (dqSnap) and saves quietly (dqQuiet), so the sheet stays open */
 let dqSnap = null, dqQuiet = false;
 const dqField = id => dqSnap ? dqSnap[id] : ($("#"+id) ? $("#"+id).value : undefined);
-function dqStreakToast(){ const s = dailyStreakInfo(); toast(s.n>1 ? `Aligned · ${s.n} days running${s.graceNow?" · grace day used":""}` : "Aligned"); }
+function dqStreakToast(){ if (!dqFull(dailyFor(ymd(new Date())))) return toast("Saved"); const s = dailyStreakInfo(); toast(s.n>1 ? `Aligned · ${s.n} days running${s.graceNow?" · grace day used":""}` : "Aligned"); }
 /* Daily Alignment save: the weigh-in first, then the day */
 async function saveDaily(ds){ await saveWeighIn(ds); return saveDailyBase(ds); }
 async function saveDailyBase(ds){
