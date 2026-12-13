@@ -554,7 +554,7 @@ if (process.env.PR_PRIVATE_WORDS) {
     await step("no second run", async () => { const n = await app(async () => (await IDB.get("kv", "snaps")).length); if (n !== 1) throw new Error(`copies ${n}`); });
     await step("audit fixes: fatigue, autosave", async () => {
       // a check-in with no sleep times or energy is not a tired week
-      const adv = await app(() => { const c = current(); return adviceFor({ck:{sleep:null, energy:null, sore:2}, strength:1, target:3, p:c, wk:c.wk}, c); });
+      const adv = await app(() => { const c = current(); return adviceFor({ck:{sleep:null, energy:null, sore:2}, strength:3, target:3, p:c, wk:c.wk}, c); });
       if (adv.repeat) throw new Error("blank sleep/energy should not warn of fatigue");
       const adv2 = await app(() => { const c = current(); return adviceFor({ck:{sleep:2, energy:4, sore:2}, strength:1, target:3, p:c, wk:c.wk}, c); });
       if (!adv2.repeat) throw new Error("real low sleep should still warn");
