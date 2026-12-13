@@ -241,7 +241,8 @@ function briefCard(c){
   const {nextIt, rest} = briefRest(c);
   const n = nextIt && nextIt.next;
   const alert = rest.find(x => x.p<=1);
-  let h = `<section class="card stack brief"><span class="stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="label">${esc(fmtDow(c.today))} · ${n?"Do this next":"Head coach"}</span>`;
+  const rw = raceWeek(), rwT = rw ? `Race Week · ${rw.d<=0 ? "Race Day" : rw.d===1 ? "1 Day" : `${rw.d} Days`}` : null;
+  let h = `<section class="card stack brief heat${heatOf(c)}"><span class="stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></span>${rw ? RW_FLAG() : ""}<span class="label">${esc(rwT || `${fmtDow(c.today)} · ${n?"Do this next":"Head coach"}`)}</span>`;
   if (n){
     const sp = briefSplit(nextIt.t, n.label);
     h += `<h2 class="herot">${esc(sp.title)}</h2>${sp.sub?`<p class="herosub">${esc(sp.sub)}</p>`:""}<button class="btn primary block" data-act="${n.mini?"startmini":n.act}" data-w="${esc(n.w||"")}" ${n.id?`data-id="${esc(n.id)}"`:""} ${n.tab?`data-tab2="${esc(n.tab)}"`:""}>${esc(n.label)}</button>${n.alt?`<button class="linkbtn small" data-act="${esc(n.alt.act)}" style="align-self:center">${esc(n.alt.label)}</button>`:n.mini||n.act!=="preview"||!isStrength({w:n.w})?"":(["S","I"].includes(n.w)?"":`<button class="linkbtn small" data-act="startmini" data-w="${esc(n.w)}" style="align-self:center">Low energy? 10-minute version</button>`)}`;
