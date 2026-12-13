@@ -722,3 +722,52 @@ main .recap [data-act="recapwk"]{visibility:hidden}
 .flbl{font-weight:600;font-size:15px}
 #hpbox .field input{font:inherit;font-size:16px;font-weight:500;width:100%;max-width:none;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink)}
 .sheet>.platecue{margin:-4px 0 12px}
+/* ===== Flair (dh-v123): New PB, Trophy Case, Crew Rank, Readiness, Punch Card, Patches, Goal-Met Moment, Phase Heat, Race Week ===== */
+.toast.pbt{background:#000;color:#F7F3EA;box-shadow:inset 0 0 0 2px var(--s4);border-radius:14px;padding:12px 16px;gap:12px}
+.toast.pbt b{font:italic 800 22px/1 var(--display);text-transform:uppercase;color:var(--s4);letter-spacing:.04em}
+.toast.pbt .bflag{min-height:40px;height:40px;width:30px;align-self:center}
+.trow{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.trow:last-child{border-bottom:0}
+.trow .ti{width:40px;height:40px;border-radius:10px;background:#000;color:var(--s4);display:grid;place-items:center;box-shadow:0 0 0 2px var(--s4)}
+.trow .ti svg{width:22px;height:22px}
+.trow .tv{text-align:right;white-space:nowrap}.trow .tv b{font:italic 800 26px/1 var(--display)}
+.up{color:var(--g2);font-weight:700}
+.rankname{font:italic 800 44px/.9 var(--display);text-transform:uppercase}
+.chevs,.chevlbl{display:flex;gap:5px}.chevs i{flex:1;height:22px;transform:skewX(-20deg);border-radius:2px;background:var(--surface2)}
+.chevs i.on{background:var(--s4)}.chevs i.now{background:var(--s3)}
+.chevs i:nth-child(5),.chevlbl span:nth-child(5){flex:1.6}
+.chevlbl span{flex:1;min-width:0;font:700 9.5px/1.1 var(--display);text-transform:uppercase;letter-spacing:0;color:var(--muted);text-align:center}
+.bar{height:8px;border-radius:4px;background:var(--surface2);overflow:hidden}.bar i{display:block;height:100%;background:var(--g2);border-radius:4px}
+.bar.gold i{background:var(--s4)}
+.gauge{position:relative;width:180px;height:96px;margin:0 auto}.gauge svg{width:180px;height:96px}
+.gauge .gv{position:absolute;left:0;right:0;bottom:-4px;text-align:center;font:italic 800 44px/1 var(--display)}
+.rrow{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}.rrow .bar{grid-column:1/-1;height:6px}
+.punch{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.stamp{aspect-ratio:1;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center}
+.stamp.on{border:0;background:radial-gradient(circle at 35% 30%,#EF4A3C,var(--s1) 55%,#8F1A12);box-shadow:0 0 0 3px color-mix(in srgb,var(--s1) 30%,transparent),2px 2px 0 #000;transform:rotate(-8deg)}
+.stamp.on.r2{transform:rotate(7deg)}.stamp.on.r3{transform:rotate(-2deg)}
+.stamp.recon{border:0;background:#000;box-shadow:0 0 0 3px var(--s4)}
+.stamp svg{width:55%;height:55%;fill:#F7F3EA}.stamp.recon svg{fill:var(--s4)}
+.patchwrap{display:grid;place-items:center;padding:6px 0}.patch{width:200px;height:200px}
+.patchrow{display:grid;gap:4px}
+.patchrow .pp{display:block;min-width:0;aspect-ratio:1;border-radius:50%;border:2px dashed var(--line);padding:0;background:none}
+.patchrow .pp.got{border:0;cursor:pointer}.patchrow .pp svg{width:100%;height:100%;display:block}
+@keyframes wksweep{from{left:-80%}to{left:115%}}
+.wkrow.just{position:relative;overflow:hidden;border-radius:12px}
+.wkrow.just::before{content:"";position:absolute;top:0;bottom:0;width:70%;left:-80%;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--s4) 55%,transparent),color-mix(in srgb,var(--s3) 55%,transparent),color-mix(in srgb,var(--s2) 55%,transparent),color-mix(in srgb,var(--s1) 45%,transparent),transparent);transform:skewX(-20deg);pointer-events:none;animation:wksweep .9s ease-out forwards}
+@keyframes wkglow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--g2) 60%,transparent)}35%{box-shadow:0 0 0 6px color-mix(in srgb,var(--g2) 40%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+.wkgrp.glow{animation:wkglow 1.4s ease-out}
+.brief.heat1 .stripes i:nth-child(2),.brief.heat1 .stripes i:nth-child(3),.brief.heat1 .stripes i:nth-child(4),
+.brief.heat2 .stripes i:nth-child(3),.brief.heat2 .stripes i:nth-child(4),
+.brief.heat3 .stripes i:nth-child(4){border-color:color-mix(in srgb,var(--ink) 9%,var(--surface))}
+body.raceweek .brief{background:#0C0C0D;color:#F7F3EA;box-shadow:inset 0 0 0 2px var(--s4);padding-right:20px}
+body.raceweek .brief .label,body.raceweek .brief .herosub{color:#CFC8BC}
+body.raceweek .brief .linkbtn,body.raceweek .brief .herot{color:#F7F3EA}
+body.raceweek .brief .stripes{display:none}
+.brief>svg.rwflag{position:absolute;top:18px;right:18px;width:72px;height:58px}
+.rwflag .fc{fill:#000;stroke:var(--s4);stroke-width:1.5}.rwflag .sk{fill:#F7F3EA}.rwflag .pole{stroke:var(--s4);stroke-width:3}.rwflag .knob{fill:var(--s4)}
+body.raceweek .phasehead .season i{background:color-mix(in srgb,var(--ink) 15%,var(--surface2))}
+body.raceweek .phasehead .season i.past{background:var(--ink)}
+body.raceweek .phasehead .season i.now{background:var(--s4)}
+body.raceweek .wtile.done{background:#000;color:#F7F3EA;box-shadow:inset 0 0 0 2px var(--s4)}
+body.raceweek .wtile.done .st{color:var(--s4)}
