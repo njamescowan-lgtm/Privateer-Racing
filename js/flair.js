@@ -46,9 +46,10 @@ function trophyCard(){
     ${list.slice(0, 8).map(p => `<div class="trow"><span class="ti">${ico(p.ico, 22)}</span><span class="mw0"><b>${esc(p.name)}</b><br><span class="small muted">${p.date ? esc(p.date === todayKey() ? "Today" : fmtD(parseYmd(p.date))) : ""}</span></span><span class="tv"><b class="num">${esc(p.txt)}</b>${p.delta ? `<br><span class="small up">${esc(p.delta)}</span>` : ""}</span></div>`).join("")}</div></section>`;
 }
 
-/* ----- Crew Rank: a green week = every Training row on Weekly met; ranks are never lost ----- */
+/* ----- Crew Rank: a green week = the session rows (Strength and Ride) met; custom habits never count, whatever their group; ranks are never lost ----- */
 const RANKS = [["Deckhand",0],["Powder Monkey",3],["Gunner",6],["Bosun",12],["Quartermaster",18],["First Mate",24],["Captain",30]];
-function greenWeek(off){ const its = wkStats(monWeek(off)).filter(it => it.g === "Training" && it.tg > 0); return its.length > 0 && its.every(it => it.full); }
+const RANK_ROWS = ["str", "ride"];
+function greenWeek(off){ const its = wkStats(monWeek(off)).filter(it => RANK_ROWS.includes(it.k) && it.tg > 0); return its.length > 0 && its.every(it => it.full); }
 function greenWeeks(fromYmd, toYmd){ // Mon-Sun weeks starting from fromYmd's week through toYmd's week (never past this week)
   const thisMon = monOf(todayKey()), a = Math.round((monOf(fromYmd) - thisMon) / (7*86400000)), b = Math.min(0, Math.round((monOf(toYmd || todayKey()) - thisMon) / (7*86400000)));
   let n = 0; for (let o = a; o <= b; o++) if (greenWeek(o)) n++; return n;
