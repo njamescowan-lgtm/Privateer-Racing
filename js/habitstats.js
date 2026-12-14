@@ -19,12 +19,14 @@ function hsData(h, days){
   const byMo = {}; yAll.forEach(ds => { const m = ds.slice(0,7); byMo[m] = (byMo[m]||0) + 1; });
   const bestMo = Object.keys(byMo).sort().reduce((b, m) => !b || byMo[m] >= byMo[b] ? m : b, null); // ties go to the latest month
   return {end, wk, win, rs, last: all[all.length-1] || null, since: all.length ? gap(all[all.length-1], end) : null,
-    perMo: live.length ? win.length / (live.length*7) * 30.44 : null, avgR: rs.length ? rs.reduce((x,y)=>x+y,0)/rs.length : null,
+    perMo: win.length ? win.length / hsMonths(first < w0 ? w0 : first, end) : null, avgR: rs.length ? rs.reduce((x,y)=>x+y,0)/rs.length : null,
     longest: yAll.length > 1 || (yAll.length && gap(yAll[0], end) > 0) ? longest : null,
     mo: days.filter(ds => ds <= end && lifeDone(ds, h.k)).length,
     best: bestMo ? byMo[bestMo] : null, bestName: bestMo ? MON[Number(bestMo.slice(5,7)) - 1] : "",
     atTg: live.filter(w => w.n >= h.tg).length, nLive: live.length, tg: h.tg};
 }
+// calendar months from a to b, both counted (Nov 9 to Dec 13 = 2), so Per Month reads like the monthly totals
+const hsMonths = (a, b) => (Number(b.slice(0,4)) - Number(a.slice(0,4)))*12 + Number(b.slice(5,7)) - Number(a.slice(5,7)) + 1;
 const hsChili = px => CHILI.replace(/width="34" height="34"/, `width="${px}" height="${px}"`);
 /* 12 weeks of bars, dashed line at the weekly target, each bar coloured by that week's average rating */
 function hsBars(d){
