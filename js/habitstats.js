@@ -85,7 +85,7 @@ function hgData(it){
   const done = wk.filter(w => w.live && !w.cur), cur = wk[HS_WKS-1], cnt = done.concat(cur.n >= it.tg ? [cur] : []);
   const mo = today.slice(0,7), st = habStreak(it), day = hgDayMode(it);
   return {wk, tg: it.tg, day, streak: st ? st.n : 0, best: hgBest(it, first), atTg: cnt.filter(w => w.n >= it.tg).length, nLive: cnt.length,
-    week: cur.n, perWk: done.length ? done.reduce((x, w) => x + w.n, 0) / done.length : null,
+    week: cur.n, perWk: cnt.length ? cnt.reduce((x, w) => x + w.n, 0) / cnt.length : null,
     mo: moDays(0).filter(ds => ds <= today && ds.startsWith(mo) && it.on(ds)).length};
 }
 /* weekly bars: green at target, gold below; dashed line at the target */
@@ -110,6 +110,7 @@ function habStatsHtml(k){
     if (h && h.avoid){ const s = avoidStreak(h), a = ymd(addDays(monOf(todayKey()), -7*(HS_WKS-1)));
       const slips = Object.keys(Life.days).filter(ds => ds >= a && ds <= todayKey() && lifeSlip(ds, k)).length;
       return `<section class="card stack g12 hscard">${hsHead()}<div class="stats hsstats">${hgTile(hgUnit(s.n, s.n===1 ? "Day" : "Days", `<i class="hgfl">${FLAME}</i>`), "Clean")}${hgTile(hgUnit(s.best, s.best===1 ? "Day" : "Days"), "Best")}${hgTile(slips, "Slips")}</div></section>`; }
+    if (k === "water") return hwCard(it);
     if (!(it.tg > 0)) return "";
     const d = hgData(it), u = n => d.day ? (n===1 ? "Day" : "Days") : (n===1 ? "Wk" : "Wks");
     return `<section class="card stack g12 hscard">${hsHead()}<div class="stats hsstats">
@@ -121,4 +122,43 @@ function habStatsHtml(k){
       ${hgTile(d.mo, "This Month")}
     </div>${hgBars(d)}</section>`;
   } catch(e){ console.warn("habit stats", e); return ""; }
+}
+
+/* Water: volumes, not just done. Last 4 weeks of daily litres against each day's goal (training or rest day) */
+const HW_DAYS = 28;
+const hwL = ml => (Math.round(ml/100)/10).toFixed(1);
+function hwData(){
+  const today = todayKey(), ml = ds => ((dailyFor(ds)||{}).water) || 0;
+  let first = null; for (let d = parseYmd(firstLogDate()); ymd(d) <= today; d = addDays(d, 1)) if (ml(ymd(d)) > 0){ first = ymd(d); break; }
+  const days = Array.from({length:HW_DAYS}, (_,i) => { const ds = ymd(addDays(parseYmd(today), i-HW_DAYS+1)), v = ml(ds), g = waterGoal(ds); return {ds, v, g, ok: v >= g, live: !!first && ds >= first, cur: ds === today}; });
+  // today only counts once it's at goal
+  const cnt = days.filter(d => d.live && (!d.cur || d.ok)), logged = days.filter(d => d.live && d.v > 0 && (!d.cur || d.ok));
+  let streak = 0; for (let i = 0; i < 800; i++){ const ds = ymd(addDays(parseYmd(today), -i)); if (first && ds >= first && ml(ds) >= waterGoal(ds)) streak++; else if (i !== 0) break; }
+  const wk = monWeek(0).filter(ds => ds <= today && ml(ds) > 0);
+  return {days, streak, n: cnt.length, ok: cnt.filter(d => d.ok).length,
+    avg: logged.length ? logged.reduce((a, d) => a + d.v, 0) / logged.length : null,
+    best: Math.max(0, ...days.map(d => d.v)), today: ml(today), goal: waterGoal(today),
+    wkAvg: wk.length ? wk.reduce((a, ds) => a + ml(ds), 0) / wk.length : null};
+}
+function hwBars(d){
+  const W = 320, H = 120, L = 22, R = 4, T = 8, B = 20, mx = Math.max(...d.days.map(x => Math.max(x.v, x.g))), bw = (W-L-R)/HW_DAYS, Y = v => T + (mx - v)/mx*(H-T-B);
+  const ticks = [1000, 2000, 3000, 4000, 5000].filter(v => v <= mx);
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Litres per day" style="display:block">
+    ${ticks.map(v => `<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${L-5}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="var(--muted)">${v/1000}</text>`).join("")}
+    <line x1="${L}" y1="${Y(0)}" x2="${W-R}" y2="${Y(0)}" stroke="var(--line)"/>
+    ${d.days.map((x, i) => { const bx = L + i*bw + 1.5, w = bw - 3;
+      return (x.v ? `<rect x="${bx.toFixed(1)}" y="${Y(x.v).toFixed(1)}" width="${w.toFixed(1)}" height="${(Y(0)-Y(x.v)).toFixed(1)}" rx="2" fill="${x.ok ? "var(--g2)" : "var(--s4)"}"${x.cur && !x.ok ? ` opacity=".55"` : ""}/>` : "")
+        + (x.live ? `<line x1="${(bx-1).toFixed(1)}" x2="${(bx+w+1).toFixed(1)}" y1="${Y(x.g).toFixed(1)}" y2="${Y(x.g).toFixed(1)}" stroke="var(--ink)" stroke-width="2"/>` : ""); }).join("")}
+    <text x="${L}" y="${H-5}" font-size="11" fill="var(--muted)">${esc(fmtD(parseYmd(d.days[0].ds)))}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="11" fill="var(--muted)">${esc(fmtD(parseYmd(d.days[HW_DAYS-1].ds)))}</text></svg>`;
+}
+function hwCard(){
+  const d = hwData(), u = (n, x) => hgUnit(n, x);
+  return `<section class="card stack g12 hscard"><div class="row between"><span class="label">Stats</span><span class="small muted">Last 4 Weeks</span></div><div class="stats hsstats">
+    ${hgTile(hgUnit(d.streak, d.streak===1 ? "Day" : "Days", `<i class="hgfl${d.streak ? "" : " off"}">${FLAME}</i>`), "Streak")}
+    ${hgTile(d.avg==null ? "–" : u(hwL(d.avg), "L"), "Avg / Day")}
+    ${hgTile(d.n ? u(`${d.ok}/${d.n}`, "Days") : "–", "At Goal")}
+    ${hgTile(u(hwL(d.today), `/ ${hwL(d.goal)} L`), "Today")}
+    ${hgTile(d.wkAvg==null ? "–" : u(hwL(d.wkAvg), "L"), "Week Avg")}
+    ${hgTile(d.best ? u(hwL(d.best), "L") : "–", "Best Day")}
+  </div>${hwBars(d)}</section>`;
 }
