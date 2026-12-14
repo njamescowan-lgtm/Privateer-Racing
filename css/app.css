@@ -340,13 +340,6 @@ nav.tabs button[aria-selected="true"] svg{color:var(--ink);background:var(--surf
 details.more{border-top:0;padding-top:0}
 details.more>summary{padding:10px 16px;font-family:var(--body);text-transform:none;letter-spacing:0;font-size:16px;font-weight:600}
 /* Crew */
-.crewlist{display:flex;flex-direction:column;gap:8px}
-.rolecard.rolerow{min-height:60px;flex-direction:row;align-items:center;gap:12px;padding:8px 16px;border:0;border-radius:16px}
-.rolecard.rolerow b{font-family:var(--body);font-size:16px}
-.rolecard.rolerow .grow{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rolecard.rolerow .dot{position:static;width:8px;height:8px;background:var(--warn);flex:none}
-.rolecard.rolerow .dot.ok{background:var(--good)}
-.rolecard.rolerow.quiet{background:transparent;color:var(--muted)}
 .rolecard{border:0}
 a{color:var(--ink);text-underline-offset:3px}
 details.more .btn.primary{background:var(--surface2);color:var(--ink)}
@@ -433,8 +426,6 @@ nav.tabs button[aria-selected="true"] svg{box-shadow:inset 0 -3px 0 var(--s3)}
 .habrow .btn{flex:none}
 .wbar{display:block;height:6px;border-radius:3px;background:var(--surface2);margin-top:6px;overflow:hidden}
 .wbar i{display:block;height:100%;background:var(--accent);border-radius:3px}
-.crewlist .rolerow .ico{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--surface2);flex:none}
-.crewlist .rolerow .ico svg{width:20px;height:20px}
 
 /* utilities (from repeated inline styles) */
 .t30{font-size:30px}.t28{font-size:28px}.t22{font-size:22px}.t18{font-size:18px}.fw7{font-weight:700}.tc{text-align:center}
@@ -686,11 +677,10 @@ main .recap [data-act="recapwk"]{visibility:hidden}
 .runner.rest{--state:var(--ink)}
 .mdots i.on{background:var(--s4)}
 /* 1 + 10: one gold for done. Fills are bright gold in both themes; list icon tiles match Weekly (black tile, gold icon, gold ring) */
-.grid18 .c.on,.card>.bar i,.svc .bar i,.rolecard.rolerow .dot.ok{background:var(--s4)}
+.grid18 .c.on,.card>.bar i,.svc .bar i{background:var(--s4)}
 .pill.done,.pill.act{background:var(--s4);border-color:var(--s4);color:#141414}
 .dayitem .tag.done,.dayitem .tag.act{background:#000;color:var(--s4);box-shadow:0 0 0 2px var(--s4)}
 .dayitem .tag.race{background:#000;color:var(--s1);box-shadow:0 0 0 2px var(--s1)}
-.crewlist .rolerow .ico{color:var(--muted)}
 /* 3: orange only on buttons */
 .dayc.today,.card.today{box-shadow:inset 0 0 0 2px var(--ink)}
 .wbar i{background:var(--s4)}
@@ -828,3 +818,16 @@ body.raceweek .wtile.done .st{color:var(--s4)}
 .bfpole .k{position:absolute;left:2.5px;top:0;width:10px;height:10px;border-radius:50%;background:#F6C02A}
 .bfpole .fl{position:absolute;left:-2px;width:96px;top:calc(-2px + (1 - var(--f)) * 80px);line-height:0}
 .jolly .fc{fill:#0D0D0D;stroke:#8A8378;stroke-width:1}.jolly .sk{fill:#EFE7D6}.jolly .xb{stroke:#EFE7D6;stroke-width:2.2;stroke-linecap:round}
+
+/* Crew Manifest: one card, black badges ringed in orange, orange dot when a crew member needs you */
+.crewlab{display:flex;align-items:center;gap:10px;font:700 13px/1 var(--display);letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.manifest{border-radius:24px;background:var(--surface);padding:8px 18px}
+.mrow{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;padding:12px 0;text-align:left;color:var(--ink);border-top:1px solid var(--line)}
+.mrow:first-child{border-top:0}
+.mrow .ic{flex:none;width:44px;height:44px;border-radius:50%;background:#0D0D0D;color:#F6C02A;display:grid;place-items:center;box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--s3)}
+.mrow .ic svg{width:22px;height:22px}
+.mrow .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.mrow b{font:italic 800 21px/1 var(--display);text-transform:uppercase}
+.mrow .s{font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--s2)}
+.mrow .ch{flex:none;color:var(--muted)}

@@ -280,7 +280,7 @@ function raceLine(r){
   return `<button class="dayitem" data-act="race" data-id="${esc(r.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag ${r.pri==="B"?"":"done"}">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b> ${res.time?"":regChip(r)}<div class="small muted">${esc(sub)}</div></div></button>`;
 }
 /* Race tab: races and results, then the crew list */
-function renderRace(){ renderRaceBase(); view.insertAdjacentHTML("beforeend", `<section class="stack g8"><span class="label">Crew</span>${crewListHtml(current())}</section>`); }
+function renderRace(){ renderRaceBase(); view.insertAdjacentHTML("beforeend", `<section class="stack g8"><div class="crewlab">${STRIPES4} Crew</div>${crewListHtml(current())}</section>`); }
 function renderRaceBase(){
   const rs = racesSorted(); const today = ymd(new Date());
   const up = rs.filter(r => raceDay(r) >= today), past = rs.filter(r => raceDay(r) < today);
