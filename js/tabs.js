@@ -23,7 +23,6 @@ function renderWeeklyPage(c){
   const pw = c.wk + wkOff;
   if (pw >= 0){ const keep = progWk; progWk = pw; try { h += weekCard(c); } finally { progWk = keep; } }
   if (wkOff===0 && loadWeeks(c) >= 2) h += loadCard(c);
-  if (wkOff===0) h += rankCard();
   view.innerHTML = h;
 }
 

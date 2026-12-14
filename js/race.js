@@ -282,7 +282,7 @@ function renderRace(){ renderRaceBase(); view.insertAdjacentHTML("beforeend", `<
 function renderRaceBase(){
   const rs = racesSorted(); const today = ymd(new Date());
   const up = rs.filter(r => raceDay(r) >= today), past = rs.filter(r => raceDay(r) < today);
-  let h = `<div class="pghead">${slashTtl("Race")}<button class="btn sm ghost" data-act="races">Races</button></div>`;
+  let h = `<div class="pghead">${slashTtl("Race")}<div class="row g8"><button class="btn sm ghost" data-act="plunder">${ico("chest", 18)} Plunder</button><button class="btn sm ghost" data-act="races">Races</button></div></div>`;
   if (!rs.length){ view.innerHTML = h + `<div class="empty">No races yet.<br><br><button class="btn primary" data-act="races">Add races</button></div>`; return; }
   const nr = up[0];
   if (nr){ const d = daysTo(nr.date); const kit = nr.kit||{}; const nk = (kit.items||DEFAULT_KIT).length, dk = (kit.done||[]).length;

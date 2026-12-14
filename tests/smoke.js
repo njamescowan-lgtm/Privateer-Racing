@@ -53,7 +53,7 @@ if (process.env.PR_PRIVATE_WORDS) {
     await step("progress season", async () => {
       // one home per number: Race = races + crew; DH bike + streaks on Monthly; testing on Trainer; plan bar on Plan
       await app(() => { tab = "race"; render(); }); const rt = await page.textContent("main"); for (const w of ["Benchmarks", "Streaks", "Power Test"]) if (rt.includes(w)) throw new Error(`${w} should not be on Race`);
-      await app(() => { lifeMoOff = 0; tab = "life"; render(); }); const mt = await page.textContent("main"); for (const w of ["Park Days", "Streaks"]) if (!mt.includes(w)) throw new Error(`${w} missing on Monthly`);
+      await app(() => { tab = "race"; render(); }); await page.click('[data-act="plunder"]'); await page.waitForTimeout(200); const mt = await page.textContent(".sheet"); for (const w of ["Plunder", "Crew Rank", "Patches", "Park Day Punch Card", "Streaks"]) if (!mt.includes(w)) throw new Error(`${w} missing on Plunder`); await app(() => closeOverlay());
       await app(() => { tab = "team"; teamRole = "trainer"; render(); }); const tt = await page.textContent("main"); for (const w of ["Benchmarks", "Power Test", "Timed Test Runs", "Rider Skills"]) if (!tt.includes(w)) throw new Error(`${w} missing on Trainer`);
       await app(() => { tab = "team"; teamRole = "coach"; render(); }); if (await page.$("main .recap")) throw new Error("Head Coach should link to Weekly, not copy the recap");
       await app(() => { teamRole = null; tab = "cal"; planView = "week"; render(); });

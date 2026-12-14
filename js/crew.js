@@ -4,6 +4,7 @@ COLLS.push("daily","goals");
 COLLS.forEach(cn => { if (!Store[cn]) Store[cn] = []; });
 /* ----- one icon set for every small tile (same stroke as the tab bar) ----- */
 const ICO = {
+  chest:'<path d="M3 10a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v9H3z"/><path d="M3 11h18M10 11v3h4v-3"/>',
   str:'<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>',
   interval:'<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>',
   skills:'<path d="M12 3L6.5 18h11L12 3zM8.6 12.5h6.8M4 20.5h16"/>',
