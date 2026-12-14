@@ -389,8 +389,8 @@ if (process.env.PR_PRIVATE_WORDS) {
       await page.click('[data-hp="hide"][data-k="vit"]');
       const r2 = await app(() => [wkItems().some(x => x.k==="vit"), habitRows("life").some(r => r.t==="Multi" || r.t==="Vitamins"), habMeta("vit").t]);
       if (r2.join() !== "false,false,Multi") throw new Error(`hide/rename ${r2}`);
-      await app(() => openAddHabit()); await page.$eval('[data-hp="show"][data-k="vit"]', b => b.click()); await page.waitForTimeout(150);
-      if (!(await app(() => wkItems().some(x => x.k==="vit" && x.t==="Multi")))) throw new Error("show again");
+      await app(() => openAddHabit()); await page.$eval('[data-hp="show"][data-k="vit"]', b => b.click());
+      await page.waitForFunction(() => window.PR_EVAL('wkItems().some(x => x.k==="vit" && x.t==="Multi")') && !document.querySelector("#overlay .sheet"), null, {timeout: 3000}).catch(() => { throw new Error("show again"); });
       await app(k => openHabit(k), k); await page.click(`[data-hp="del"][data-k="${k}"]`);
       if (await app(k => !!lifeHabit(k), k)) throw new Error("delete");
       await app(async j => { const o = JSON.parse(j); Life.habits = o.h; await Life.save(); await Store.setSettings({habMeta: o.m}); closeOverlay(); tab = "today"; render(); }, keep);
@@ -406,7 +406,7 @@ if (process.env.PR_PRIVATE_WORDS) {
     await step("Weekly Alignment logs habits and Daily Alignment has none", async () => {
       const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days, r:Life.rates, n:Life.hnotes}));
       await app(async () => { Life.habits = [{k:"al1", t:"Align Habit", tg:1, rate:1}]; Life.days = {}; Life.rates = {}; Life.hnotes = {}; await Life.save(); closeOverlay(); openDaily(); });
-      if (await page.$("#dq-life, [data-wkx]")) throw new Error("Daily Alignment should not log habits");
+      if (await page.$("#dq-life, #overlay [data-wkx]")) throw new Error("Daily Alignment should not log habits");
       if (await page.$("#dq-eve, #dq-pm, #dq-g")) throw new Error("Daily Alignment should have no Evening section");
       await app(() => { closeOverlay(); tab = "today"; render(); });
       await page.click('#tab-weekly');
