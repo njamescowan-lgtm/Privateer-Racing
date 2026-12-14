@@ -557,6 +557,9 @@ if (process.env.PR_PRIVATE_WORDS) {
       const r = await app(() => { const s = Store.sessions.filter(isBonus).sort(byDate)[0]; const c = current(); return {w: s && s.w, act: s && s.act, bk: s && s.bk, ents: s ? s.entries.length : 0, str: Store.sessions.filter(isStrength).some(x => x.id === s.id), title: sessionTitle(s), done: todaysSession(c).kind === "done" && todaysSession(c).s && todaysSession(c).s.act === "bonus", id: s && s.id}; });
       if (r.w !== "X" || r.act !== "bonus" || r.bk !== "upper" || !r.ents || r.str || r.title !== "Bonus: Upper Body" || r.done) throw new Error(JSON.stringify(r));
       await app(id => Store.del("sessions", id, {quiet:true}), r.id);
+      const vis = await app(() => { const c = current(), keep = todaysSession; const out = [];
+        for (const kind of ["rest","done","str","catchup"]) { todaysSession = () => ({kind}); out.push(bonusShow(c)); } todaysSession = keep; return out.join(); });
+      if (vis !== "true,true,false,false") throw new Error(`bonus card on rest/done only: ${vis}`);
     });
     await step("Plan: week and month views, add, move and remove a planned activity", async () => {
       await app(() => { planView = "week"; planWkOff = 0; tab = "cal"; render(); });
