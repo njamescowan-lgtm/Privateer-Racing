@@ -25,8 +25,19 @@ function warmupList(bar, gym){ return gym ? WARMUP.slice(0,7).concat([["Dumbbell
 function hasBar(ctx){ if (ctx && ctx.gym) return false; return Store.settings.hasBar===true || (ctx && ctx.phase!==1); }
 const NECK = [["Neck: front","Palm on forehead, press and resist, half effort"],["Neck: back","Hands behind head, press back and resist"],["Neck: left","Palm on left side of head, press and resist"],["Neck: right","Palm on right side of head, press and resist"]];
 
-// m(move, detail, target, flags)
+// m(move, detail, target, flags). tp = seconds per rep when a timer has to fit the reps
 function m(move, detail, target, f){ return Object.assign({move, detail, target}, f||{}); }
+// Timed version of a move (10-minute workout): low end of the rep range, a realistic clock for it,
+// and moves done one side at a time get a timed half per side.
+function timedMove(mv){
+  const t = String(mv.target||""), nums = (t.match(/\d+/g)||[]).map(Number), lo = nums[0]||8, hi = nums[1]||lo;
+  const perSide = /per side/.test(t), dist = /\bm\b/.test(t), sides = perSide && (mv.uni || mv.hold || dist) ? 2 : 1;
+  const up5 = x => Math.ceil(x/5)*5;
+  if (mv.hold) return {sides, secs: Math.min(hi, mv.cap||hi), target: t};
+  if (dist) return {sides, secs: up5(lo + 5), target: t};
+  const reps = lo * (perSide && sides===1 ? 2 : 1), tp = mv.tp || (/\b[23]s\b|pause|squeeze/.test(mv.detail||"") ? 4 : 3);
+  return {sides, secs: Math.max(20, up5(reps*tp + 5)), target: t.replace(/^\d+\s*[–-]\s*\d+/, String(lo))};
+}
 const SLS_FIN = [["n2","Single-leg squat to couch, left leg","Stand on one leg in front of the couch, other leg held forward. Sit back slowly until you touch the couch, then stand up without the other foot touching down. Knee tracks over toes. Stop 2 reps short of failure","1 set · controlled reps"],["r",10],["n2","Single-leg squat to couch, right leg","Other leg now. Stand on one leg in front of the couch, other leg held forward. Sit back slowly until you touch the couch, then stand up without the other foot touching down. Knee tracks over toes. Stop 2 reps short of failure","1 set · controlled reps"],["r",20]];
 const BALL_CATCH = ["Tennis-ball reaction catches","Throw a tennis ball at a wall and catch it. Mix up height, speed and hand"];
 const W = {
@@ -67,7 +78,7 @@ const W = {
         m("Pike push-up","Feet on floor","6–8"),
         m("Pike push-up, feet on chair","Head lowers between hands","5–8")]},
       {k:"B4", label:"Anti-rotation", p:[
-        m("Plank shoulder taps","Hips still","8 per side",{side:1}),
+        m("Plank shoulder taps","Hips still","8 per side",{side:1,tp:2}),
         m("Plank with arm reach","Alternate arms, 2s hold","6 per side",{side:1}),
         m("Push-up to side-plank rotation","Rotate to a side plank at the top","5 per side",{side:1})]}],
     fin:[
@@ -81,11 +92,11 @@ const W = {
         m("Single-leg RDL, no support","Backpack held in front, 2s pause at the bottom","6–8 per side",{side:1,load:1,uni:1,ps:45}),
         m("Single-leg RDL to knee drive and hop","Hinge, drive the knee up, small hop","5 per side",{side:1,jump:1,uni:1,ps:30})]},
       {k:"C2", label:"Hamstrings", p:[
-        m("Glute bridge walkouts","Walk heels out and back","6–8"),
+        m("Glute bridge walkouts","Walk heels out and back","6–8",{tp:5}),
         m("Partial-range Nordic","Heels under couch, lower only as far as you control, push back with hands","3–4",{limit:{weeks:[1,2],sets:2}}),
         m("Nordic curl negatives","Lower as slowly as you can, catch with hands","4–5")]},
       {k:"C3", label:"Lateral", p:[
-        m("Lateral lunge","Sit back into the hip","6 per side",{side:1,uni:1}),
+        m("Lateral lunge","Sit back into the hip","6 per side",{side:1,uni:1,tp:4}),
         m("Lateral lunge to balance","Backpack on, finish balanced on the standing leg","6 per side",{side:1,load:1,uni:1,ps:30}),
         m("Skater hops","Stick 2s on each landing","4–5 per side",{side:1,jump:1})]},
       {k:"C4", label:"Side core", p:[
@@ -129,14 +140,14 @@ const GYM = {
   C2:[null,
       m("Partial-range Nordic","Heels under the lat-pulldown pad, lower only as far as you control, push back with hands","3–4",{limit:{weeks:[1,2],sets:2}}),
       m("Nordic curl negatives","Heels under the lat-pulldown pad, lower as slowly as you can","4–5")],
-  C3:[m("Goblet lateral lunge","Light dumbbell at the chest, sit back into the hip","6 per side",{side:1,load:1,uni:1}),
+  C3:[m("Goblet lateral lunge","Light dumbbell at the chest, sit back into the hip","6 per side",{side:1,load:1,uni:1,tp:4}),
       m("Lateral lunge to balance","Dumbbells, finish balanced on the standing leg","6 per side",{side:1,load:1,uni:1}),
       m("Lateral bench step-up","Dumbbells in hand, step up sideways onto a bench, drive the free knee up fast, stick 2s","5 per side",{side:1,load:1,uni:1})],
   C4:[null,
       m("Dumbbell suitcase carry","Heavy dumbbell, walk tall, no lean","30 m per side",{side:1,load:1}),
       m("Copenhagen plank","Top leg on a bench, lift your hips","15–20s per side",{side:1,hold:1,uni:1})]
 };
-const GYM_FIN_B = {title:"Farmer Carry + Heavy Dumbbell Hold, 3 Rounds", steps:[["rounds",3,[["c","Dumbbell farmer carry","Heavy dumbbells, walk tall",30],["w",30,KB_HOLD[0],KB_HOLD[1]],["r",30]]]]};
+const GYM_FIN_B = {title:"Farmer Carry + Heavy Dumbbell Hold, 3 Rounds", steps:[["rounds",3,[["c","Dumbbell farmer carry","Heavy dumbbells, walk tall",30],["r",60],["w",30,KB_HOLD[0],KB_HOLD[1]],["r",30]]]]};
 const GYM_FIN_AC = () => ({title:W.A.fin[1].title+", then bench reverse crunches", steps:W.A.fin[1].steps.concat([["n2","Bench reverse crunches","Lie on a bench, hold the end behind your head, curl knees to chest, 2s pause, lower slowly. No swing","8–10 reps"]])});
 const atGym = () => Store.settings.gym === true;
 // Gym finishers: swap moves that look odd in a public gym for normal gym moves that train the same thing.
