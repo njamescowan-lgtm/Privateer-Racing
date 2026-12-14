@@ -54,7 +54,7 @@ function wkHtml(page){
   // each group: habits at target / habits, and a flag that rises with days done toward the targets
   const gs = {}; its.forEach(it => { const g = gs[it.g] = gs[it.g] || {n:0, t:0, got:0, need:0}; g.t++; if (it.full) g.n++; const tg = it.avoid ? 1 : Math.max(1, it.tg); g.need += tg; g.got += it.avoid ? (it.full ? 1 : 0) : Math.min(it.n, tg); });
   Object.keys(gs).forEach(g => { if (gs[g].n < gs[g].t) wkSeenOpen.add(g); });
-  h += `<div class="wkrows"><div class="wkdays">${days.map(ds => `<span class="${ds===today?"now":""}">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}</div>`;
+  h += `<div class="wkrows"><div class="wkdays">${days.map(ds => `<span class="${ds===today?"now":""}${isSick(ds)?" sick":""}">${isSick(ds) ? lico("thermo", 14) : "MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}</div>`;
   h += its.map((it, ix) => { if (wkFolded(it.g, gs)) return !ix || its[ix-1].g !== it.g ? `<div class="wkgrp done fold${it.g==="Training"?" train":""}"><div class="wkghead" role="button" tabindex="0" data-wkx="fold" data-g="${esc(it.g)}" aria-expanded="false"><span class="label">${esc(groupName(it.g))}</span><span class="wkgn num">${gs[it.g].n}<small>/${gs[it.g].t}</small></span>${flagPole(1, true)}</div></div>` : "";
     const g0 = !ix || its[ix-1].g !== it.g, g1 = ix===its.length-1 || its[ix+1].g !== it.g; const open = wkOpen && wkOpen.k===it.k && days.includes(wkOpen.d) && (it.on(wkOpen.d) || (it.avoid && lifeSlip(wkOpen.d, it.k))) ? wkOpen.d : null;
     const some = it.n > 0 || (it.frac && days.some(ds => ds <= today && it.frac(ds) > 0));
