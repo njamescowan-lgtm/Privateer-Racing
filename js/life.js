@@ -45,7 +45,7 @@ document.addEventListener("toggle", e => { const k = e.target.dataset && e.targe
 const moDays = off => { const t = new Date(), a = new Date(t.getFullYear(), t.getMonth() + off, 1), n = new Date(a.getFullYear(), a.getMonth()+1, 0).getDate(); return Array.from({length:n}, (_,i) => ymd(new Date(a.getFullYear(), a.getMonth(), i+1))); };
 /* Life tab = Monthly Alignment: one calendar month of training, habits, sleep, mood and weight, view only; tap a week to fix it on Weekly */
 /* Monthly, then a stats card per rated habit */
-function renderLife(c){ renderLifeBase(c); renderRatedStats(c); }
+function renderLife(c){ renderLifeBase(c); }
 function renderLifeBase(c){
   const days = moDays(lifeMoOff), d0 = parseYmd(days[0]), last = days[days.length-1], f = days.length/7, thisMon = monOf(todayKey());
   const weeks = []; days.forEach(ds => { const m = ymd(monOf(ds)); if (!weeks.includes(m)) weeks.push(m); });
