@@ -67,6 +67,7 @@ function openBench(id){
 function buildSteps(L, ctx){
   if (L==="R") return routineSteps();
   if (L==="MOB") return mobilitySteps();
+  if (BONUS[L]) return bonusSteps(L, ctx.gym);
   if (ctx.mini===2) return bwSteps();
   if (ctx.mini) return miniSteps(L, ctx);
   const S = [];
@@ -153,7 +154,7 @@ function buildSteps(L, ctx){
 }
 
 const PART_SECS = {"Drills":1500, "Apply it":600, "Warm-up":300, "Main block":720, "Finisher":240, "Neck":120, "Intervals":1440};
-function partTarget(part){ if (!run) return 0; if (run.L==="MOB" || (run.ctx && run.ctx.mini)) return run.steps.filter(x=>x.part===part).reduce((a,x)=>a+(x.secs||0),0); if (run.L==="R" || run.L==="I") return run.steps.reduce((a,x)=>a+(x.secs||0),0); if (run.L==="S" && part==="Warm-up") return 420; let t = PART_SECS[part]||0; if (part==="Warm-up" && run.steps.some(s=>s.part==="Warm-up" && s.name.startsWith("Neck"))) t += 120; return t; }
+function partTarget(part){ if (!run) return 0; if (BONUS[run.L]) return BONUS_PART[part]||0; if (run.L==="MOB" || (run.ctx && run.ctx.mini)) return run.steps.filter(x=>x.part===part).reduce((a,x)=>a+(x.secs||0),0); if (run.L==="R" || run.L==="I") return run.steps.reduce((a,x)=>a+(x.secs||0),0); if (run.L==="S" && part==="Warm-up") return 420; let t = PART_SECS[part]||0; if (part==="Warm-up" && run.steps.some(s=>s.part==="Warm-up" && s.name.startsWith("Neck"))) t += 120; return t; }
 let run = null; // {L, ctx, steps, idx, remain, endAt, paused, log:{}, startedAt}
 let tick = null, wakeLock = null, audio = null;
 function ensureAudio(){ try { if (!audio) audio = new (window.AudioContext||window.webkitAudioContext)(); if (audio.state==="suspended") audio.resume(); } catch(e){} }
@@ -167,8 +168,9 @@ function startRun(L){
   const c = current();
   const ctx = Object.assign(ctxOf(c), {sets: (previewSets && previewSets.L===L) ? previewSets.n : null, preset: L==="I" ? (ivSel || ivSuggest(c)) : null, mini: (miniNext && isStrength({w:L})) ? (miniNext===2 ? 2 : 1) : 0});
   miniNext = false;
-  if (ctx.phase!==1 && ctx.phase!=="M" && !ctx.sets && L!=="I" && L!=="S" && L!=="R") ctx.sets = setsFor(ctx);
-  if (ctx.phase==="M" && !ctx.sets && L!=="I" && L!=="S" && L!=="R") ctx.sets = ctx.msets||2;
+  if (BONUS[L]) ctx.sets = null;
+  else if (ctx.phase!==1 && ctx.phase!=="M" && !ctx.sets && L!=="I" && L!=="S" && L!=="R") ctx.sets = setsFor(ctx);
+  else if (ctx.phase==="M" && !ctx.sets && L!=="I" && L!=="S" && L!=="R") ctx.sets = ctx.msets||2;
   ensureAudio(); lockScreen();
   run = {L, ctx, steps:buildSteps(L, ctx), idx:0, log:{}, startedAt:Date.now(), paused:false, lb:1};
   enterStep(0, true);
@@ -275,7 +277,7 @@ function drawRunner(){
   const mainBtn = (st.k==="set"||st.k==="reps") ? `<button class="btn primary" data-act="rdone">${st.log?"Done, Log It":"Done"}</button>`
     : `<button class="btn ${run.paused?"primary":""}" data-act="rplay">${run.paused?(run.idx===0?"Start":"Resume"):"Pause"}</button>`;
   overlay.innerHTML = `<div class="runner ${cls}" role="dialog" aria-modal="true" aria-label="Workout in progress"><div class="in">
-    <div class="rtop"><div class="sec"><span class="label">${run.L==="I"?"Bike intervals":run.L==="R"?"Pre-race routine":run.L==="MOB"?"Mobility":run.L==="S"?"Skills session":`Workout ${run.L==="AC"?"A+C":esc(run.L)}`}</span><div>${esc(titleCase(st.sec||""))}</div></div>
+    <div class="rtop"><div class="sec"><span class="label">${run.L==="I"?"Bike intervals":run.L==="R"?"Pre-race routine":run.L==="MOB"?"Mobility":run.L==="S"?"Skills session":BONUS[run.L]?esc(BONUS[run.L].name):`Workout ${run.L==="AC"?"A+C":esc(run.L)}`}</span><div>${esc(titleCase(st.sec||""))}</div></div>
       ${st.k==="rest"||st.k==="work" ? `<button class="iconbtn" data-act="radd" aria-label="Add 15 seconds" style="width:auto;padding:0 10px;font-weight:700">+15s</button>` : ""}
       <button class="iconbtn" data-act="rexit" aria-label="Exit workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="rparts"><span><span class="label">${esc(st.part||"")}</span> <b id="rpart" class="num"></b></span><span class="small muted">Session <b id="rtotal" class="num">0:00</b></span></div>
@@ -310,7 +312,7 @@ function drawSummary(){
     g.rows.push({key, n:lg.n, kind:key.includes("|s")?"Set":"Round", v, load:lg.load, hold:lg.hold, dist:lg.dist});
   });
   const L = run.L;
-  const title = L==="I" ? `${INTERVALS.name}${run.ctx.preset?` · ${IV_PRESETS[run.ctx.preset].name}`:""}` : L==="S" ? SKILLS_DEF.name : `Workout ${L==="AC"?"A+C":L}${run.ctx.mini===2?" · Bodyweight Circuit":run.ctx.mini?" · 10-min version":""}`;
+  const title = L==="I" ? `${INTERVALS.name}${run.ctx.preset?` · ${IV_PRESETS[run.ctx.preset].name}`:""}` : L==="S" ? SKILLS_DEF.name : BONUS[L] ? BONUS[L].name : `Workout ${L==="AC"?"A+C":L}${run.ctx.mini===2?" · Bodyweight Circuit":run.ctx.mini?" · 10-min version":""}`;
   let h = `<div class="sheethead"><div><span class="label">Session complete · ${Math.round((run.dur||0)/60)} min</span><h2 style="font-size:32px">Nice work. Log it.</h2></div></div>
   <div class="card"><b>${esc(title)}</b> <span class="muted">· ${run.ctx.phase==="M"?esc(planAt(run.ctx.wk).title||"Season"):wkLabel(planAt(run.ctx.wk))}</span></div>`;
   if (Object.keys(groups).length){
@@ -343,6 +345,7 @@ async function saveSession(){
   });
   const d = new Date(run.startedAt);
   const doc = {w:run.L, date:ymd(d), wk:run.ctx.wk, phase:run.ctx.phase, week:run.ctx.week||null, sets:run.ctx.sets||null, dur:run.dur||0, entries, feel:run.feel||null, rpe:run.rpe||null, preset:run.ctx.preset||null, gym:run.ctx.gym?1:null, mini:run.ctx.mini||null, notes:(run.notes||"").trim(), bike:run.bike||null, lb:1, savedAt:Date.now()};
+  if (BONUS[run.L]) Object.assign(doc, {w:"X", act:"bonus", bk:BONUS[run.L].bk, sets:null, mini:null});
   const btn = overlay.querySelector('[data-act="savesession"]'); if (btn){ btn.disabled = true; btn.textContent = "Saving…"; }
   try { await Store.put("sessions", doc); run = null; lsDel("dh-run"); previewSets = null; closeOverlay(); tab="today"; render(); toast(doc.feel==="pain" ? "Saved. Use the easier version of anything that hurt next time." : "Saved to your log"); }
   catch(err){ if (btn){ btn.disabled=false; btn.textContent="Save to log"; } toast("Couldn't save. Check your connection and try again."); }

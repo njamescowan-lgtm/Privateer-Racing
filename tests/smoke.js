@@ -15,7 +15,7 @@ const OPENERS = [
   ["openPreview", "A"], ["openPreview", "B"], ["openPreview", "C"], ["openBench"], ["openBike"], ["openBike", "t-b1"], ["openCrash"],
   ["openRace", "t-r1"], ["openRace", "t-r0"], ["openRaceEdit"], ["openRaces"], ["openGoals"], ["openRGoal"], ["openNiggle"], ["openNiggle", "t-n1"],
   ["openChecklist"], ["openAssess"], ["openTools"], ["openSkillsPicker"], ["openEvidence"], ["openCafTrial"],
-  ["openReset"], ["openBreath", "box"], ["openSetupTest", "t-b1"], ["openLinePlan"], ["openRtr"], ["openMove", "A", "@D+1"], ["openWeekly"], ["openWeekly", -1], ["openHabit", "water"], ["openHabit", "wake"], ["openHabit", "str"], ["openAddHabit"]
+  ["openReset"], ["openBreath", "box"], ["openSetupTest", "t-b1"], ["openLinePlan"], ["openRtr"], ["openMove", "A", "@D+1"], ["openWeekly"], ["openWeekly", -1], ["openHabit", "water"], ["openHabit", "wake"], ["openHabit", "str"], ["openAddHabit"], ["openBonus", "BC"], ["openBonus", "BU"]
 ];
 let failures = [];
 // privacy: personal words must never reach this public repo. The list lives outside the repo; point PR_PRIVATE_WORDS at it (one word or phrase per line).
@@ -544,6 +544,19 @@ if (process.env.PR_PRIVATE_WORDS) {
       const timedLoads = await app(async () => { const bad = []; for (const gym of [false, true]) { await Store.setSettings({gym}); for (const L of ["A","B","C"]) for (const ph of [1,2,3]) { const st = buildSteps(L, Object.assign({}, ctxOf(current()), {phase:ph, week:1, gym}));
         st.forEach(s => { if (s.k==="rest" && stepLogs(s).some(l => !l.hold)) bad.push(`${s.name}: reps logged on a rest`); if (s.k==="work" && s.part!=="Warm-up" && /carry|row|press|lunge|squat|push-ups/i.test(s.name)) bad.push(`${s.name}: on a timer`); }); } } await Store.setSettings({gym:false}); return [...new Set(bad)].join("; "); });
       if (timedLoads) throw new Error(timedLoads);
+    });
+    await step("Bonus workouts: rep moves log, holds time, never count as Strength", async () => {
+      const bad = await app(async () => { const out = []; for (const gym of [false, true]) for (const L of ["BC","BU"]) { const st = bonusSteps(L, gym), mins = st.reduce((a,s)=>a+(s.secs||0),0)/60 + st.filter(s=>s.k==="reps").length*0.7;
+        if (mins < 11 || mins > 18) out.push(`${L} ${gym?"gym":"home"} ~${Math.round(mins)} min`);
+        st.forEach(s => { if (s.k==="work" && s.part!=="Warm-up" && /row|press|curl|crunch|dip|raise|taps|dead bug|bird dog/i.test(s.name)) out.push(`${s.name} on a timer`); if (s.k==="reps" && !s.log) out.push(`${s.name} has no log`); }); } return out.join("; "); });
+      if (bad) throw new Error(bad);
+      await app(() => { startRun("BU"); while (!(run.steps[run.idx].k === "reps")) enterStep(run.idx+1, false); });
+      await page.click('[data-act="rdone"]'); await page.waitForTimeout(100);
+      await app(() => { finishRun(); }); await page.waitForTimeout(150);
+      await app(() => saveSession()); await page.waitForTimeout(200);
+      const r = await app(() => { const s = Store.sessions.filter(isBonus).sort(byDate)[0]; const c = current(); return {w: s && s.w, act: s && s.act, bk: s && s.bk, ents: s ? s.entries.length : 0, str: Store.sessions.filter(isStrength).some(x => x.id === s.id), title: sessionTitle(s), done: todaysSession(c).kind === "done" && todaysSession(c).s && todaysSession(c).s.act === "bonus", id: s && s.id}; });
+      if (r.w !== "X" || r.act !== "bonus" || r.bk !== "upper" || !r.ents || r.str || r.title !== "Bonus: Upper Body" || r.done) throw new Error(JSON.stringify(r));
+      await app(id => Store.del("sessions", id, {quiet:true}), r.id);
     });
     await step("Plan: week and month views, add, move and remove a planned activity", async () => {
       await app(() => { planView = "week"; planWkOff = 0; tab = "cal"; render(); });
