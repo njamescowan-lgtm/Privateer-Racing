@@ -134,7 +134,7 @@ function buildSteps(L, ctx){
   }
   const fin = finFor(L, ctx);
   const expand = (arr) => arr.forEach(x => {
-    if (x[0]==="rounds"){ for (let r=1;r<=x[1];r++) x[2].forEach(y => { if (y[0]==="r" && r===x[1]) return; pushFin(y, `Finisher · round ${r} of ${x[1]}`, r); }); }
+    if (x[0]==="rounds"){ for (let r=1;r<=x[1];r++) x[2].forEach((y,yi) => { if (y[0]==="r" && r===x[1] && yi===x[2].length-1) return; pushFin(y, `Finisher · round ${r} of ${x[1]}`, r); }); }
     else pushFin(x, "Finisher", 1);
   });
   const pushFin = (y, sec, r) => {
