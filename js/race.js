@@ -290,7 +290,7 @@ function renderRaceBase(){
       <h3>${esc(nr.name)}</h3><div class="small muted">${esc(fmtDow(parseYmd(nr.date)))}${Number(nr.days)>1?` to ${esc(fmtD(parseYmd(raceDay(nr))))}`:""}${nr.venue?` · ${esc(nr.venue)}`:""}${nr.start?` · start ${esc(minToClock(nr.start,0))}`:""}</div>
       <div class="row wrap small"><span class="chip">${(nr.sections||[]).length} Track Section${(nr.sections||[]).length===1?"":"s"}</span><span class="chip">Kit ${dk}/${nk}</span><span class="chip">${(nr.runs||[]).length} Practice Run${(nr.runs||[]).length===1?"":"s"}</span></div>
       <button class="btn primary block" data-act="race" data-id="${esc(nr.id)}">Open race</button></section>`; }
-  h += focusCard();
+  h += raceReadyCard() + focusCard();
   if (up.length>1) h += `<section class="card"><span class="label">Coming up</span>${up.slice(1).map(raceLine).join("")}</section>`;
   if (past.length) h += `<section class="card"><span class="label">Results</span>${past.slice().reverse().map(raceLine).join("")}</section>`;
   view.innerHTML = h;

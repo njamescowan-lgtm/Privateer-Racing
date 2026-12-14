@@ -2,7 +2,7 @@
 /* The check-in saves as you tap: an autosave takes a snapshot of the text fields (dqSnap) and saves quietly (dqQuiet), so the sheet stays open */
 let dqSnap = null, dqQuiet = false;
 const dqField = id => dqSnap ? dqSnap[id] : ($("#"+id) ? $("#"+id).value : undefined);
-function dqStreakToast(){ const s = dailyStreakInfo(); toast(s.n>1 ? `Aligned · ${s.n} days running${s.graceNow?" · grace day used":""}` : "Aligned"); }
+function dqStreakToast(){ if (!dqFull(dailyFor(ymd(new Date())))) return toast("Saved"); const s = dailyStreakInfo(); toast(s.n>1 ? `Aligned · ${s.n} days running${s.graceNow?" · grace day used":""}` : "Aligned"); }
 /* Daily Alignment save: the weigh-in first, then the day */
 async function saveDaily(ds){ await saveWeighIn(ds); return saveDailyBase(ds); }
 async function saveDailyBase(ds){
@@ -37,8 +37,8 @@ const view = $("#view");
 document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => { if (b.dataset.tab==="team") teamRole = null; tab = b.dataset.tab; lsSet("dh-tab", tab); render(); window.scrollTo(0,0); }));
 tab = lsGet("dh-tab", "today"); logSub = lsGet("dh-logsub", "log");
 
-/* every redraw: next motto on opening Weekly, the screen, bike photos, header race countdown, Race tab lit on crew pages */
-function render(){ mottoTick(); renderBase(); hydrateBikePhotos(); hdrRaceDraw(); teamTabAria(); }
+/* every redraw: next motto on opening Weekly, the screen, bike photos, header race countdown, Race tab lit on crew pages, race week + new PBs + phase patches */
+function render(){ mottoTick(); renderBase(); hydrateBikePhotos(); hdrRaceDraw(); teamTabAria(); flairDraw(); }
 function renderBase(){
   document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab===tab)));
   const c = current();
@@ -70,11 +70,12 @@ function renderToday(c){
     ${c.phase!=="M" ? `<div class="season" aria-label="Season progress: week ${progNo} of ${PROG_WKS}">${seasonBars}</div>` : ""}
   </section>${tipHtml()}`;
 
-  h += briefCard(c);
+  h += briefCard(c) + checkinRow(c) + weeklyRow();
   // banners
   const offset = Store.settings.offset||0;
   if (offset<0) h += `<div class="banner warn"><div>You're repeating weeks: <strong>${-offset} week${offset<-1?"s":""} behind</strong> the calendar. <button class="linkbtn" data-act="resetoffset">Back on schedule</button></div></div>`;
-  if (hasAnyData()){ const ba = backupAge(); if (ba==null || ba>=7) h += `<div class="banner warn"><div>${ba==null ? "<strong>You haven't saved a backup yet.</strong> Your log lives only on this phone." : `<strong>Last backup was ${ba} days ago.</strong>`} <button class="linkbtn" data-act="backup">Back up now</button></div></div>`; }
+  let backupNag = "";
+  if (hasAnyData()){ const ba = backupAge(); if (ba==null || ba>=7) backupNag = `<div class="banner warn"><div>${ba==null ? "<strong>You haven't saved a backup yet.</strong> Your log lives only on this phone." : `<strong>Last backup was ${ba} days ago.</strong>`} <button class="linkbtn" data-act="backup">Back up now</button></div></div>`; }
   if (c.phase!=="M" && c.deload){
     h += `<div class="banner"><div><strong>Deload week.</strong> Lighter, no jumps.</div></div>`;
   }
@@ -89,7 +90,7 @@ function renderToday(c){
     <div class="week3" style="grid-template-columns:repeat(${letters.length},1fr) 40px">${letters.map(L => {
       const s = wkSessions.filter(x=>x.w===L).sort(byDate)[0];
       return `<button class="wtile ${s?"done":""}" data-act="preview" data-w="${L}">${s?`<span class="wax" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${SKULL_P}"/></svg></span>`:""}<span class="L">${ico(letterIco(L), 30)}</span><span class="t">${esc((L==="AC"?"A+C":L)+" · "+workoutDef(L,ctx).name)}</span>${s ? `<span class="st">✓ ${esc(DOW[parseYmd(s.date).getDay()])}</span>` : ""}</button>`;}).join("")}${flagPole(letters.length ? doneL.size/letters.length : 0)}</div></section>`;
-  h += checkinRow(c) + weeklyRow();
+  h += streaksTodayCard();
   h += commuteCard(c);
 
   h += `<details class="more"><summary>More This Week</summary><div class="stack" style="margin-top:12px">${briefMore(c)}${commuteLoadCard(c)}`;
@@ -113,7 +114,7 @@ function renderToday(c){
   // plan adjust
   h += `<details class="ref card"><summary>Missed a week? Adjust the plan</summary>
     <div class="row wrap mt10"><button class="btn sm ghost" data-act="shift" data-d="-1">Repeat a week (shift back 1)</button>${offset<0?`<button class="btn sm ghost" data-act="shift" data-d="1">Shift forward 1</button>`:""}</div></details>`;
-  h += `</div></details>`;
+  h += `</div></details>` + backupNag;
 
   view.innerHTML = h;
 }
@@ -235,13 +236,6 @@ function dhMinutes(from, to){ const rb = mainBike(); if (!rb) return 0; return S
 const dhHrs = m => (Math.round(m/6)/10).toFixed(1);
 function parkDays(){ const from = ymd(START); return new Set(Store.sessions.filter(s => s.w==="X" && ["park","shuttle"].includes(s.act) && s.date>=from).map(s=>s.date)).size; }
 const parkTarget = () => Number(Store.settings.parkTarget) || 15;
-function dhSeasonCard(){
-  const pd = parkDays(), tg = parkTarget();
-  return `<section class="card stack"><span class="label">DH Bike</span><div class="grid3">
-    <div><div class="big">${dhHrs(dhMinutes(ymd(START)))}<span class="unit"> h</span></div><div class="small muted">DH-Bike Hours</div></div>
-    <div><div class="big">${pd}<span class="unit">/${tg}</span></div><div class="small muted">Park Days</div></div>
-    <div>${flagPole(Math.min(1, pd/tg))}</div></div><div class="tglist">${tgStepRow("park", "Park Days Target")}</div></section>`;
-}
 let progRange = lsGet("dh-prange", "wk");
 const loadWeeks = c => { let n = 0; for (let w=0; w<=c.wk; w++) if (Store.sessions.some(s => s.wk===w && sessLoad(s) > 0)) n++; return n; };
 function renderProgress(c){
@@ -253,7 +247,7 @@ function renderProgress(c){
 }
 /* Season view: the long goals, from today to the last race */
 function seasonView(c){
-  return raceRunCard(c) + phaseLineCard(c) + dhSeasonCard() + streaksCard(c) + benchCard() + (typeof ptestCard==="function" ? ptestCard() : "") + testsCard() + skillsCard(c) + strengthLogCard();
+  return raceRunCard(c) + phaseLineCard(c) + punchCard() + streaksCard(c) + benchCard() + (typeof ptestCard==="function" ? ptestCard() : "") + testsCard() + skillsCard(c) + strengthLogCard();
 }
 function raceRunCard(c){
   const rs = racesSorted(); if (!rs.length) return `<section class="card row between"><h3 class="t22">Races</h3><button class="btn sm primary" data-act="races">Add</button></section>`;
@@ -269,9 +263,7 @@ function raceRunCard(c){
 }
 const PHASE_COL = {spring:"var(--g2)", race:"var(--s4)", summer:"var(--s2)", block:"var(--s1)", taper:"#000", rec:"var(--muted)", off:"var(--surface2)"};
 function phaseLineCard(c){
-  const ps = seasonPhases().filter(p => p.k !== "off"), endWk = ps.length ? ps[ps.length-1].to + 1 : 30;
-  const segs = [{from:RESTART_WK,to:5,n:1,name:PHASES[1],col:"var(--s4)"},{from:6,to:11,n:2,name:PHASES[2],col:"var(--s3)"},{from:12,to:17,n:3,name:PHASES[3],col:"var(--s1)"}]
-    .concat(ps.length ? ps.map(p => ({from:p.from, to:p.to, n:p.n, name:p.name, col:PHASE_COL[p.k]})) : [{from:18,to:endWk-1,n:null,name:"Race Season",col:"var(--pm)"}]);
+  const segs = phaseSegs(), endWk = segs[segs.length-1].to + 1;
   const pct = w => Math.max(0, Math.min(100, (w-RESTART_WK)/(endWk-RESTART_WK)*100)), off = Store.settings.offset||0, cw = c.wk - off, now = Math.min(cw+0.5, endWk);
   const A = seasonTarget(), wkD = w => fmtD(addDays(START, (w+off)*7));
   const segInfo = g => `${g.n?`Phase ${g.n} · `:""}${titleCase(g.name)} · ${wkD(g.from)} – ${fmtD(addDays(START, (g.to+off)*7+6))}`;
@@ -375,10 +367,12 @@ const TG_ROWS = [
   {g:"Days a Week", k:"str", t:"Strength", step:1, min:1, max:7},
   {g:"Days a Week", life:1, k:"med", t:"Meditation", step:1, min:1, max:7},
   {g:"Days a Week", k:"ride", t:"Ride", step:1, min:1, max:7},
-  {g:"Season", k:"park", t:"Park Days", step:1, min:1, max:200}];
+  {g:"Season", k:"park", t:"Park Days", step:1, min:1, max:200},
+  {g:"Season", k:"dh", t:"DH-Bike Hours", u:"h", step:5, min:5, max:500}];
 function tgVal(k){
   if (k==="wt") return Store.settings.wtGoal!=null && Store.settings.wtGoal!=="" ? Number(Store.settings.wtGoal) : null;
   if (k==="park") return parkTarget();
+  if (k==="dh") return dhTarget();
   if (k==="bed" || k==="up") return sleepTargets()[k];
   if (k==="med") return mindGoal();
   if (k==="waterL") return (Number(Store.settings.waterGoal)||3000)/1000;
@@ -388,6 +382,7 @@ function tgVal(k){
 async function tgSet(k, v){
   if (k==="wt") return Store.setSettings({wtGoal: v});
   if (k==="park") return Store.setSettings({parkTarget: v});
+  if (k==="dh") return Store.setSettings({dhTarget: v});
   if (k==="bed" || k==="up") return Store.setSettings({sleepTargets: Object.assign({}, Store.settings.sleepTargets||{}, {[k]: v})});
   if (k==="med") return Store.setSettings({mindGoal: v});
   if (k==="waterL") return Store.setSettings({waterGoal: Math.round(v*1000)});

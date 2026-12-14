@@ -48,7 +48,7 @@ function wkHtml(page){
   h += `<div class="wkrows"><div class="wkdays">${days.map(ds => `<span class="${ds===today?"now":""}">${"MTWTFSS"[(parseYmd(ds).getDay()+6)%7]}</span>`).join("")}</div>`;
   h += its.map((it, ix) => { const g0 = !ix || its[ix-1].g !== it.g, g1 = ix===its.length-1 || its[ix+1].g !== it.g; const open = wkOpen && wkOpen.k===it.k && days.includes(wkOpen.d) && (it.on(wkOpen.d) || (it.avoid && lifeSlip(wkOpen.d, it.k))) ? wkOpen.d : null;
     const some = it.n > 0 || (it.frac && days.some(ds => ds <= today && it.frac(ds) > 0));
-    return `${g0 ? `<div class="wkgrp${it.g==="Training"?" train":""}${gs[it.g].n===gs[it.g].t?" done":""}"><div class="wkghead"><span class="label">${esc(it.g)}</span><span class="wkgn num">${gs[it.g].n}<small>/${gs[it.g].t}</small></span>${flagPole(gs[it.g].got/gs[it.g].need, true)}</div>` : ""}<div class="wkrow${it.full?" full":some?" some":""}${wkJust.has(it.k)?" just":""}" data-k="${esc(it.k)}"><button type="button" class="wkname" data-hp="open" data-k="${esc(it.k)}"><span class="ico">${lico(it.ico, 18)}</span><b>${esc(it.t)}</b>${it.when?`<small class="muted">${esc(it.when)}</small>`:""}</button>${it.avoid ? `<span class="wkn num avn"><b>${avoidStreak(lifeHabit(it.k)).n}</b><small>Days</small></span>` : wkGap(it) != null ? `<span class="wkn num avn"><b style="color:${gapCol(wkGap(it))}">${wkGap(it)}</b><small>Days</small></span>` : `<span class="wkn num"><b>${it.n}</b>/${it.tg}</span>`}
+    return `${g0 ? `<div class="wkgrp${it.g==="Training"?" train":""}${gs[it.g].n===gs[it.g].t?" done":""}${wkGrpJust.has(it.g)?" glow":""}"><div class="wkghead"><span class="label">${esc(it.g)}</span><span class="wkgn num">${gs[it.g].n}<small>/${gs[it.g].t}</small></span>${flagPole(gs[it.g].got/gs[it.g].need, true)}</div>` : ""}<div class="wkrow${it.full?" full":some?" some":""}${wkJust.has(it.k)?" just":""}" data-k="${esc(it.k)}"><button type="button" class="wkname" data-hp="open" data-k="${esc(it.k)}"><span class="ico">${lico(it.ico, 18)}</span><b>${esc(it.t)}</b>${it.when?`<small class="muted">${esc(it.when)}</small>`:""}</button>${it.avoid ? `<span class="wkn num avn"><b>${avoidStreak(lifeHabit(it.k)).n}</b><small>Days</small></span>` : wkGap(it) != null ? `<span class="wkn num avn"><b style="color:${gapCol(wkGap(it))}">${wkGap(it)}</b><small>Days</small></span>` : `<span class="wkn num">${streakChip(it)}<b>${it.n}</b>/${it.tg}</span>`}
       ${it.full ? `<span class="wkband" aria-hidden="true"></span>` : ""}${days.map((ds, di) => { const on = it.on(ds), mini = it.mini && it.mini(ds), fut = ds > today, f = it.frac ? it.frac(ds) : 0, slip = it.avoid && lifeSlip(ds, it.k), pre = it.avoid && !fut && !on && !slip;
         return `<button type="button" class="wkp${on?" on":""}${slip?" slip":""}${mini?" mini":""}${ds===today?" now":""}${fut?" fut":""}${open===ds?" sel":""}" ${fut||it.auto||pre?"disabled":""} data-wkx="tap" data-d="${ds}" data-k="${esc(it.k)}" aria-pressed="${on}" aria-label="${esc(it.t)} ${esc(fmtDow(parseYmd(ds)))}"${ds===today && !on && !it.avoid && (it.life || it.k==="med") ? ` data-lp="${it.life?"lifemini":"medmini"}"` : ""} style="grid-row:2;grid-column:${di+1}${!on && f>0 ? `;--wf:${Math.round(f*100)}%` : ""}"></button>`; }).join("")}
       ${open ? wkDrawer(open, it) : ""}</div>${g1 ? "</div>" : ""}`; }).join("") + `<button type="button" class="btn ghost wkadd" data-hp="add">+ Add Habit</button></div>`;
@@ -86,12 +86,15 @@ document.addEventListener("click", async e => {
 document.addEventListener("change", e => { const el = e.target; if (el && el.classList && el.classList.contains("wknote")) setLifeHNote(el.dataset.d, el.dataset.k, el.value); });
 
 /* Flag Raised: when a habit reaches its weekly target, toast it and pop its flag; every flag up = Full Fleet */
-let wkFullPrev = null, wkJust = new Set();
+let wkFullPrev = null, wkJust = new Set(), wkGrpJust = new Set();
 const wkFullNow = () => new Set(wkStats(monWeek(0)).filter(x => x.full).map(x => x.k));
 function wkRaiseCheck(){
   const now = wkFullNow(); if (!wkFullPrev){ wkFullPrev = now; return; }
   const its = wkItems(), up = [...now].filter(k => !wkFullPrev.has(k)); wkFullPrev = now; if (!up.length) return;
-  wkJust = new Set(up); setTimeout(() => { wkJust = new Set(); }, 1500);
+  const grpDone = set => new Set([...new Set(its.map(x => x.g))].filter(g => its.filter(x => x.g===g).every(x => set.has(x.k))));
+  const gPrev = grpDone(new Set([...now].filter(k => !up.includes(k)))), gNow = grpDone(now);
+  wkJust = new Set(up); wkGrpJust = new Set([...gNow].filter(g => !gPrev.has(g))); setTimeout(() => { wkJust = new Set(); wkGrpJust = new Set(); }, 1500);
+  try { navigator.vibrate && navigator.vibrate(wkGrpJust.size || now.size===its.length ? [60, 50, 60, 50, 160] : [30, 40, 60]); } catch(e){}
   const name = k => (its.find(x => x.k===k) || {}).t || "";
   toast(now.size===its.length ? "Full Fleet · every flag raised" : `Flag Raised · ${up.map(name).join(", ")}`);
   wkDraw();
