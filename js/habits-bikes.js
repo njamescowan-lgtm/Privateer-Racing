@@ -95,10 +95,10 @@ function habitGrid(days, kind){
     </div>
 </div>`;
 }
-function sleepCol(n){ // both on time = green, wake only = gold, bed only = orange, neither = plain
+function sleepCol(n){ // both on time = green, one of the two = gold, neither = plain
   const tg = sleepTargets(), rel = m => m < 12*60 ? m + 1440 : m;
   const bed = rel(n.b) <= rel(hm2m(tg.bed)), up = n.w <= hm2m(tg.up);
-  return bed && up ? "var(--g2)" : up ? "var(--s4)" : bed ? "var(--s3)" : "var(--rest)";
+  return bed && up ? "var(--g2)" : bed || up ? "var(--s4)" : "var(--rest)";
 }
 function sleepChart(days){
   const tg = sleepTargets(); const nights = days.map(ds => { const d = dailyFor(ds); const hrs = sleepHours(d); return hrs==null ? null : {ds, b:hm2m(d.bed), w:hm2m(d.wake), hrs}; });
