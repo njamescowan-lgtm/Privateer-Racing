@@ -136,6 +136,17 @@ if (process.env.PR_PRIVATE_WORDS) {
         await Store.setSettings({}); return [...bad, $("#sync").classList.contains("fail")]; });
       if (!r[0] || !/Not Saved/.test(r[1]) || r[2]) throw new Error(`save status ${r}`);
     });
+    await step("your own habit group: add, sort before Training, rename, delete back to Life", async () => {
+      const r = await app(async () => { const keep = JSON.parse(JSON.stringify(Life.data()));
+        try { Life.habits.push({k:"htg", t:"Group Test", tg:2}); closeOverlay(); openHabit("htg");
+          document.querySelector('[data-hp="gnew"]').click(); $("#hp-gnew").value = "Crew Two"; document.querySelector(".hpgadd").requestSubmit(); await new Promise(r => setTimeout(r, 200));
+          const g = lifeGroup(lifeHabit("htg").g), its = wkItems().map(x => x.g), out = [!!g, its.indexOf(g && g.k) < its.indexOf("Training"), g && groupName(g.k)];
+          closeOverlay(); openWeekly(); out.push([...document.querySelectorAll(".wkghead .label")].some(x => /crew two/i.test(x.textContent)));
+          closeOverlay(); openAddHabit(); document.querySelector('[data-hp="gdel"]').click(); await new Promise(r => setTimeout(r, 200));
+          out.push(habGroup("htg"), Life.groups.length); return out;
+        } finally { closeOverlay(); Object.assign(Life, {habits:keep.habits, groups:keep.groups}); await Life.save(); } });
+      if (!r[0] || !r[1] || r[2] !== "Crew Two" || !r[3] || r[4] !== "Life" || r[5] !== 0) throw new Error(`habit groups ${r}`);
+    });
     await step("version matches sw.js", async () => { const v = await app(() => APP_VERSION); const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").match(/VERSION = "([^"]+)"/)[1]; if (v !== sw) throw new Error(`app ${v} vs sw.js ${sw}`); });
     await step("delete then undo", () => app(async () => {
       const id = Store.sessions[0].id; await Store.del("sessions", id);

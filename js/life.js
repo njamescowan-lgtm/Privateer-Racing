@@ -4,15 +4,15 @@
    Nothing here is in COLLS or settings, so crew pages and briefs never read it. It is saved in the one backup file under "life".
    Water, Vitamins, Meditation and Mood Tonight stay in the race data (the crew reads them)
    and are only shown and logged here. */
-const Life = { habits:[], days:{}, notes:{}, rates:{}, hnotes:{}, lastBackup:null, savedAt:0,
+const Life = { habits:[], groups:[], days:{}, notes:{}, rates:{}, hnotes:{}, lastBackup:null, savedAt:0,
   async load(){
     let d = null; try { d = await IDB.get("kv", "life"); } catch(e){ d = null; }
     const ls = lsGet("dh-life-v1", null);
     if (ls && (!d || (ls.savedAt||0) > (d.savedAt||0))) d = ls;
     d = d || {};
-    this.habits = d.habits || []; this.days = d.days || {}; this.notes = d.notes || {}; this.rates = d.rates || {}; this.hnotes = d.hnotes || {}; this.lastBackup = d.lastBackup || null; this.savedAt = d.savedAt || 0;
+    this.habits = d.habits || []; this.groups = d.groups || []; this.days = d.days || {}; this.notes = d.notes || {}; this.rates = d.rates || {}; this.hnotes = d.hnotes || {}; this.lastBackup = d.lastBackup || null; this.savedAt = d.savedAt || 0;
   },
-  data(){ return {app:"privateer-life", version:1, exportedAt:new Date().toISOString(), habits:this.habits, days:this.days, notes:this.notes, rates:this.rates, hnotes:this.hnotes, lastBackup:this.lastBackup, savedAt:this.savedAt}; },
+  data(){ return {app:"privateer-life", version:1, exportedAt:new Date().toISOString(), habits:this.habits, groups:this.groups, days:this.days, notes:this.notes, rates:this.rates, hnotes:this.hnotes, lastBackup:this.lastBackup, savedAt:this.savedAt}; },
   async save(){
     this.savedAt = Date.now(); const d = this.data(); const ls = lsSet("dh-life-v1", d);
     let idb = true; try { await IDB.set("kv", "life", d); } catch(e){ idb = false; console.warn("Life save failed", e); }
@@ -66,6 +66,8 @@ function renderLifeBase(c){
 /* ----- Life data rides in the one backup file (key "life"); merge keeps everything already on the phone ----- */
 async function mergeLife(b){
   let added = 0;
+  // your own habit groups (names stay in the private store)
+  (b.groups||[]).forEach(x => { if (!x || !x.k || !x.t) return; const k = String(x.k).slice(0,20); if (!Life.groups.some(g => g.k===k)) Life.groups.push({k, t:String(x.t).slice(0,20)}); });
   (b.habits||[]).forEach(x => { if (!x || !x.k || !x.t) return; const m = Life.habits.find(h => h.k===x.k || h.t.toLowerCase()===String(x.t).toLowerCase()); if (m) return; Life.habits.push(Object.assign({k:String(x.k), t:String(x.t).slice(0,30), tg: Math.min(7, Math.max(1, Number(x.tg)||1))}, x.rate ? {rate:1} : {})); added++; });
   (b.habits||[]).forEach(x => { const m = x && x.when && Life.habits.find(h => h.k===x.k || h.t.toLowerCase()===String(x.t||"").toLowerCase()); if (m && !m.when) m.when = String(x.when).slice(0,24); });
   (b.habits||[]).forEach(x => { const m = x && x.avoid && Life.habits.find(h => h.k===x.k || h.t.toLowerCase()===String(x.t||"").toLowerCase()); if (m && !m.avoid){ m.avoid = 1; m.tg = 7; if (/^\d{4}-\d\d-\d\d$/.test(x.since||"")) m.since = x.since; } });
