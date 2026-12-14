@@ -283,6 +283,9 @@ function checkinStrips(days){
 const FLAG_SVG = `<svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M1.5 1v12" stroke="currentColor" stroke-width="1.6"/><path d="M2.5 1.5h8l-2 3 2 3h-8z" fill="currentColor"/></svg>`;
 const goalTag = (n, tg) => n >= tg ? `<span class="goalflag" title="Goal reached">${FLAG_SVG}${n}/${tg}</span>` : `<span class="num" style="text-align:right">${n}/${tg}</span>`;
 const goalCell = met => met ? "var(--g2)" : "var(--s4)"; // done days gold; on a goal-met week they turn green inside the green band (.wkmet)
+// a slip on an avoid habit shows red
+function slipBg(){ return "background:var(--danger)"; }
+const gridCell = (r, x, ds, col) => r.avoid && lifeSlip(ds, r.k) ? slipBg() : cellBg(x, x && r.mini && r.mini(ds), col);
 // avoid habits match Weekly: a week is met when every day so far since the start date is clean
 const avoidClean = (r, ds7) => { const h = lifeHabit(r.k), live = h && h.since ? ds7.filter(ds => ds >= h.since && ds <= todayKey()) : []; return live.length > 0 && !live.some(ds => lifeSlip(ds, r.k)); };
 function habitGridN(days, kind){
@@ -298,11 +301,11 @@ function habitGridN(days, kind){
   return `<div class="stack g6"><div class="row between small"><span class="label">${kind==="life"?"Habits":"Training"}</span><span class="muted">${onTrack} of ${rows.length} on target</span></div>
     <div style="display:grid;grid-template-columns:72px repeat(${n},minmax(0,1fr)) 56px;gap:${n<=7?"4px":"6px 2px"};align-items:center;font-size:13px"><span${wide?' style="grid-row:1;grid-column:1"':""}></span>${head}<span${wide?` style="grid-row:1;grid-column:${n+2}"`:""}></span>
     ${rows.map((r,ri) => { const c = r.done.filter(Boolean).length, tg = T(r), R = ri+2;
-      if (!wide) return `<span>${esc(r.t)}</span>${r.done.map((x,i)=>`<i style="display:block;height:${cell}px;border-radius:5px;${cellBg(x, x && r.mini && r.mini(days[i]), goalCell(c>=tg || (r.avoid && avoidClean(r, days))))}"></i>`).join("")}${goalTag(c, tg)}`;
+      if (!wide) return `<span>${esc(r.t)}</span>${r.done.map((x,i)=>`<i style="display:block;height:${cell}px;border-radius:5px;${gridCell(r, x, days[i], goalCell(c>=tg || (r.avoid && avoidClean(r, days))))}"></i>`).join("")}${goalTag(c, tg)}`;
       const wk7 = w => Array.from({length:7}, (_,k) => ymd(addDays(parseYmd(w.m), k)));
       const met = weeks.map(w => r.avoid ? avoidClean(r, wk7(w)) : wk7(w).filter(r.on).length >= r.tg);
       const wkOf = i => weeks.findIndex(w => i >= w.a && i <= w.b);
-      return `<span style="grid-row:${R};grid-column:1">${esc(r.t)}</span>${weeks.map((w,wi) => met[wi] ? `<span class="wkmet" style="grid-row:${R};grid-column:${w.a+2} / ${w.b+3}"></span>` : "").join("")}${r.done.map((x,i)=>`<i style="grid-row:${R};grid-column:${i+2};position:relative;display:block;height:${cell}px;border-radius:3px;${cellBg(x, x && r.mini && r.mini(days[i]), goalCell(c>=tg || met[wkOf(i)]))}"></i>`).join("")}<span style="grid-row:${R};grid-column:${n+2};justify-self:end">${goalTag(c, tg)}</span>`; }).join("")}</div></div>`;
+      return `<span style="grid-row:${R};grid-column:1">${esc(r.t)}</span>${weeks.map((w,wi) => met[wi] ? `<span class="wkmet" style="grid-row:${R};grid-column:${w.a+2} / ${w.b+3}"></span>` : "").join("")}${r.done.map((x,i)=>`<i style="grid-row:${R};grid-column:${i+2};position:relative;display:block;height:${cell}px;border-radius:3px;${gridCell(r, x, days[i], goalCell(c>=tg || met[wkOf(i)]))}"></i>`).join("")}<span style="grid-row:${R};grid-column:${n+2};justify-self:end">${goalTag(c, tg)}</span>`; }).join("")}</div></div>`;
 }
 function sleepChartN(days){
   if (days.length <= 7) return sleepChart(days);
