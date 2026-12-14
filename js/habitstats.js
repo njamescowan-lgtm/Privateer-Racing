@@ -46,13 +46,13 @@ function hsDots(h, d){
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Ratings" style="display:block">${grid}${dots}
     <text x="${L}" y="${H-5}" font-size="11" fill="var(--muted)">${esc(fmtD(a))}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="11" fill="var(--muted)">${esc(fmtD(parseYmd(d.wk[HS_WKS-1].a)))}</text></svg>`;
 }
-function hsCard(h, days){
-  const d = hsData(h, days), cur = lifeMoOff === 0, nm = cur ? "This Month" : MON[parseYmd(days[0]).getMonth()];
+function hsCard(h, days, onPage){
+  const d = hsData(h, days), cur = onPage || lifeMoOff === 0, nm = cur ? "This Month" : MON[parseYmd(days[0]).getMonth()];
   const fx = v => v==null ? "–" : (Math.round(v*10)/10).toFixed(1);
   const tile = (v, l) => `<div class="stat hsstat"><b>${v}</b><span>${l}</span></div>`;
   const unit = (n, u, col) => `<em class="num"${col?` style="color:${col}"`:""}>${n}</em><small>${u}</small>`;
   const sinceCol = d.since==null ? null : gapCol(d.since), log = h.gap || !h.tg;
-  return `<section class="card stack g12 hscard"><div class="row between"><span class="label row g6" style="align-items:center">${lico(habIco(h), 18)}${esc(h.t)}</span><span class="small muted">Last ${HS_WKS} Weeks</span></div>
+  return `<section class="card stack g12 hscard">${hsHead(onPage ? null : h)}
     <div class="stats hsstats">
       ${tile(d.since==null ? "–" : unit(d.since, d.since===1 ? "Day" : "Days", sinceCol), "Since Last")}
       ${tile(d.longest==null ? "–" : unit(d.longest, "Days"), "Longest Gap")}
@@ -62,6 +62,61 @@ function hsCard(h, days){
       ${log ? tile(d.best==null ? "–" : unit(d.best, d.bestName), "Best Month") : tile(d.nLive ? unit(`${d.atTg}/${d.nLive}`, "Wks") : "–", "At Target")}
     </div>${!d.win.length ? "" : log ? hsDots(h, d) : hsBars(d)}</section>`;
 }
-function renderRatedStats(c){
-    const hs = Life.habits.filter(h => h.rate && !h.avoid); if (!hs.length) return;
-    const days = moDays(lifeMoOff); view.insertAdjacentHTML("beforeend", hs.map(h => hsCard(h, days)).join("")); }
+const hsHead = h => `<div class="row between"><span class="label row g6" style="align-items:center">${h ? lico(habIco(h), 18) + esc(h.t) : "Stats"}</span><span class="small muted">Last ${HS_WKS} Weeks</span></div>`;
+
+/* ============ Habit page: a stats card for every habit ============
+   Log habits (Days Since on, or no target) keep the log card above; avoid habits count clean days;
+   the rest: streak, best streak, weeks at target, and 12 weekly bars against the target. */
+const hgDayMode = it => it.g === "Daily" || it.tg >= 5; // same split as habStreak
+function hgBest(it){
+  const first = firstLogDate(), today = todayKey(); let run = 0, best = 0;
+  if (hgDayMode(it)){ for (let d = parseYmd(first); ymd(d) <= today; d = addDays(d, 1)){ if (it.on(ymd(d))){ run++; if (run > best) best = run; } else run = 0; } return best; }
+  for (let off = wkMinOff(); off <= 0; off++){ const got = monWeek(off).filter(ds => ds <= today && ds >= first && it.on(ds)).length;
+    if (got >= it.tg){ run++; if (run > best) best = run; } else if (off !== 0) run = 0; }
+  return best;
+}
+function hgData(it){
+  const today = todayKey(), first = firstLogDate(), m0 = monOf(today);
+  const wk = Array.from({length:HS_WKS}, (_,i) => { const a = addDays(m0, -7*(HS_WKS-1-i)), ds = Array.from({length:7}, (_,j) => ymd(addDays(a, j)));
+    return {a: ymd(a), n: ds.filter(d => d <= today && d >= first && it.on(d)).length, live: ds[6] >= first, cur: i === HS_WKS-1}; });
+  // the week in progress only counts once it's at target, so it never drags the numbers down
+  const done = wk.filter(w => w.live && !w.cur), cur = wk[HS_WKS-1], cnt = done.concat(cur.n >= it.tg ? [cur] : []);
+  const mo = today.slice(0,7), st = habStreak(it), day = hgDayMode(it);
+  return {wk, tg: it.tg, day, streak: st ? st.n : 0, best: hgBest(it), atTg: cnt.filter(w => w.n >= it.tg).length, nLive: cnt.length,
+    week: cur.n, perWk: done.length ? done.reduce((x, w) => x + w.n, 0) / done.length : null,
+    mo: moDays(0).filter(ds => ds <= today && ds.startsWith(mo) && it.on(ds)).length};
+}
+/* weekly bars: green at target, gold below; dashed line at the target */
+function hgBars(d){
+  const W = 320, H = 110, L = 18, R = 4, T = 10, B = 20, mx = Math.max(d.tg, 1, ...d.wk.map(w => w.n)), bw = (W-L-R)/HS_WKS, Y = v => T + (mx - v)/mx*(H-T-B);
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Days per week" style="display:block">
+    <line x1="${L}" y1="${Y(0)}" x2="${W-R}" y2="${Y(0)}" stroke="var(--line)"/>
+    ${d.wk.map((w,i) => w.n ? `<rect x="${(L + i*bw + 3).toFixed(1)}" y="${Y(w.n).toFixed(1)}" width="${(bw-6).toFixed(1)}" height="${(Y(0)-Y(w.n)).toFixed(1)}" rx="3" fill="${w.n >= d.tg ? "var(--g2)" : "var(--s4)"}"${w.cur && w.n < d.tg ? ` opacity=".55"` : ""}/>` : "").join("")}
+    <line x1="${L}" y1="${Y(d.tg)}" x2="${W-R}" y2="${Y(d.tg)}" stroke="var(--g2)" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <text x="${L-5}" y="${Y(d.tg)+4}" text-anchor="end" font-size="11" font-weight="600" fill="var(--g2)">${d.tg}</text>
+    <text x="${L}" y="${H-5}" font-size="11" fill="var(--muted)">${esc(fmtD(parseYmd(d.wk[0].a)))}</text><text x="${W-R}" y="${H-5}" text-anchor="end" font-size="11" fill="var(--muted)">${esc(fmtD(parseYmd(d.wk[HS_WKS-1].a)))}</text></svg>`;
+}
+const hgTile = (v, l) => `<div class="stat hsstat"><b>${v}</b><span>${l}</span></div>`;
+const hgUnit = (n, u, pre) => `${pre||""}<em class="num">${n}</em><small>${u}</small>`;
+function hgItem(k){ const it = wkItemsBase().find(x => x.k === k); if (!it) return null;
+  if (BUILTIN[k]){ const m = habMeta(k); Object.assign(it, {t:m.t, ico:m.ico, g:m.g}); } else it.g = habGroup(k); return it; }
+function habStatsHtml(k){
+  const it = hgItem(k); if (!it) return "";
+  try {
+    const h = it.life ? lifeHabit(k) : null;
+    if (h && !h.avoid && (h.gap || !h.tg)) return hsCard(h, moDays(0), true);
+    if (h && h.avoid){ const s = avoidStreak(h), a = ymd(addDays(monOf(todayKey()), -7*(HS_WKS-1)));
+      const slips = Object.keys(Life.days).filter(ds => ds >= a && ds <= todayKey() && lifeSlip(ds, k)).length;
+      return `<section class="card stack g12 hscard">${hsHead(null)}<div class="stats hsstats">${hgTile(hgUnit(s.n, s.n===1 ? "Day" : "Days", `<i class="hgfl">${FLAME}</i>`), "Clean")}${hgTile(hgUnit(s.best, s.best===1 ? "Day" : "Days"), "Best")}${hgTile(slips, "Slips")}</div></section>`; }
+    if (!(it.tg > 0)) return "";
+    const d = hgData(it), u = n => d.day ? (n===1 ? "Day" : "Days") : (n===1 ? "Wk" : "Wks");
+    return `<section class="card stack g12 hscard">${hsHead(null)}<div class="stats hsstats">
+      ${hgTile(hgUnit(d.streak, u(d.streak), `<i class="hgfl${d.streak ? "" : " off"}">${FLAME}</i>`), "Streak")}
+      ${hgTile(hgUnit(d.best, u(d.best)), "Best Streak")}
+      ${hgTile(d.nLive ? hgUnit(`${d.atTg}/${d.nLive}`, "Wks") : "–", "At Target")}
+      ${hgTile(hgUnit(d.week, `/ ${d.tg}`), "This Week")}
+      ${hgTile(d.perWk==null ? "–" : (Math.round(d.perWk*10)/10).toFixed(1), "Per Week")}
+      ${hgTile(d.mo, "This Month")}
+    </div>${hgBars(d)}</section>`;
+  } catch(e){ console.warn("habit stats", e); return ""; }
+}
