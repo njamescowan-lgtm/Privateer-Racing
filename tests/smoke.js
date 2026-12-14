@@ -440,20 +440,15 @@ if (process.env.PR_PRIVATE_WORDS) {
       if (a !== true) throw new Error(`long-press ${a}`);
       if (!/Flag Raised|Full Fleet/.test(toastT)) throw new Error(`no Flag Raised toast: ${toastT}`);
     });
-    await step("Weekly: Today Bar logs a habit, finished groups fold and open again, Pace and Last marks", async () => {
+    await step("Weekly: finished groups fold and open again", async () => {
       const keep = await app(() => JSON.stringify({h:Life.habits, d:Life.days}));
-      const t = await app(async () => { const t = todayKey(), y = ymd(addDays(parseYmd(t), -7)); Life.habits = [{k:"tb1", t:"Bar Habit", tg:1}, {k:"tb2", t:"Done Habit", tg:1}]; Life.days = {[t]: {tb2: 1}, [y]: {tb1: 1, tb2: 1}}; await Life.save(); closeOverlay(); tab = "weekly"; wkFresh(); render(); return t; });
-      if (!(await page.$('.wktbb[data-k="tb1"]')) || await page.$('.wktbb[data-k="tb2"]')) throw new Error("Today Bar should list only open habits");
-      await page.click('.wktbb[data-k="tb1"]'); await page.waitForTimeout(200);
-      const done = await app(() => lifeDone(todayKey(), "tb1"));
-      if (!done) throw new Error("Today Bar tap should log");
-      if (await page.$('.wktbb[data-k="tb1"]')) throw new Error("logged habit should leave the Today Bar");
+      await app(async () => { const t = todayKey(); Life.habits = [{k:"tb1", t:"Fold Habit", tg:1}, {k:"tb2", t:"Done Habit", tg:1}]; Life.days = {[t]: {tb2: 1}}; await Life.save(); closeOverlay(); tab = "weekly"; wkFresh(); render(); });
+      await page.click(`.wkp[data-wkx="tap"][data-k="tb1"][data-d="${await app(() => todayKey())}"]`); await page.waitForTimeout(200);
       if (!(await page.$('.wkrow[data-k="tb1"]'))) throw new Error("group finished on this visit should stay open");
       await app(() => { tab = "weekly"; wkFresh(); render(); });
       if (await page.$('.wkrow[data-k="tb1"]')) throw new Error("finished group should fold on the next visit");
-      await page.click('.wkgrp.fold .wkghead'); await page.waitForTimeout(150);
+      await page.click('.wkgrp.fold .wkghead[data-g="Life"]'); await page.waitForTimeout(150);
       if (!(await page.$('.wkrow[data-k="tb1"]'))) throw new Error("folded group should open on tap");
-      if (!(await page.$('.wkrow[data-k="tb1"] .wklast'))) throw new Error("Last week mark missing");
       await app(async k => { const o = JSON.parse(k); Life.habits = o.h; Life.days = o.d; await Life.save(); tab = "today"; render(); }, keep);
     });
     await step("Today: Weekly Alignment row has +250 ml, Daily Alignment card shows the streak", async () => {

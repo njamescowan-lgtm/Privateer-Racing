@@ -789,21 +789,5 @@ body.raceweek .wtile.done .st{color:var(--s4)}
 .hpgrp button{min-height:40px;padding:7px 14px}
 .hpgrp .hpgplus{border-style:dashed;min-width:48px;font-size:20px;line-height:1}
 .tgrow input.hpgname{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface);color:var(--ink);font-weight:600;font-size:15px}
-/* Weekly: Today Bar, Pace, folded groups, last week */
-.wktoday{margin-top:6px;padding:10px 0 4px}
-.wktoday .label{font-size:11px;color:var(--muted)}
-.wktb{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0 6px}
-.wktbb{flex:0 0 auto;display:flex;align-items:center;gap:7px;min-height:48px;padding:5px 12px 5px 5px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);font:inherit;cursor:pointer}
-.wktbb .ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:#000;color:var(--s4)}
-.wktbb .t{font:italic 800 16px/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
-.wktbb small{font-size:12px;color:var(--muted)}
-.wktbb:active{transform:scale(.96)}
-.wktbb.pace{border-color:var(--s3);background:color-mix(in srgb,var(--s3) 16%,var(--surface2))}
-.wktbb.pace .ico{color:var(--s3)}
-.wktoday.clear{display:flex;align-items:center;gap:10px}
-.wktclear{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--g2) 16%,transparent);color:var(--g2);font:italic 800 15px/1 var(--display);text-transform:uppercase}
-.wkrow.pace{margin:0 -6px;padding-left:6px;padding-right:6px;border-radius:12px;background:color-mix(in srgb,var(--s3) 13%,transparent);box-shadow:inset 3px 0 0 var(--s3)}
-.pacechip{display:inline-block;margin-right:6px;padding:2px 8px;border-radius:999px;background:var(--s3);color:#000;font:italic 800 13px/1.3 var(--display);text-transform:uppercase;vertical-align:3px}
+/* Weekly: finished groups fold to their header */
 .wkgrp.fold{padding-bottom:8px}.wkgrp .wkghead[data-wkx]{cursor:pointer}
-.wklast{margin-left:6px;font-size:11px;font-weight:700;color:var(--muted);opacity:.75;text-transform:uppercase;white-space:nowrap}
-.wklast.up{color:var(--g2);opacity:1}
