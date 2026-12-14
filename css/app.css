@@ -789,3 +789,6 @@ body.raceweek .wtile.done .st{color:var(--s4)}
 .hpgrp button{min-height:40px;padding:7px 14px}
 .hpgrp .hpgplus{border-style:dashed;min-width:48px;font-size:20px;line-height:1}
 .tgrow input.hpgname{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface);color:var(--ink);font-weight:600;font-size:15px}
+/* Weekly: finished groups fold to their header */
+.wkgrp.fold{padding-bottom:8px}.wkgrp .wkghead[data-wkx]{cursor:pointer}
+.wkband.pace{background:color-mix(in srgb,var(--s3) 22%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--s3) 60%,transparent)}

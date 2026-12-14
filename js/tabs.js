@@ -43,8 +43,8 @@ function renderHistory(){
 function weeklyRow(){ if (!wkFullPrev) wkFullPrev = wkFullNow(); const ds = todayKey(), ml = (dailyFor(ds)||{}).water || 0, f = Math.min(1, ml / waterGoal(ds));
   return `<div class="row g8 todayacts"><button class="btn ghost f1" data-act="quicklog">+ Log Activity</button><button class="btn wpill${f>=1?" done":""}" style="--wf:${Math.round(f*100)}%" data-act="water" data-d="250" aria-label="Add 250 ml water, ${+(ml/1000).toFixed(2)} of ${+(waterGoal(ds)/1000).toFixed(2)} L">+250 ml<small class="num">${+(ml/1000).toFixed(2)} / ${+(waterGoal(ds)/1000).toFixed(2)} L</small></button></div>`; }
 TEAM.clicks.unshift(async (a, t) => {
-  if (a==="weekly"){ tab = "weekly"; wkOff = 0; wkOpen = null; lsSet("dh-tab", tab); render(); window.scrollTo(0,0); return true; }
-  if (a==="gowk"){ tab = "weekly"; wkOff = Math.max(wkMinOff(), Math.min(0, Number(t.dataset.v)||0)); wkOpen = null; lsSet("dh-tab", tab); render(); window.scrollTo(0,0); return true; }
+  if (a==="weekly"){ tab = "weekly"; wkOff = 0; wkOpen = null; wkFresh(); lsSet("dh-tab", tab); render(); window.scrollTo(0,0); return true; }
+  if (a==="gowk"){ tab = "weekly"; wkOff = Math.max(wkMinOff(), Math.min(0, Number(t.dataset.v)||0)); wkOpen = null; wkFresh(); lsSet("dh-tab", tab); render(); window.scrollTo(0,0); return true; }
   if (a==="gotoprog"){ tab = "race"; lsSet("dh-tab", tab); render(); window.scrollTo(0,0); return true; }
   return false; });
 /* One filled orange button per screen: the main block button (or the first one) stays orange, the rest are outlined */
