@@ -142,6 +142,12 @@ function patchesCard(){
     <div class="patchrow" style="grid-template-columns:repeat(${Math.max(9, segs.length)},minmax(0,1fr))">${segs.map(g => patchDone(g) ? `<button type="button" class="pp got" data-act="patch" data-n="${g.n}" aria-label="${esc(`Phase ${g.n} · ${g.name}`)}">${patchSvg(g, false)}</button>` : `<span class="pp" aria-hidden="true"></span>`).join("")}</div></section>`;
 }
 
+/* ----- Plunder: everything earned in one place, opened from the chest in the header ----- */
+function openPlunder(){
+  openSheet(`<div class="sheethead" data-plate="chest"><div><h2 class="t30">Plunder</h2></div>${closeBtn}</div>
+    ${rankCard()}${patchesCard()}${trophyCard()}${punchCard()}${streaksCard(current())}`);
+}
+
 /* ----- Race week: the 7 days before any race ----- */
 function raceWeek(){ try { const r = Store.ready && nextRace(); if (!r) return null; const d = daysTo(r.date); return d >= 0 && d <= 7 ? {r, d} : null; } catch(e){ return null; } }
 const RW_FLAG = () => `<svg class="rwflag" viewBox="0 0 60 48" aria-hidden="true"><line class="pole" x1="4" y1="2" x2="4" y2="47"/><circle class="knob" cx="4" cy="3" r="3"/><path class="fc" d="M6 5 C18 1 30 10 56 4 L56 30 C36 36 20 26 6 32 Z"/><path class="sk" transform="translate(20 7) scale(.85)" d="${SKULL_P}"/></svg>`;
@@ -150,6 +156,7 @@ const heatOf = c => c.phase === "M" ? 4 : Math.max(1, Math.min(4, Number(c.phase
 function flairDraw(){ document.body.classList.toggle("raceweek", tab === "today" && !!raceWeek()); pbCheck(); if (tab === "today") setTimeout(patchCheck, 400); }
 
 TEAM.clicks.push(async (a, t) => {
+  if (a === "plunder"){ openPlunder(); return true; }
   if (a === "patch"){ openPatch(t.dataset.n); return true; }
   if (a === "patchsew"){ const seen = lsGet("dh-patchseen", []); if (!seen.includes(Number(t.dataset.n))) lsSet("dh-patchseen", seen.concat(Number(t.dataset.n))); closeOverlay(); try { navigator.vibrate && navigator.vibrate([60, 50, 160]); } catch(e){} toast("Patch Sewn On"); return true; }
   return false;
