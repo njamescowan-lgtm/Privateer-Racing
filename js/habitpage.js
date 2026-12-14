@@ -2,9 +2,9 @@
 /* ============ Habit page: one place to add, edit, group, hide or delete any habit (replaces the Targets lists) ============
    Built-in habits keep their data where it always was; their name, icon, group, When and Hide live in settings.habMeta.
    Life habits keep everything on the habit itself in the private Life store (g = group). */
-const HAB_GROUPS = ["Daily", "Life", "Training"];
-/* your own groups (Life.groups, private store) sit after Life and before Training; only custom habits join them */
-const habGroups = () => ["Daily", "Life", ...(Life.groups||[]).map(g => g.k), "Training"];
+const HAB_GROUPS = ["Training", "Daily", "Life"];
+/* Weekly box order: Training, Daily, Life, then your own groups (Life.groups, private store); only custom habits join those */
+const habGroups = () => [...HAB_GROUPS, ...(Life.groups||[]).map(g => g.k)];
 const lifeGroup = g => (Life.groups||[]).find(x => x.k===g);
 const groupName = g => (lifeGroup(g)||{}).t || g;
 const HP_ICOS = HAB_ICOS;
@@ -25,7 +25,7 @@ async function setHabMeta(k, patch){
 const habGroup = k => { if (BUILTIN[k]) return habMeta(k).g; const g = (lifeHabit(k)||{}).g; return g && (HAB_GROUPS.includes(g) || lifeGroup(g)) ? g : "Life"; };
 const habHidden = k => !!(BUILTIN[k] && habMeta(k).hide);
 
-/* Weekly: built-ins take their name, icon, group and When from habMeta; hidden ones drop out; rows sort Daily, Life, Training */
+/* Weekly: built-ins take their name, icon, group and When from habMeta; hidden ones drop out; rows sort Training, Daily, Life, your groups */
 // Weekly rows: hidden habits out, built-in edits applied, sorted by group
 function hpWkItems(items){ return items.filter(it => !habHidden(it.k)).map(it => {
     if (BUILTIN[it.k]){ const m = habMeta(it.k); Object.assign(it, {t:m.t, ico:m.ico, g:m.g}); if (m.when) it.when = m.when; }

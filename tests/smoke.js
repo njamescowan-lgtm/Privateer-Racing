@@ -136,11 +136,11 @@ if (process.env.PR_PRIVATE_WORDS) {
         await Store.setSettings({}); return [...bad, $("#sync").classList.contains("fail")]; });
       if (!r[0] || !/Not Saved/.test(r[1]) || r[2]) throw new Error(`save status ${r}`);
     });
-    await step("your own habit group: add, sort before Training, rename, delete back to Life", async () => {
+    await step("your own habit group: add, sort after Life, rename, delete back to Life", async () => {
       const r = await app(async () => { const keep = JSON.parse(JSON.stringify(Life.data()));
         try { Life.habits.push({k:"htg", t:"Group Test", tg:2}); closeOverlay(); openHabit("htg");
           document.querySelector('[data-hp="gnew"]').click(); $("#hp-gnew").value = "Crew Two"; document.querySelector(".hpgadd").requestSubmit(); await new Promise(r => setTimeout(r, 200));
-          const g = lifeGroup(lifeHabit("htg").g), its = wkItems().map(x => x.g), out = [!!g, its.indexOf(g && g.k) < its.indexOf("Training"), g && groupName(g.k)];
+          const g = lifeGroup(lifeHabit("htg").g), its = wkItems().map(x => x.g), out = [!!g, its.indexOf(g && g.k) > its.indexOf("Life") && its.indexOf("Training") === 0, g && groupName(g.k)];
           closeOverlay(); openWeekly(); out.push([...document.querySelectorAll(".wkghead .label")].some(x => /crew two/i.test(x.textContent)));
           closeOverlay(); openAddHabit(); document.querySelector('[data-hp="gdel"]').click(); await new Promise(r => setTimeout(r, 200));
           out.push(habGroup("htg"), Life.groups.length); return out;
@@ -383,10 +383,10 @@ if (process.env.PR_PRIVATE_WORDS) {
       if (!(await page.$('#hpbox .lifename'))) throw new Error("new habit should open its page");
       await page.click(`[data-hp="grp"][data-k="${k}"][data-v="Training"]`); await page.click(`[data-hp="ico"][data-k="${k}"][data-v="star"]`);
       await page.click('[data-hp="tg"][data-v="1"]');
-      const r1 = await app(k => { const h = lifeHabit(k), it = wkItems(); return [h.g, h.ico, h.tg, it[it.length-1].k===k || it.filter(x=>x.g==="Training").some(x=>x.k===k), it[0].k]; }, k);
+      const r1 = await app(k => { const h = lifeHabit(k), it = wkItems(); return [h.g, h.ico, h.tg, it[it.length-1].k===k || it.filter(x=>x.g==="Training").some(x=>x.k===k), it.find(x => x.g==="Daily").k]; }, k);
       if (r1.join() !== "Training,star,4,true,wake") throw new Error(`group/icon/order ${r1}`);
       await app(() => openHabit("vit")); await page.fill('.hpname', "Multi"); await page.dispatchEvent('.hpname', "change"); await page.waitForTimeout(150);
-      await page.click('[data-hp="hide"][data-k="vit"]');
+      await page.click('[data-hp="hide"][data-k="vit"]'); await page.waitForFunction(() => !document.querySelector("#overlay .sheet"), null, {timeout: 3000});
       const r2 = await app(() => [wkItems().some(x => x.k==="vit"), habitRows("life").some(r => r.t==="Multi" || r.t==="Vitamins"), habMeta("vit").t]);
       if (r2.join() !== "false,false,Multi") throw new Error(`hide/rename ${r2}`);
       await app(() => openAddHabit()); await page.$eval('[data-hp="show"][data-k="vit"]', b => b.click());
