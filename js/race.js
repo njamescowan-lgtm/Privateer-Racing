@@ -279,16 +279,16 @@ function raceLine(r){
   const sub = res.time ? `${fmtTime(res.time)}${res.place?` · ${res.place}${res.field?` of ${res.field}`:""}`:""}${pb!=null?` · ${pb.toFixed(1)}% behind the winner`:""}` : `${fmtDow(parseYmd(r.date))}${r.confirmed?"":" · date not confirmed"}`;
   return `<button class="dayitem" data-act="race" data-id="${esc(r.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag ${r.pri==="B"?"":"done"}">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b> ${res.time?"":regChip(r)}<div class="small muted">${esc(sub)}</div></div></button>`;
 }
-/* Race tab: races and results, then the crew list */
-function renderRace(){ renderRaceBase(); view.insertAdjacentHTML("beforeend", `<section class="stack g8"><div class="crewlab">${STRIPES4} Crew</div>${crewListHtml(current())}</section>`); }
+/* Race tab: next race, readiness, the crew list, then Plunder */
+function renderRace(){ renderRaceBase(); view.insertAdjacentHTML("beforeend", `<section class="stack g8"><div class="crewlab">${STRIPES4} Crew</div>${crewListHtml(current())}</section>${plunderCard()}`); }
 function renderRaceBase(){
   const rs = racesSorted(); const today = ymd(new Date());
   const up = rs.filter(r => raceDay(r) >= today), past = rs.filter(r => raceDay(r) < today);
   let h = `<div class="pghead">${slashTtl("Race")}</div>`;
-  if (!rs.length){ view.innerHTML = h + `<div class="empty">No races yet.<br><br><button class="btn primary" data-act="races">Add races</button></div>` + plunderCard(); return; }
+  if (!rs.length){ view.innerHTML = h + `<div class="empty">No races yet.<br><br><button class="btn primary" data-act="races">Add races</button></div>`; return; }
   const nr = up[0];
   h += nr ? nextRaceCard(nr) : `<section class="card row between g14"><span class="fw7">No Races Coming Up</span><button class="nrflag sm" data-act="races" aria-label="Races">${CHECKER_SVG(48)}</button></section>`;
-  h += raceReadyCard() + plunderCard() + focusCard();
+  h += raceReadyCard() + focusCard();
   if (up.length>1) h += `<section class="card"><span class="label">Coming up</span>${up.slice(1).map(raceLine).join("")}</section>`;
   view.innerHTML = h;
 }
