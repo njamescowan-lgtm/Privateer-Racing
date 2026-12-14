@@ -144,7 +144,7 @@ if (process.env.PR_PRIVATE_WORDS) {
           closeOverlay(); openWeekly(); out.push([...document.querySelectorAll(".wkghead .label")].some(x => /crew two/i.test(x.textContent)));
           closeOverlay(); openAddHabit(); document.querySelector('[data-hp="gdel"]').click(); await new Promise(r => setTimeout(r, 200));
           out.push(habGroup("htg"), Life.groups.length); return out;
-        } finally { closeOverlay(); Object.assign(Life, {habits:keep.habits, groups:keep.groups}); await Life.save(); } });
+        } finally { closeOverlay(); document.querySelectorAll(".toast").forEach(x => x.remove()); Object.assign(Life, {habits:keep.habits, groups:keep.groups}); await Life.save(); } });
       if (!r[0] || !r[1] || r[2] !== "Crew Two" || !r[3] || r[4] !== "Life" || r[5] !== 0) throw new Error(`habit groups ${r}`);
     });
     await step("version matches sw.js", async () => { const v = await app(() => APP_VERSION); const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").match(/VERSION = "([^"]+)"/)[1]; if (v !== sw) throw new Error(`app ${v} vs sw.js ${sw}`); });
