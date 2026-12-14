@@ -58,6 +58,7 @@ if (process.env.PR_PRIVATE_WORDS) {
       await app(() => { tab = "team"; teamRole = "coach"; render(); }); if (await page.$("main .recap")) throw new Error("Head Coach should link to Weekly, not copy the recap");
       await app(() => { teamRole = null; tab = "cal"; planView = "week"; render(); });
       if (await page.$(".plegend")) throw new Error("legend should be gone");
+      await app(() => { closeOverlay(); openHabit("water"); }); if (!(await page.$("#hpbox .hscard"))) throw new Error("Habit page should show its stats card"); await app(() => closeOverlay());
       const nf = await page.$$eval(".pflag", e => e.length), nr = await app(() => racesSorted().filter(r => r.date >= ymd(START)).length);
       if (nf !== nr) throw new Error(`race flags ${nf} vs races ${nr}`);
       await page.click(".pline button:nth-child(2)"); if (!(await page.textContent("#pinfo")).startsWith("Phase 2 · Strength")) throw new Error("tap a phase should name it"); });
