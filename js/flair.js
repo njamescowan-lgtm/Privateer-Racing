@@ -156,17 +156,16 @@ TEAM.clicks.push(async (a, t) => {
 });
 
 /* ----- Habit streaks: Streaks card on Today (race-side habits) and a flame chip on each Weekly row -----
-   Daily-group habits and any habit at 5+ days a week: days done in a row; each Mon-Sun week may miss its spare days (7 - target, at least 1).
+   Daily-group habits and any habit at 5+ days a week: days in a row; a missed day resets it.
    Fewer days a week: weeks in a row at target. Today and the current week never break a streak.
    Avoid habits keep their own day count; Days Since habits and habits without a target get none. */
 function habStreak(it){
   if (!it || it.avoid || it.gap || !(it.tg > 0)) return null;
   const first = firstLogDate(), today = todayKey();
   if (it.g === "Daily" || it.tg >= 5){
-    const spare = Math.max(1, 7 - it.tg), miss = {}; let n = 0;
-    for (let i = 0; i < 800; i++){ const d = addDays(parseYmd(today), -i), ds = ymd(d); if (ds < first) break;
-      if (it.on(ds)){ n++; continue; } if (i === 0) continue;
-      const wk = ymd(addDays(d, -((d.getDay()+6)%7))); miss[wk] = (miss[wk]||0) + 1; if (miss[wk] > spare) break; }
+    let n = 0;
+    for (let i = 0; i < 800; i++){ const ds = ymd(addDays(parseYmd(today), -i)); if (ds < first) break;
+      if (it.on(ds)) n++; else if (i !== 0) break; }
     return n >= 2 ? {n, u:"d"} : null;
   }
   let n = 0;
