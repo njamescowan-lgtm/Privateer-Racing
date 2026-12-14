@@ -166,7 +166,7 @@ function bwSteps(){
 /* ----- the head coach's daily brief ----- */
 function todaysSession(c){
   const items = plannedFor(c.today); const ctx = ctxOf(c);
-  const doneToday = Store.sessions.filter(s => s.date===ymd(c.today) && !(s.w==="X" && s.act==="commute")); // a commute never stands in for the day's session
+  const doneToday = Store.sessions.filter(s => s.date===ymd(c.today) && !(s.w==="X" && ["commute","bonus"].includes(s.act))); // a commute or bonus never stands in for the day's session
   const str = items.find(it => !["S","I"].includes(it.L));
   const wkS = Store.sessions.filter(s => s.wk===c.wk);
   const doneL = new Set(wkS.filter(isStrength).map(s=>s.w));

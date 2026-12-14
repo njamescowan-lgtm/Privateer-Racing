@@ -70,7 +70,7 @@ function renderToday(c){
     ${c.phase!=="M" ? `<div class="season" aria-label="Season progress: week ${progNo} of ${PROG_WKS}">${seasonBars}</div>` : ""}
   </section>${tipHtml()}`;
 
-  h += briefCard(c) + checkinRow(c) + weeklyRow();
+  h += briefCard(c) + checkinRow(c) + weeklyRow() + bonusCard(c);
   // banners
   const offset = Store.settings.offset||0;
   if (offset<0) h += `<div class="banner warn"><div>You're repeating weeks: <strong>${-offset} week${offset<-1?"s":""} behind</strong> the calendar. <button class="linkbtn" data-act="resetoffset">Back on schedule</button></div></div>`;
@@ -502,13 +502,14 @@ const RIDE_NOTES = [
 const rideNotesOf = s => s ? (s.rnotes || (s.armpump ? ["pump"] : [])) : [];
 function actType(k){ return ACT_TYPES.find(a=>a.k===k) || ACT_TYPES.find(a=>a.k==="other"); }
 function sessionTitle(s){
+  if (s.w==="X" && s.act==="bonus") return bonusOf(s).name;
   if (s.w==="X") return actType(s.act).name + (s.place ? ` · ${s.place}` : "");
   if (s.w==="I") return INTERVALS.name + (s.preset && IV_PRESETS[s.preset] ? ` · ${IV_PRESETS[s.preset].name}` : "");
   if (s.w==="S") return SKILLS_DEF.name;
   if (s.w==="AC") return MAINT.AC.name;
   return (W[s.w]||MAINT.B).name;
 }
-function sessionTag(s){ if (s.w==="X") return actType(s.act).tag; if (s.w==="I") return "Int"; if (s.w==="S") return "Skills"; if (s.w==="AC") return "A+C"; return s.w; }
+function sessionTag(s){ if (s.w==="X" && s.act==="bonus") return "Bonus"; if (s.w==="X") return actType(s.act).tag; if (s.w==="I") return "Int"; if (s.w==="S") return "Skills"; if (s.w==="AC") return "A+C"; return s.w; }
 /* session details: commute rows or the base rows, then ride debrief and confidence */
 function actDetails(s){ let h = commuteDetails(s); if (h === null) h = actDetailsBase(s); return withConfidence(s, withRideDebrief(s, h)); }
 function actDetailsBase(s){
