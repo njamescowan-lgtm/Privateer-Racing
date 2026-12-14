@@ -41,8 +41,8 @@ const roleIco = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 const ROLES = [
   {k:"coach", name:"Head Coach", sub:"Season, goals, races, recap"},
   {k:"tm", name:"Team Manager", sub:"Licences, entries, travel, budget"},
-  {k:"trainer", name:"Trainer", sub:"Workouts, load, skills, body and crashes"},
-  {k:"scout", name:"Line Scout", sub:"Tracks, sections, practice runs"},
+  {k:"trainer", name:"Trainer", sub:"Workouts, load, body and crashes"},
+  {k:"scout", name:"Helmsman", sub:"Skills, vision, lines and tracks"},
   {k:"mech", name:"Mechanic", sub:"Bikes, service, setup"},
   {k:"fuel", name:"Nutritionist", sub:"Protein, race fuel, hydration"},
   {k:"psych", name:"Sports Psych", sub:"Mind sessions, cue words, breathing"}];
@@ -313,13 +313,11 @@ TEAM.home.trainer.push({o:10, fn:c => { const ds = recentDaily(7); if (!ds.lengt
   const sl = ds.map(x=>x.sleepH).filter(Boolean); const avg = sl.length ? (sl.reduce((a,b)=>a+b,0)/sl.length).toFixed(1) : null; const short = ds.slice(-3).filter(x=>x.sleepH && x.sleepH<7).length;
   return `<section class="card stack"><span class="label">Sleep and Recovery · Last 7 Days</span><div class="grid3"><div><div class="big">${avg??"–"}</div><div class="small muted">Avg Sleep (h)</div></div><div><div class="big">${ds.length}</div><div class="small muted">Alignments</div></div><div><div class="big">${dailyStreak()}</div><div class="small muted">Day Streak</div></div></div>${short>=3?`<div class="advice warn">Under 7 hours three nights running. Sleep is the cheapest speed you'll find: aim for an earlier night.</div>`:""}</section>`; }});
 TEAM.home.trainer.push({o:20, fn:c => loadCard(c)});
-TEAM.home.trainer.push({o:30, fn:c => skillsCard(c)});
-TEAM.home.trainer.push({o:40, fn:c => testsCard()});
 TEAM.home.trainer.push({o:50, fn:c => benchCard()});
 TEAM.home.trainer.push({o:55, fn:c => strengthLogCard()});
 TEAM.home.trainer.push({o:90, fn:c => crashLogHtml()});
-// Line scout
-TEAM.home.scout.push({o:10, fn:c => { const up = racesSorted().filter(r => raceDay(r) >= ymd(c.today));
+// Helmsman: upcoming race tracks sit below the skills cards
+TEAM.home.scout.push({o:60, fn:c => { const up = racesSorted().filter(r => raceDay(r) >= ymd(c.today));
   if (!up.length) return `<div class="empty">Add your races and each one gets a track page: sections, photos with your lines drawn on, and practice runs. <br><br><button class="btn primary" data-act="races">Add races</button></div>`;
   return `<section class="card stack"><span class="label">Upcoming tracks</span>${up.map(r => `<div class="dayitem"><span class="tag ${r.pri==="B"?"":"done"}">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${(r.sections||[]).length} sections · ${(r.runs||[]).length} practice runs · ${daysTo(r.date)} days</div></div><button class="btn sm ghost" data-act="race" data-id="${esc(r.id)}" data-tab2="track">Track</button></div>`).join("")}</section>`; }});
 // Mechanic
@@ -706,7 +704,7 @@ TEAM.clicks.push(async (a, t) => { if (a!=="logride") return false; closeOverlay
 TEAM.status.mech.push(c => { const n = todosFor("mech").length; return n ? {t:`${n} job${n>1?"s":""} on the list`, dot:true} : null; });
 TEAM.brief.push(c => { const nr = nextRace(c.today); const n = todosFor("mech"); if (!n.length || dueSoon("mech").length) return []; if (!(nr && daysTo(nr.date) <= 14)) return []; return [{p:3, role:"mech", t:`${n[0].text}${n.length>1?` (+${n.length-1} more)`:""}.`, act:"role", k:"mech", btn:"List"}]; });
 
-/* ----- Line scout: track library across years, line choices ----- */
+/* ----- Helmsman: track library across years, line choices ----- */
 const venueKey = v => String(v||"").trim().toLowerCase();
 function venues(){
   const m = new Map();
@@ -722,12 +720,12 @@ function libraryCard(){
     ${vs.length?vs.map(v=>{ const secs = v.races.reduce((a,r)=>a+(r.sections||[]).length,0); const lines = ((v.doc||{}).lines||[]).length; const yrs = [...new Set(v.races.map(r=>r.date.slice(0,4)))].join(", ");
       return `<button class="dayitem" data-act="track" data-k="${esc(v.key)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag">${ico("track")}</span><div class="grow"><b>${esc(v.name)}</b><div class="small muted">${[yrs, `${secs} section${secs===1?"":"s"}`, `${lines} line choice${lines===1?"":"s"}`].filter(Boolean).join(" · ")}</div></div></button>`; }).join(""):`<div class="small muted">No tracks yet.</div>`}</section>`;
 }
-TEAM.home.scout.push({o:20, fn:c => libraryCard()});
+TEAM.home.scout.push({o:70, fn:c => libraryCard()});
 function openTrack(key){
   const v = venues().find(x=>x.key===key) || {key, name:key, races:[]}; const doc = trackDoc(key) || {key, name:v.name, lines:[], notes:""};
   const runs = v.races.flatMap(r => (r.runs||[]).map(x => Object.assign({race:r}, x)));
   const best = v.races.filter(r=>r.result&&r.result.time).sort((a,b)=>a.result.time-b.result.time)[0];
-  openSheet(`<div class="sheethead" data-plate="track"><div class="mw0"><span class="label">Line scout · track library</span><h2 class="t30">${esc(v.name)}</h2></div>${closeBtn}</div>
+  openSheet(`<div class="sheethead" data-plate="track"><div class="mw0"><span class="label">Track Library</span><h2 class="t30">${esc(v.name)}</h2></div>${closeBtn}</div>
     ${best?`<div class="advice ok">Best here: <b>${esc(fmtTime(best.result.time))}</b> at ${esc(best.name)} (${esc(best.date.slice(0,4))})${pctBehind(best.result)!=null?`, ${pctBehind(best.result).toFixed(1)}% back`:""}.</div>`:""}
     <section class="card stack"><span class="label">Races here</span>${v.races.length?v.races.map(r=>`<div class="dayitem"><span class="tag">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b><div class="small muted">${esc(r.date.slice(0,4))} · ${(r.sections||[]).length} sections · ${(r.runs||[]).length} practice runs${r.result&&r.result.time?` · ${esc(fmtTime(r.result.time))}`:""}</div></div><button class="btn sm ghost" data-act="race" data-id="${esc(r.id)}" data-tab2="track">Open</button></div>`).join(""):`<div class="small muted">No races here yet.</div>`}</section>
     <section class="card stack"><span class="label">Line choices</span>

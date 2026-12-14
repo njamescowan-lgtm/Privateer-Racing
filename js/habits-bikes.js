@@ -343,7 +343,7 @@ const RN_ROUTE = {
   legs:    [["trainer", w => `Tired Legs${w}: check sleep and training load before adding intensity this week`], ["fuel", w => `Tired Legs${w}: carbs and protein within an hour after long ride days`]],
   sketchy: [["psych", w => `Sketchy Moment${w}: replay it once calmly, then picture the clean version three times`]],
   hesitate:[["psych", w => `Hesitated${w}: pick a cue word for that feature and session it next ride`]],
-  wheel:   [["trainer", w => `Wheel Gazing${w}: vision drill first at your next skills session. Eyes on the exit, not the wheel`]],
+  wheel:   [["scout", w => `Wheel Gazing${w}: vision drill first at your next skills session. Eyes on the exit, not the wheel`]],
   mech:    [["mech", (w, s, b) => `Mechanical on ${b}${w}${s.notes ? `: "${s.notes.slice(0,60)}"` : ""}`]],
   flat:    [["mech", (w, s, b) => `Flat Tire on ${b}${w}: check the tire, insert and rim, then reset pressures`]]};
 async function routeRideNotes(s, before){
@@ -354,7 +354,7 @@ async function routeRideNotes(s, before){
   try {
     for (const k of add){
       for (const [role, fn] of (RN_ROUTE[k]||[])){ const src = `rn|${s.id}|${k}|${role}`; if ((Store.todos||[]).some(t=>t.src===src)) continue;
-        await Store.put("todos", {role, text: fn(w, s, bk), src, done:false, savedAt:Date.now()}); sent.add({mech:"mechanic", fuel:"nutritionist", psych:"sports psych", trainer:"trainer"}[role]); }
+        await Store.put("todos", {role, text: fn(w, s, bk), src, done:false, savedAt:Date.now()}); sent.add({mech:"mechanic", fuel:"nutritionist", psych:"sports psych", trainer:"trainer", scout:roleName("scout").toLowerCase()}[role]); }
       if (k==="wheel"){ await Store.setSettings({visionAt: Date.now()}); sent.add("skill focus"); }
       if (k==="cleaned"){ const t = `Cleaned a feature${w}`; const ev = Store.settings.evidence||[]; if (!ev.includes(t)) await Store.setSettings({evidence: ev.concat([t])}); sent.add("evidence bank"); }
     }
