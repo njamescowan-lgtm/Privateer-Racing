@@ -47,7 +47,7 @@ function habPageHtml(k){
   const m = b ? habMeta(k) : h, ic = b ? m.ico : habIco(h), g = habGroup(k), ek = esc(k), name = b ? m.t : h.t;
   let x = `<div class="hphead"><div class="dqtop"><div class="dqttl"><span class="dqslash" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="hpkind">Habit</span>${b && b.auto ? `<span class="chip hpauto">Auto</span>` : ""}</div>${closeBtn}</div><div class="hpplate"><span class="hpico">${lico(ic, 40)}</span><h2 class="hptitle">${esc(name)}</h2></div></div>${habStatsHtml(k)}<section class="card stack g14">`;
   x += `<div class="field" style="margin:0"><label for="hp-name">Name</label><input id="hp-name" class="${b ? "hpname" : "lifename"}" data-k="${ek}" maxlength="30" value="${esc(name)}"></div>`;
-  x += `<div class="stack g6"><span class="flbl">Group</span>${b ? hpSeg("grp", k, HAB_GROUPS.map(v => [v, v]), g) : hpGrpPick(k, g)}</div>`;
+  x += `<div class="stack g6"><span class="flbl">Group</span>${hpGrpPick(k, g, b)}</div>`;
   if (!(b && b.nowhen) && !(h && h.avoid)) x += `<div class="field" style="margin:0"><label for="hp-when">When</label><input id="hp-when" class="${b ? "hpwhen" : "lifewhen"}" data-k="${ek}" maxlength="24" value="${esc(m.when||"")}"></div>`;
   x += `<div class="tglist">`;
   if (b) x += tgStepRow(k, "Days a Week") + (b.extra||[]).map(e => tgStepRow(e)).join("");
@@ -60,10 +60,10 @@ function habPageHtml(k){
   x += `</section><button type="button" class="btn ghost hpbottom${b ? "" : " hpdel"}" data-hp="${b ? "hide" : "del"}" data-k="${ek}">${b ? "Hide Habit" : "Delete Habit"}</button>`;
   return x;
 }
-// custom habits: every group, plus + to start a new one (named in place)
-function hpGrpPick(k, g){ const ek = esc(k);
+// group pills: built-ins pick Daily, Life or Training; custom habits pick any group, plus + to start a new one (named in place)
+function hpGrpPick(k, g, b){ const ek = esc(k);
   if (hpNewGrp===k) return `<form class="row g8 hpgadd" data-k="${ek}"><div class="field f1" style="margin:0"><input id="hp-gnew" maxlength="20" aria-label="Group Name" placeholder="Group Name"></div><button class="btn primary">Add</button></form>`;
-  return `<div class="seg hpgrp">${habGroups().map(v => `<button type="button" class="h40" data-hp="grp" data-k="${ek}" data-v="${esc(v)}" aria-pressed="${v===g}">${esc(groupName(v))}</button>`).join("")}<button type="button" class="h40 hpgplus" data-hp="gnew" data-k="${ek}" aria-label="Add Group">+</button></div>`; }
+  return `<div class="daychips hpgrp">${(b ? HAB_GROUPS : habGroups()).map(v => `<button type="button" data-hp="grp" data-k="${ek}" data-v="${esc(v)}" aria-pressed="${v===g}">${esc(groupName(v))}</button>`).join("")}${b ? "" : `<button type="button" class="hpgplus" data-hp="gnew" data-k="${ek}" aria-label="Add Group">+</button>`}</div>`; }
 let hpNewGrp = null;
 function openHabit(k){ hpNewGrp = null; const html = habPageHtml(k); if (!html) return; openSheet(`<div id="hpbox" data-k="${esc(k)}">${html}</div>`); }
 const hpDraw = k => { const box = $("#hpbox"); if (box && box.dataset.k===k) box.innerHTML = habPageHtml(k); };
