@@ -68,21 +68,23 @@ const hsHead = () => `<div class="row between"><span class="label">Stats</span><
    Log habits (Days Since on, or no target) keep the log card above; avoid habits count clean days;
    the rest: streak, best streak, weeks at target, and 12 weekly bars against the target. */
 const hgDayMode = it => it.g === "Daily" || it.tg >= 5; // same split as habStreak
-function hgBest(it){
-  const first = firstLogDate(), today = todayKey(); let run = 0, best = 0;
+// this habit's own first entry, so weeks before it started don't count as misses
+function hgFirst(it){ const today = todayKey(); for (let d = parseYmd(firstLogDate()); ymd(d) <= today; d = addDays(d, 1)) if (it.on(ymd(d))) return ymd(d); return today; }
+function hgBest(it, first){
+  const today = todayKey(); let run = 0, best = 0;
   if (hgDayMode(it)){ for (let d = parseYmd(first); ymd(d) <= today; d = addDays(d, 1)){ if (it.on(ymd(d))){ run++; if (run > best) best = run; } else run = 0; } return best; }
-  for (let off = wkMinOff(); off <= 0; off++){ const got = monWeek(off).filter(ds => ds <= today && ds >= first && it.on(ds)).length;
+  for (let off = -Math.round((monOf(today) - monOf(first)) / (7*86400000)); off <= 0; off++){ const got = monWeek(off).filter(ds => ds <= today && ds >= first && it.on(ds)).length;
     if (got >= it.tg){ run++; if (run > best) best = run; } else if (off !== 0) run = 0; }
   return best;
 }
 function hgData(it){
-  const today = todayKey(), first = firstLogDate(), m0 = monOf(today);
+  const today = todayKey(), first = hgFirst(it), m0 = monOf(today);
   const wk = Array.from({length:HS_WKS}, (_,i) => { const a = addDays(m0, -7*(HS_WKS-1-i)), ds = Array.from({length:7}, (_,j) => ymd(addDays(a, j)));
     return {a: ymd(a), n: ds.filter(d => d <= today && d >= first && it.on(d)).length, live: ds[6] >= first, cur: i === HS_WKS-1}; });
   // the week in progress only counts once it's at target, so it never drags the numbers down
   const done = wk.filter(w => w.live && !w.cur), cur = wk[HS_WKS-1], cnt = done.concat(cur.n >= it.tg ? [cur] : []);
   const mo = today.slice(0,7), st = habStreak(it), day = hgDayMode(it);
-  return {wk, tg: it.tg, day, streak: st ? st.n : 0, best: hgBest(it), atTg: cnt.filter(w => w.n >= it.tg).length, nLive: cnt.length,
+  return {wk, tg: it.tg, day, streak: st ? st.n : 0, best: hgBest(it, first), atTg: cnt.filter(w => w.n >= it.tg).length, nLive: cnt.length,
     week: cur.n, perWk: done.length ? done.reduce((x, w) => x + w.n, 0) / done.length : null,
     mo: moDays(0).filter(ds => ds <= today && ds.startsWith(mo) && it.on(ds)).length};
 }
