@@ -95,6 +95,11 @@ function habitGrid(days, kind){
     </div>
 </div>`;
 }
+function sleepCol(n){ // both on time = green, wake only = gold, bed only = orange, neither = plain
+  const tg = sleepTargets(), rel = m => m < 12*60 ? m + 1440 : m;
+  const bed = rel(n.b) <= rel(hm2m(tg.bed)), up = n.w <= hm2m(tg.up);
+  return bed && up ? "var(--g2)" : up ? "var(--s4)" : bed ? "var(--s3)" : "var(--rest)";
+}
 function sleepChart(days){
   const tg = sleepTargets(); const nights = days.map(ds => { const d = dailyFor(ds); const hrs = sleepHours(d); return hrs==null ? null : {ds, b:hm2m(d.bed), w:hm2m(d.wake), hrs}; });
   const rel = m => m < 12*60 ? m + 1440 : m; // minutes after noon of the night before
@@ -110,7 +115,7 @@ function sleepChart(days){
   nights.forEach((n,i) => { const x = padL + i*cw + cw*0.2, bw = cw*0.6;
     svg += `<text x="${padL+i*cw+cw/2}" y="${H-4}" text-anchor="middle" font-size="10" fill="var(--muted)">${"MTWTFSS"[(parseYmd(days[i]).getDay()+6)%7]}</text>`;
     if (!n) return; const y1 = y(n.b), y2 = y(n.w);
-    svg += `<rect x="${x.toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(2,y2-y1).toFixed(1)}" rx="4" fill="var(--rest)"><title>${esc(fmtDow(parseYmd(n.ds)))}: ${n.hrs} h</title></rect><text x="${(x+bw/2).toFixed(1)}" y="${(y1-4).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink)">${n.hrs}</text>`; });
+    svg += `<rect x="${x.toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(2,y2-y1).toFixed(1)}" rx="4" fill="${sleepCol(n)}"><title>${esc(fmtDow(parseYmd(n.ds)))}: ${n.hrs} h</title></rect><text x="${(x+bw/2).toFixed(1)}" y="${(y1-4).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink)">${n.hrs}</text>`; });
   days.forEach((ds,i) => { if (ds <= todayKey()) svg += `<rect class="daytap" data-act="daily" data-d="${ds}" x="${(padL+i*cw).toFixed(1)}" y="0" width="${cw.toFixed(1)}" height="${H}" fill="transparent"><title>${esc(fmtDow(parseYmd(ds)))}${nights[i]?`: ${nights[i].hrs} h`:""}</title></rect>`; });
   return `<div class="stack g6"><div class="row between small"><span class="label">Sleep</span><span class="muted">${avg?`${avg} h average · `:""}${got.length} night${got.length===1?"":"s"} logged</span></div>
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bedtime to wake-up each night this week" style="width:100%;height:auto">${svg}</svg></div>`;
@@ -305,7 +310,7 @@ function sleepChartN(days){
   let svg = "";
   for (let t=top; t<=bot; t+=120){ const yy = padT + (t-top)/(bot-top)*ih; svg += `<text x="${padL-6}" y="${yy+4}" text-anchor="end" font-size="10" fill="var(--muted)">${esc(clock12(m2hm(t%1440)).replace(":00",""))}</text><line x1="${padL}" x2="${W-4}" y1="${yy}" y2="${yy}" stroke="var(--line)" stroke-width=".5"/>`; }
   [tg.bed, tg.up].forEach(t => { const yy = y(hm2m(t)); svg += `<line x1="${padL}" x2="${W-4}" y1="${yy}" y2="${yy}" stroke="var(--muted)" stroke-dasharray="4 3" stroke-width="1.2"/>`; });
-  nights.forEach((n,i) => { if (!n) return; const x = padL + i*cw + cw*0.15; svg += `<rect x="${x.toFixed(1)}" y="${y(n.b).toFixed(1)}" width="${(cw*0.7).toFixed(1)}" height="${Math.max(2,y(n.w)-y(n.b)).toFixed(1)}" rx="2" fill="var(--rest)"><title>${esc(fmtDow(parseYmd(n.ds)))}: ${n.hrs} h</title></rect>`; });
+  nights.forEach((n,i) => { if (!n) return; const x = padL + i*cw + cw*0.15; svg += `<rect x="${x.toFixed(1)}" y="${y(n.b).toFixed(1)}" width="${(cw*0.7).toFixed(1)}" height="${Math.max(2,y(n.w)-y(n.b)).toFixed(1)}" rx="2" fill="${sleepCol(n)}"><title>${esc(fmtDow(parseYmd(n.ds)))}: ${n.hrs} h</title></rect>`; });
   return `<div class="stack g6"><div class="row between small"><span class="label">Sleep</span><span class="muted">${avg} h average · ${got.length} of ${days.length} nights</span></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bedtime to wake-up, last 4 weeks" style="width:100%;height:auto">${svg}</svg></div>`;
 }
 function timeRowsN(days){
