@@ -148,6 +148,8 @@ function openRaces(){
   let h = `<div class="sheethead"><div><span class="label">Season</span><h2 class="t30">Your races</h2></div>${closeBtn}</div>
     `;
   if (rs.length) h += `<div class="card">${rs.map(r=>`<button class="dayitem" data-act="raceedit" data-id="${esc(r.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag ${r.pri==="B"?"":"done"}">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b> ${regChip(r)}<div class="small muted">${esc(fmtDow(parseYmd(r.date)))}${Number(r.days)>1?` to ${esc(fmtD(parseYmd(raceDay(r))))}`:""}${r.confirmed?"":" · date not confirmed"}</div></div></button>`).join("")}</div>`;
+  const done = rs.filter(r => raceDay(r) < ymd(new Date()) && (r.result||{}).time);
+  if (done.length) h += `<section class="card"><span class="label">Results</span>${done.slice().reverse().map(raceLine).join("")}</section>`;
   const missing = RACE_PRESETS.filter(p => !rs.some(r=>r.preset===p.k));
   if (missing.length) h += `<div class="card stack"><span class="label">${rs.length?"Add more":"Add your races"}</span>${missing.map(p=>`<button type="button" class="check" data-preset="${p.k}" aria-pressed="${!rs.length && !!p.on}"><span class="box">✓</span><span class="plain"><b>${esc(p.name)}</b> · ${p.pri==="B"?"B, tune-up":"A, target"}<br><span class="small muted">${esc(fmtDow(parseYmd(p.date)))} · ${esc(p.note)}</span></span></button>`).join("")}<button class="btn primary block" data-act="addpresets">Add selected</button></div>`;
   h += `<button class="btn ghost block" data-act="raceedit">+ Add another race</button>`;
@@ -282,18 +284,23 @@ function renderRace(){ renderRaceBase(); view.insertAdjacentHTML("beforeend", `<
 function renderRaceBase(){
   const rs = racesSorted(); const today = ymd(new Date());
   const up = rs.filter(r => raceDay(r) >= today), past = rs.filter(r => raceDay(r) < today);
-  let h = `<div class="pghead">${slashTtl("Race")}<div class="row g8"><button class="btn sm ghost" data-act="plunder">${ico("chest", 18)} Plunder</button><button class="btn sm ghost" data-act="races">Races</button></div></div>`;
-  if (!rs.length){ view.innerHTML = h + `<div class="empty">No races yet.<br><br><button class="btn primary" data-act="races">Add races</button></div>`; return; }
+  let h = `<div class="pghead">${slashTtl("Race")}</div>`;
+  if (!rs.length){ view.innerHTML = h + `<div class="empty">No races yet.<br><br><button class="btn primary" data-act="races">Add races</button></div>` + plunderCard(); return; }
   const nr = up[0];
-  if (nr){ const d = daysTo(nr.date); const kit = nr.kit||{}; const nk = (kit.items||DEFAULT_KIT).length, dk = (kit.done||[]).length;
-    h += `<section class="card next stack"><div class="row between"><span class="label">Next race${nr.pri==="B"?" · tune-up":""}</span><span class="small muted">${d<=0?"Today":d===1?"Tomorrow":`${d} days`}</span></div>
-      <h3>${esc(nr.name)}</h3><div class="small muted">${esc(fmtDow(parseYmd(nr.date)))}${Number(nr.days)>1?` to ${esc(fmtD(parseYmd(raceDay(nr))))}`:""}${nr.venue?` · ${esc(nr.venue)}`:""}${nr.start?` · start ${esc(minToClock(nr.start,0))}`:""}</div>
-      <div class="row wrap small"><span class="chip">${(nr.sections||[]).length} Track Section${(nr.sections||[]).length===1?"":"s"}</span><span class="chip">Kit ${dk}/${nk}</span><span class="chip">${(nr.runs||[]).length} Practice Run${(nr.runs||[]).length===1?"":"s"}</span></div>
-      <button class="btn primary block" data-act="race" data-id="${esc(nr.id)}">Open race</button></section>`; }
-  h += raceReadyCard() + focusCard();
+  h += nr ? nextRaceCard(nr) : `<section class="card row between g14"><span class="fw7">No Races Coming Up</span><button class="nrflag sm" data-act="races" aria-label="Races">${CHECKER_SVG(48)}</button></section>`;
+  h += raceReadyCard() + plunderCard() + focusCard();
   if (up.length>1) h += `<section class="card"><span class="label">Coming up</span>${up.slice(1).map(raceLine).join("")}</section>`;
-  if (past.length) h += `<section class="card"><span class="label">Results</span>${past.slice().reverse().map(raceLine).join("")}</section>`;
   view.innerHTML = h;
+}
+// Next race: race-plate countdown with a Desert Run stripe sweep; the checkered flag opens Races
+function nextRaceCard(nr){
+  const d = daysTo(nr.date), kit = nr.kit||{}, nk = (kit.items||DEFAULT_KIT).length, dk = (kit.done||[]).length, ns = (nr.sections||[]).length, nru = (nr.runs||[]).length;
+  return `<section class="nrcard"><span class="nrsweep" aria-hidden="true"><i></i><i></i><i></i><i></i></span><button class="nrflag" data-act="races" aria-label="Races">${CHECKER_SVG(92)}</button>
+    <span class="nrlab">Next Race${nr.pri==="B"?" · Tune-Up":""}</span>
+    <div class="nrcd num">${d<=0 ? `<span class="nrday">Race Day</span>` : `${d}<small>D</small>`}</div>
+    <h3>${esc(nr.name)}</h3><div class="nrwhen">${esc(fmtDow(parseYmd(nr.date)))}${Number(nr.days)>1?` to ${esc(fmtD(parseYmd(raceDay(nr))))}`:""}${nr.venue?` · ${esc(nr.venue)}`:""}${nr.start?` · start ${esc(minToClock(nr.start,0))}`:""}</div>
+    <div class="row wrap small"><span class="chip">${ns} Track Section${ns===1?"":"s"}</span><span class="chip">Kit ${dk}/${nk}</span><span class="chip">${nru} Practice Run${nru===1?"":"s"}</span></div>
+    <button class="btn primary block" data-act="race" data-id="${esc(nr.id)}">Open race</button></section>`;
 }
 
 /* one race */

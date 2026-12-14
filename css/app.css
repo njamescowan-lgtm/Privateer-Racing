@@ -797,3 +797,34 @@ body.raceweek .wtile.done .st{color:var(--s4)}
 .dqstamp{font:italic 800 15px/1 var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--s1);border:2.5px solid var(--s1);border-radius:6px;padding:4px 7px 3px;transform:rotate(-8deg);margin-left:2px}
 .wkdays span.sick{color:var(--s1);display:flex;justify-content:center;align-items:center}
 .wkdays span.now.sick{color:var(--bg)}
+
+/* Race HQ: next race plate with a stripe sweep, and the black flag card that opens Plunder */
+.str4{display:inline-flex;gap:3px}.str4 i{display:block;width:7px;height:22px;transform:skewX(-22deg);border-radius:1px}
+.str4 i:nth-child(1),.nrsweep i:nth-child(1){background:var(--s4)}.str4 i:nth-child(2),.nrsweep i:nth-child(2){background:var(--s3)}
+.str4 i:nth-child(3),.nrsweep i:nth-child(3){background:var(--s2)}.str4 i:nth-child(4),.nrsweep i:nth-child(4){background:var(--s1)}
+.nrcard{position:relative;overflow:hidden;border-radius:24px;padding:18px 20px 20px;background:#F3EDE2;color:#141414;display:flex;flex-direction:column;gap:8px}
+.nrsweep{position:absolute;right:-60px;top:-40px;display:flex;gap:7px;transform:rotate(-32deg);pointer-events:none}
+.nrsweep i{display:block;width:22px;height:260px;border-radius:2px}
+.nrflag{border:0;background:none;padding:0;color:#141414;line-height:0}
+.nrcard .nrflag{position:absolute;top:10px;right:60px}
+.nrlab{font:700 13px/1 var(--display);letter-spacing:.18em;text-transform:uppercase;color:#5F5A52}
+.nrcd{font:italic 800 104px/.85 var(--display);letter-spacing:-.02em;margin-top:6px}
+.nrcd small{font-size:40px;margin-left:4px}
+.nrcd .nrday{font-size:64px;text-transform:uppercase}
+.nrcard h3{font:800 32px/1.05 var(--display);margin-top:4px}
+.nrwhen{color:#5F5A52}
+.nrcard .chip{background:#E4DACA;color:#141414}
+.bfcard{position:relative;overflow:hidden;border:0;width:100%;text-align:left;border-radius:24px;padding:20px;background:#0D0D0D;color:#F7F3EA;display:grid;grid-template-columns:1fr auto;gap:10px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .bfcard{background:#1A1A1A;box-shadow:inset 0 0 0 1px #333}}
+:root[data-theme="dark"] .bfcard{background:#1A1A1A;box-shadow:inset 0 0 0 1px #333}
+.bflab{font:700 13px/1 var(--display);letter-spacing:.18em;text-transform:uppercase;color:#A8A196;display:flex;align-items:center;gap:10px}
+.bfrank{font:italic 800 44px/1 var(--display);text-transform:uppercase;margin:10px 0 4px}
+.bfnx{font-size:13px;color:#A8A196}
+.bfchips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;grid-column:1/-1}
+.bfchips span{display:inline-flex;align-items:center;gap:6px;background:#2A2A2A;border-radius:99px;padding:6px 12px 6px 9px;font:600 14px/1 var(--body);font-variant-numeric:tabular-nums}
+.bfchips svg{color:#F6C02A;width:18px;height:18px}
+.bfpole{position:relative;width:96px;height:130px}
+.bfpole .p{position:absolute;left:6px;top:4px;bottom:0;width:3px;border-radius:2px;background:#A8A196}
+.bfpole .k{position:absolute;left:2.5px;top:0;width:10px;height:10px;border-radius:50%;background:#F6C02A}
+.bfpole .fl{position:absolute;left:-2px;width:96px;top:calc(-2px + (1 - var(--f)) * 80px);line-height:0}
+.jolly .fc{fill:#0D0D0D;stroke:#8A8378;stroke-width:1}.jolly .sk{fill:#EFE7D6}.jolly .xb{stroke:#EFE7D6;stroke-width:2.2;stroke-linecap:round}
