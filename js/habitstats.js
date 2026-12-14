@@ -16,11 +16,13 @@ function hsData(h, days){
   const gap = (a, b) => Math.round((parseYmd(b) - parseYmd(a)) / 86400000);
   const yr = ymd(addDays(parseYmd(end), -365)), yAll = all.filter(ds => ds >= yr);
   let longest = 0; yAll.forEach((ds, i) => { if (i) longest = Math.max(longest, gap(yAll[i-1], ds)); }); if (yAll.length) longest = Math.max(longest, gap(yAll[yAll.length-1], end));
-  const pm = moDays(lifeMoOff - 1);
+  const byMo = {}; yAll.forEach(ds => { const m = ds.slice(0,7); byMo[m] = (byMo[m]||0) + 1; });
+  const bestMo = Object.keys(byMo).sort().reduce((b, m) => !b || byMo[m] >= byMo[b] ? m : b, null); // ties go to the latest month
   return {end, wk, win, rs, last: all[all.length-1] || null, since: all.length ? gap(all[all.length-1], end) : null,
     perMo: live.length ? win.length / (live.length*7) * 30.44 : null, avgR: rs.length ? rs.reduce((x,y)=>x+y,0)/rs.length : null,
     longest: yAll.length > 1 || (yAll.length && gap(yAll[0], end) > 0) ? longest : null,
-    mo: days.filter(ds => ds <= end && lifeDone(ds, h.k)).length, pmo: pm.filter(ds => lifeDone(ds, h.k)).length, pmName: MON[parseYmd(pm[0]).getMonth()],
+    mo: days.filter(ds => ds <= end && lifeDone(ds, h.k)).length,
+    best: bestMo ? byMo[bestMo] : null, bestName: bestMo ? MON[Number(bestMo.slice(5,7)) - 1] : "",
     atTg: live.filter(w => w.n >= h.tg).length, nLive: live.length, tg: h.tg};
 }
 const hsChili = px => CHILI.replace(/width="34" height="34"/, `width="${px}" height="${px}"`);
@@ -57,7 +59,7 @@ function hsCard(h, days){
       ${tile(d.avgR==null ? "–" : `${fx(d.avgR)}<i class="hschili">${hsChili(20)}</i>`, "Avg Rating")}
       ${tile(d.mo, nm)}
       ${tile(fx(d.perMo), "Per Month")}
-      ${log ? tile(d.pmo, d.pmName) : tile(d.nLive ? unit(`${d.atTg}/${d.nLive}`, "Wks") : "–", "At Target")}
+      ${log ? tile(d.best==null ? "–" : unit(d.best, d.bestName), "Best Month") : tile(d.nLive ? unit(`${d.atTg}/${d.nLive}`, "Wks") : "–", "At Target")}
     </div>${!d.win.length ? "" : log ? hsDots(h, d) : hsBars(d)}</section>`;
 }
 function renderRatedStats(c){
