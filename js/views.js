@@ -24,13 +24,11 @@ function openDailyBase(ds, preset){
     
     <div class="field"><label>Sleep last night (hours)</label><div class="daychips" id="dq-sleep">${SLEEP_OPTS.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${st.sleepH===v}">${l}</button>`).join("")}</div>${!ex.date && last.sleepH?`<div class="small muted">Last time: ${esc(last.sleepH)} h</div>`:""}</div>
     ${qs.map(scale).join("")}
-    <div class="sickrow"><button type="button" class="sickbtn" id="dq-sick" data-v="sick" aria-pressed="${!!st.sick}">${lico("thermo", 18)}Sick</button></div>
     <div class="row between small"><span class="muted">${nigActive().length?`Niggles: ${esc(nigActive().map(n=>`${n.area} ${nigPain(n)}/10`).join(", "))}`:""}</span><button type="button" class="linkbtn" data-act="dniggle" data-d="${esc(ds)}">${nigActive().length?"Update":"Log a niggle"}</button></div>
     <div class="field"><label for="dq-note">Note</label><input id="dq-note" maxlength="120" value="${esc(st.note||"")}"></div>
     <button class="btn primary block" data-act="savedaily" data-d="${esc(ds)}">Save check-in</button>`);
   overlay._daily = st;
   $("#dq-sleep").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; const v = Number(b.dataset.v); st.sleepH = st.sleepH===v ? null : v; $("#dq-sleep").querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(Number(x.dataset.v)===st.sleepH))); });
-  $("#dq-sick").addEventListener("click", e => { st.sick = !st.sick; e.currentTarget.setAttribute("aria-pressed", String(st.sick)); });
   overlay.querySelectorAll("[data-dq]").forEach(g => g.addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; const k = g.dataset.dq, v = Number(b.dataset.v); st[k] = st[k]===v ? null : v; g.querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed", String(Number(x.dataset.v)===st[k]))); }));
 }
 /* ============ Views ============ */

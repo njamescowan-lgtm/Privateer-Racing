@@ -454,6 +454,10 @@ function dqPlate(ds, preset){ ds = ds || todayKey();
     plate.innerHTML = `<div class="dqtop"><div class="dqttl"><span class="dqslash" aria-hidden="true"><i></i><i></i><i></i><i></i></span><h2>Daily Alignment</h2></div>${closeBtn}</div>
       <div class="dqplate"><div class="dqpl" aria-label="${esc(fmtDow(d))}"><span class="dqdd num">${String(d.getDate()).padStart(2,"0")}</span><span class="dqmm"><span>${DOW[d.getDay()]}</span><span>${MON[d.getMonth()]}</span></span></div></div>`;
     plate.querySelector(".dqplate").append(nav); if (back) plate.append(back);
+    // Sick: a thermometer button by the day arrows; on = red button + SICK stamp by the date
+    nav.insertAdjacentHTML("afterbegin", `<button type="button" class="iconbtn dqsick" id="dq-sick" data-v="sick" aria-label="Sick" aria-pressed="${!!st.sick}">${lico("thermo", 20)}</button>`);
+    const stamp = () => { const pl = plate.querySelector(".dqpl"), x = pl.querySelector(".dqstamp"); if (st.sick && !x) pl.insertAdjacentHTML("beforeend", `<span class="dqstamp">Sick</span>`); else if (!st.sick && x) x.remove(); };
+    stamp(); nav.querySelector("#dq-sick").addEventListener("click", e => { st.sick = !st.sick; e.currentTarget.setAttribute("aria-pressed", String(st.sick)); stamp(); });
     head.replaceWith(plate);
     // Bed / Wake / Weight on one row; the tiles drive the existing time pickers and weight input
     const sb = $("#sb-times"), wt = $("#dq-wt"), sleepF = sb.closest(".field"), wtF = wt && wt.closest(".field");
