@@ -74,6 +74,8 @@ if (process.env.PR_PRIVATE_WORDS) {
       await app(() => dqAutosave()); await page.waitForTimeout(150);
       const d = await app(y => dailyFor(y), y);
       if (d.water !== 1750 || !d.vit || d.bed !== "23:00" || d.energy !== 4) throw new Error("past-day save lost or missed data: " + JSON.stringify(d));
+      await page.click("#dq-sick"); await page.waitForTimeout(150);
+      if (!(await app(y => !!dailyFor(y).sick, y))) throw new Error("Sick tap should save on the day");
       await app(lo => { closeOverlay(); openDaily(lo); }, lo);
       if (!(await page.$eval('.dqnav [aria-label="Previous day"]', b => b.disabled))) throw new Error("prev should stop at 7 days back");
       await page.click(".dqtoday");

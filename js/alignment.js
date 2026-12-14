@@ -1,6 +1,7 @@
 "use strict";
 /* ============ Daily Alignment: one pane, habits live in Weekly Alignment ============ */
 const LICO = {
+  thermo:'<path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/>',
   water:'<path d="M12 3c3.5 4.4 6 7.8 6 11a6 6 0 0 1-12 0c0-3.2 2.5-6.6 6-11z"/>',
   vit:'<rect x="3.5" y="8.5" width="17" height="7" rx="3.5" transform="rotate(-40 12 12)"/><path d="M9.3 9.3l5.4 5.4" transform="rotate(5 12 12)"/>',
   med:'<path d="M12 19c-4.5 0-7.5-2.3-8.5-5.5 3.5 0 6.5 1.5 8.5 5.5zM12 19c4.5 0 7.5-2.3 8.5-5.5-3.5 0-6.5 1.5-8.5 5.5zM12 19c-2.2-2.2-3.2-4.5-3.2-7.2 0-2.3 1.2-4.6 3.2-6.8 2 2.2 3.2 4.5 3.2 6.8 0 2.7-1 5-3.2 7.2z"/>',
