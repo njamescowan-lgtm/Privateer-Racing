@@ -148,6 +148,29 @@ function openPlunder(){
     ${rankCard()}${patchesCard()}${trophyCard()}${punchCard()}${streaksCard(current())}`);
 }
 
+/* ----- Race HQ: flags for the Race page (black flag card opens Plunder, checkered flag opens Races) ----- */
+const FLAG_W = "M8 6 C15 3 21 9 29 6 C34 4 38 5 43 6 L43 30 C38 29 34 28 29 30 C21 33 15 27 8 30 Z";
+const flagPoleSvg = c => `<path d="M6 3 V46" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/><circle cx="6" cy="3.5" r="2.6" fill="${c}"/>`;
+const JOLLY_SVG = (px, pole) => `<svg class="jolly" viewBox="0 0 48 48" width="${px}" height="${px}" aria-hidden="true">${pole ? flagPoleSvg(pole) : ""}<path class="fc" d="${FLAG_W}"/><g class="xb"><path d="M18 21 L33 28"/><path d="M33 21 L18 28"/></g><path class="sk" transform="translate(18.5 7.5) scale(.58)" d="${SKULL_P}"/></svg>`;
+let checkSq = ""; for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) if ((r + c) % 2 === 0) checkSq += `<rect x="${8 + c*5}" y="${(3 + r*5.4 + Math.sin(c/1.1)*1.4).toFixed(2)}" width="5" height="5.6"/>`;
+const CHECKER_SVG = px => `<svg class="checker" viewBox="0 0 48 48" width="${px}" height="${px}" aria-hidden="true">${flagPoleSvg("#141414")}<clipPath id="ckclip"><path d="${FLAG_W}"/></clipPath><path d="${FLAG_W}" fill="#F7F3EA"/><g clip-path="url(#ckclip)" fill="#0D0D0D">${checkSq}</g><path d="${FLAG_W}" fill="none" stroke="#0D0D0D" stroke-width="1"/></svg>`;
+const STRIPES4 = `<span class="str4" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`;
+const PATCH_ICO = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.4"/><path transform="translate(6 6) scale(.5)" fill="currentColor" d="${SKULL_P}"/></svg>`;
+const TROPHY_ICO = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 01-10 0z"/><path d="M7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4M12 14v4M8 20h8"/></svg>`;
+function bestStreak(){
+  try { let best = null; wkItems().filter(it => !it.life).forEach(it => { const s = habStreak(it); if (s && (!best || s.n * (s.u==="w" ? 7 : 1) > best.n * (best.u==="w" ? 7 : 1))) best = s; });
+    return best ? `${best.n}${best.u==="w" ? "w" : ""}` : "0"; } catch(e){ return "0"; }
+}
+// Black flag card: rank, the flag climbs the pole toward the next rank, and a count for each kind of plunder
+function plunderCard(){
+  const g = greenWeeks(ymd(addDays(START, RESTART_WK*7))); let i = 0; RANKS.forEach((r, j) => { if (g >= r[1]) i = j; });
+  const nx = RANKS[i+1], f = nx ? (g - RANKS[i][1]) / (nx[1] - RANKS[i][1]) : 1;
+  const segs = patchSegs(), pg = segs.filter(patchDone).length;
+  return `<button type="button" class="bfcard" data-act="plunder" aria-label="Plunder"><div class="mw0"><div class="bflab">${STRIPES4} Plunder</div><div class="bfrank">${esc(RANKS[i][0])}</div>${nx ? `<div class="bfnx">${esc(nx[0])} · ${g} / ${nx[1]} Green Weeks</div>` : ""}</div>
+    <div class="bfpole" style="--f:${Math.max(0, Math.min(1, f)).toFixed(2)}"><span class="p"></span><span class="k"></span><span class="fl">${JOLLY_SVG(96)}</span></div>
+    <div class="bfchips"><span>${PATCH_ICO} ${pg} / ${segs.length}</span><span>${ico("park", 18)} ${parkDays()} / ${parkTarget()}</span><span>${TROPHY_ICO} ${pbList().length}</span><span>${FLAME} ${bestStreak()}</span></div></button>`;
+}
+
 /* ----- Race week: the 7 days before any race ----- */
 function raceWeek(){ try { const r = Store.ready && nextRace(); if (!r) return null; const d = daysTo(r.date); return d >= 0 && d <= 7 ? {r, d} : null; } catch(e){ return null; } }
 const RW_FLAG = () => `<svg class="rwflag" viewBox="0 0 60 48" aria-hidden="true"><line class="pole" x1="4" y1="2" x2="4" y2="47"/><circle class="knob" cx="4" cy="3" r="3"/><path class="fc" d="M6 5 C18 1 30 10 56 4 L56 30 C36 36 20 26 6 32 Z"/><path class="sk" transform="translate(20 7) scale(.85)" d="${SKULL_P}"/></svg>`;
