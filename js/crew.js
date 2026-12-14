@@ -135,13 +135,17 @@ function miniSteps(L, ctx){
   add({k:"rest", secs:10, name:"10-minute version", cue:"Short and done beats skipped. Mat out, no backpack needed", sec:"Get ready", part:"Warm-up"});
   warmupList(hasBar(ctx)).slice(0,4).forEach((w,i) => add({k:"work", secs:30, name:w[0], cue:w[1], sec:`Warm-up · ${i+1} of 4`, part:"Warm-up"}));
   for (let r=1;r<=2;r++) def.st.forEach((st,si) => { const mv = moveFor(st, Object.assign({}, ctx, {phase:1, week:3}));
-    const tm = timedMove(mv), sec = `Round ${r} of 2 · move ${si+1} of ${def.st.length}`;
-    if (tm.sides===2){
-      add({k:"work", secs:tm.secs, name:mv.move, cue:mv.detail, target:tm.target, side:"Side 1 of 2", sec, st:st.k});
+    const sec = `Round ${r} of 2 · move ${si+1} of ${def.st.length}`;
+    const lg = {key:`${st.k}|r${r}`, st:st.k, move:mv.move, n:r, hold:mv.hold?1:0, side:mv.side?1:0, load:mv.load?1:0, dist:isDist(mv.target)?1:0, def:firstNum(mv.target)};
+    // rep, carry and weight moves log on the exercise screen and wait for Done; holds keep the clock
+    if (!mv.hold){ add({k:"reps", name:mv.move, cue:mv.detail, target:mv.target, sec, st:st.k, log:lg}); add({k:"rest", secs:20, name:"Rest", sec:`Round ${r} of 2`}); return; }
+    const ht = holdTime(mv);
+    if (ht.sides===2){
+      add({k:"work", secs:ht.secs, name:mv.move, cue:mv.detail, target:mv.target, side:"Side 1 of 2", sec, st:st.k});
       add({k:"rest", secs:5, name:"Switch sides", sw:1, sec});
-      add({k:"work", secs:tm.secs, name:mv.move, cue:mv.detail, target:tm.target, side:"Side 2 of 2", sec, st:st.k});
-    } else add({k:"work", secs:tm.secs, name:mv.move, cue:mv.detail, target:tm.target, sec, st:st.k});
-    add({k:"rest", secs:20, name:"Rest", sec:`Round ${r} of 2`, log:{key:`${st.k}|r${r}`, st:st.k, move:mv.move, n:r, hold:mv.hold?1:0, side:mv.side?1:0, def:firstNum(tm.target)}}); });
+      add({k:"work", secs:ht.secs, name:mv.move, cue:mv.detail, target:mv.target, side:"Side 2 of 2", sec, st:st.k});
+    } else add({k:"work", secs:ht.secs, name:mv.move, cue:mv.detail, target:mv.target, sec, st:st.k});
+    add({k:"rest", secs:20, name:"Rest", sec:`Round ${r} of 2`, log:lg}); });
   return S;
 }
 

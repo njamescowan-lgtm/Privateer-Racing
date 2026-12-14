@@ -344,7 +344,8 @@ function routineSteps(){
   add({k:"rest", secs:10, name:"Pre-race routine", cue:"About 25 minutes. Start it so you finish 5 to 10 minutes before your start time", sec:"Get ready"});
   add({k:"work", secs:600, name:"Easy spin", cue:"Trainer, rollers or a gentle road loop. Raise your heart rate slowly", sec:"Warm-up", easy:1});
   for (let i=1;i<=3;i++){ add({k:"work", secs:10, name:"Attack-position effort", cue:"Hard and smooth, out of the saddle", sec:`Efforts · ${i} of 3`}); add({k:"rest", secs:50, name:"Spin easy", sec:"Efforts"}); }
-  [["Leg swings, front to back","Each leg, hold something for balance"],["Leg swings, side to side","Each leg"],["Hip openers","Deep lunge, rotate open, both sides"],["Arm circles and wrist rolls","Loosen shoulders, forearms and grip"],["Snap-downs","5 easy reps, wake the legs up"]].forEach(([n,c],i)=>add({k:"work", secs:60, name:n, cue:c, sec:`Mobility · ${i+1} of 5`}));
+  [["Leg swings, front to back","Each leg, hold something for balance"],["Leg swings, side to side","Each leg"],["Hip openers","Deep lunge, rotate open, both sides"],["Arm circles and wrist rolls","Loosen shoulders, forearms and grip"]].forEach(([n,c],i)=>add({k:"work", secs:60, name:n, cue:c, sec:`Mobility · ${i+1} of 5`}));
+  add({k:"reps", name:"Snap-downs", cue:"Easy, wake the legs up", target:"5 reps", sec:"Mobility · 5 of 5"});
   add({k:"work", secs:120, name:"Visualise your run", cue:"Eyes closed. Ride the whole track in your head at race speed: braking points, lines, where you'll pedal", sec:"Mind"});
   add({k:"work", secs:15, name:"Short sprint", cue:"Full gas, then ease off", sec:"Sprints · 1 of 2"}); add({k:"rest", secs:60, name:"Spin easy", sec:"Sprints"});
   add({k:"work", secs:15, name:"Short sprint", cue:"Full gas, then ease off", sec:"Sprints · 2 of 2"});
