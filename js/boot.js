@@ -172,8 +172,7 @@ function linePlansCard(){
   return `<section class="card stack"><div class="row between"><span class="label">Line Plans</span><button class="linkbtn small" data-act="lineplan">+ Line plan</button></div>
     ${ps.length ? ps.map(p=>`<button class="dayitem" data-act="lineplan" data-id="${esc(p.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag">${p.gnar||"–"}</span><div class="grow"><b>${esc(p.name||"Line")}</b>${p.place?` <span class="small muted">${esc(p.place)}</span>`:""}<div class="small muted">${esc(lpChain(p))}</div></div></button>`).join("") : `<div class="small muted">None yet.</div>`}</section>`;
 }
-TEAM.home.psych.push({o:16, fn:c => linePlansCard()});
-TEAM.home.scout.push({o:25, fn:c => linePlansCard()});
+TEAM.home.scout.push({o:30, fn:c => linePlansCard()});
 function openLinePlan(id){
   const ex = id ? (Store.lineplans||[]).find(p=>p.id===id) : null;
   const st = {name: ex ? ex.name||"" : "", place: ex ? ex.place||"" : "", gnar: ex ? ex.gnar||null : null, marks: ex ? (ex.marks||[]).map(m=>Object.assign({}, m)) : [{t:""},{t:""},{t:""}], open:-1};
@@ -292,7 +291,7 @@ TEAM.clicks.push(async (a, t) => {
     const min = Math.max(5, Math.round((Date.now()-R.start)/60000)); povRun = null; closeOverlay(); await mindLog("pov", min, parts.join(" · "), true); return true; }
   return false;
 });
-TEAM.home.psych.push({o:17, fn:c => `<section class="card row between g12"><div class="grow0"><span class="label">Vision</span><div class="fw7">POV Study</div></div><button class="btn sm primary" data-act="pov">Start</button></section>`});
+TEAM.home.scout.push({o:20, fn:c => `<section class="card row between g12"><div class="grow0"><span class="label">Vision</span><div class="fw7">POV Study</div></div><button class="btn sm primary" data-act="pov">Start</button></section>`});
 
 /* ============ Daily-use batch ============ */
 /* ----- Daily Check-In saves as you tap; after 5 pm today's sheet opens at Evening ----- */
@@ -350,4 +349,14 @@ if (saved && saved.steps && (Date.now()-saved.startedAt) < 6*3600*1000){
   else { const st = run.steps[run.idx]; if (st && st.secs!=null){ if (!run.paused && run.endAt){ run.remain = Math.max(1,(run.endAt-Date.now())/1000); } run.paused = true; run.endAt = null; } drawRunner(); startTick(); }
 } else if (saved) lsDel("dh-run");
 });
+/* ============ Helmsman: riding skills all year, race tracks below ============ */
+const skWeek = c => Store.sessions.filter(s => s.w==="S" && s.wk===c.wk).length;
+TEAM.home.scout.push({o:5, fn:c => skillsCard(c)});
+TEAM.home.scout.push({o:8, fn:c => todosFor("scout").length ? todoCard("scout", "From Your Rides") : ""});
+TEAM.home.scout.push({o:10, fn:c => `<section class="card row between g12"><div class="grow0"><span class="label">Skills Session</span><div class="fw7">${skWeek(c)} This Week · ${esc(SKP_SKILL[skillFocusKey()]||"Vision")}</div></div><button class="btn sm primary" data-act="skpick">Start</button></section>`});
+TEAM.home.scout.push({o:40, fn:c => testsCard()});
+TEAM.status.scout.length = 0;
+TEAM.status.scout.push(c => { const nr = nextRace(c.today); const d = nr ? daysTo(nr.date) : 99;
+  if (nr && d <= 14){ const n = (nr.sections||[]).length; return {t: n ? `${n} section${n>1?"s":""} mapped for ${raceShort(nr)}` : `${raceShort(nr)}: walk and map it in race week`, dot: !n && d <= 7}; }
+  return {t:`Focus: ${SKP_SKILL[skillFocusKey()]||"Vision"}`}; });
 if (window.PR_TEST) window.PR_EVAL = src => eval(src); // tests only: reach the app's own scope
