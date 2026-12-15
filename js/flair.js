@@ -214,7 +214,7 @@ function groupStreak(g){
   return n;
 }
 function groupChip(g){ if (wkOff !== 0) return ""; const n = groupStreak(g); if (!n) return "";
-  return `<span class="stchip" aria-label="Streak ${n} ${n===1?"week":"weeks"}">${FLAME}${n}w</span>`; }
+  return `<span class="gstreak" aria-label="Streak ${n} ${n===1?"week":"weeks"}">${FLAME}<b>${n}</b><small>${n===1?"Wk":"Wks"}</small></span>`; }
 function streaksTodayCard(){
   let list; try { list = wkItems().filter(it => !it.life).map(it => ({it, s: habStreak(it)})).filter(x => x.s); } catch(e){ console.warn("streaks", e); return ""; }
   if (!list.length) return "";
