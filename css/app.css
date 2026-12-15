@@ -250,6 +250,7 @@ details.ref p{margin:8px 0 0;font-size:14px;color:var(--muted)}
 .status.over{background:color-mix(in srgb,var(--danger) 18%,transparent);color:var(--danger)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .grid2 .field,.grid3 .field{min-width:0}
 .field.compact label{font-size:13px;font-weight:600;color:var(--muted)}
 .field.compact input{min-height:42px;padding:8px 10px}
