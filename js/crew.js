@@ -247,6 +247,7 @@ function briefRest(c){
   const rest = items.filter(x => x!==nextIt && !(nextIt && nextIt.next.act==="mobility" && /^Rest day\./i.test(x.t)));
   return {nextIt, rest};
 }
+const SICK_RULE = "Above the neck only, an easy session or the 10-min version. Fever, chest or body aches, rest until clear for 24\u00a0h, then restart with an easy Workout A.";
 function briefCard(c){
   const {nextIt, rest} = briefRest(c);
   const n = nextIt && nextIt.next;
@@ -257,7 +258,7 @@ function briefCard(c){
     const sp = briefSplit(nextIt.t, n.label);
     h += `<h2 class="herot">${esc(sp.title)}</h2>${sp.sub?`<p class="herosub">${esc(sp.sub)}</p>`:""}<button class="btn primary block" data-act="${n.mini?"startmini":n.act}" data-w="${esc(n.w||"")}" ${n.id?`data-id="${esc(n.id)}"`:""} ${n.tab?`data-tab2="${esc(n.tab)}"`:""}>${esc(n.label)}</button>${n.alt?`<button class="linkbtn small" data-act="${esc(n.alt.act)}" style="align-self:center">${esc(n.alt.label)}</button>`:n.mini||n.act!=="preview"||!isStrength({w:n.w})?"":(["S","I"].includes(n.w)?"":`<button class="linkbtn small" data-act="startmini" data-w="${esc(n.w)}" style="align-self:center">Low energy? 10-minute version</button>`)}`;
   } else h += `<h2 class="herot">${esc(briefHeader(c))}</h2>`;
-  if (isSick(ymd(c.today))) h += `<div class="heroalert sickalert"><span class="who">${lico("thermo", 18)}</span><span><b>Sick:</b> above the neck only, an easy session or the 10-min version. Fever, chest or body aches, rest until clear for 24 h, then restart with an easy Workout A.</span></div>`;
+  if (isSick(ymd(c.today))) h += `<div class="heroalert sickalert"><span class="who">${lico("thermo", 18)}</span><span><b>Sick:</b> ${SICK_RULE.replace(/^A/, "a")}</span></div>`;
   if (alert) h += `<div class="heroalert"><span class="who">${roleIco(alert.role)}</span><span><b>${esc(roleName(alert.role))}:</b> ${esc(alert.t)} ${itemBtn(alert)}</span></div>`;
   return h + `</section>`;
 }
@@ -311,7 +312,7 @@ TEAM.home.coach.push({o:40, fn:c => { const r = recapData(c.wk); return `<sectio
 TEAM.home.trainer.push({o:5, fn:c => rtrBanner()});
 TEAM.home.trainer.push({o:10, fn:c => { const ds = recentDaily(7); if (!ds.length) return `<section class="card row between g12"><div class="grow0"><span class="label">Readiness</span></div><button class="btn sm primary" data-act="daily">Align</button></section>`;
   const sl = ds.map(x=>x.sleepH).filter(Boolean); const avg = sl.length ? (sl.reduce((a,b)=>a+b,0)/sl.length).toFixed(1) : null; const short = ds.slice(-3).filter(x=>x.sleepH && x.sleepH<7).length;
-  return `<section class="card stack"><span class="label">Sleep and Recovery · Last 7 Days</span><div class="grid3"><div><div class="big">${avg??"–"}</div><div class="small muted">Avg Sleep (h)</div></div><div><div class="big">${ds.length}</div><div class="small muted">Alignments</div></div><div><div class="big">${dailyStreak()}</div><div class="small muted">Day Streak</div></div></div>${short>=3?`<div class="advice warn">Under 7 hours three nights running. Sleep is the cheapest speed you'll find: aim for an earlier night.</div>`:""}</section>`; }});
+  return `<section class="card stack"><span class="label">Sleep and Recovery · Last 7 Days</span><div class="grid4"><div><div class="big">${avg??"–"}</div><div class="small muted">Avg Sleep (h)</div></div><div><div class="big">${ds.length}</div><div class="small muted">Alignments</div></div><div><div class="big">${dailyStreak()}</div><div class="small muted">Day Streak</div></div><div><div class="big">${ds.filter(x => x.sick).length}</div><div class="small muted">Sick Days</div></div></div>${short>=3?`<div class="advice warn">Under 7 hours three nights running. Sleep is the cheapest speed you'll find: aim for an earlier night.</div>`:""}</section>`; }});
 TEAM.home.trainer.push({o:20, fn:c => loadCard(c)});
 TEAM.home.trainer.push({o:50, fn:c => benchCard()});
 TEAM.home.trainer.push({o:55, fn:c => strengthLogCard()});
@@ -627,13 +628,14 @@ function readiness(d){
 }
 const lowDay = d => { const r = readiness(d); return (r && r.band==="low") || (d && ((d.sleepH && d.sleepH < 6) || (d.sore!=null && d.sore >= 4) || (d.energy!=null && d.energy <= 1))); };
 function readinessCard(c){
-  const d = dailyFor(ymd(c.today)); const r = readiness(d);
+  const d = dailyFor(ymd(c.today)); const r = readiness(d), sick = isSick(ymd(c.today));
+  if (sick) return `<section class="card stack"><div class="row between"><span class="label">Readiness today</span><span class="chip" style="background:color-mix(in srgb,var(--danger) 16%,var(--surface));color:var(--danger)">Sick</span></div><div class="small">${esc(SICK_RULE)}</div>${r ? `<div class="small muted">From your alignment: ${esc(dailyLine(d))}${d.stress?`, stress ${SCALE_WORDS.stress[d.stress-1]}`:""}.</div>` : ""}</section>`;
   if (!r) return "";
   const adv = r.band==="good" ? "Train as planned. Push the quality." : r.band==="ok" ? "Normal session. Drop the finisher if you're dragging." : "Do the 10-minute version or mobility. Recovery today is training.";
   return `<section class="card stack"><div class="row between"><span class="label">Readiness today</span><span class="chip" style="${r.band==="good"?"background:color-mix(in srgb,var(--good) 18%,var(--surface));color:var(--good)":r.band==="low"?"background:color-mix(in srgb,var(--danger) 16%,var(--surface));color:var(--danger)":""}">${r.label} · ${r.score}</span></div><div class="small">${esc(adv)}</div><div class="small muted">From your alignment: ${esc(dailyLine(d))}${d.stress?`, stress ${SCALE_WORDS.stress[d.stress-1]}`:""}.</div></section>`;
 }
 TEAM.home.trainer.push({o:9, fn:c => readinessCard(c)});
-TEAM.status.trainer.push(c => { const r = readiness(dailyFor(ymd(c.today))); return r && r.band==="low" ? {t:`Readiness low (${r.score}): short version today`, dot:true} : null; });
+TEAM.status.trainer.push(c => { if (isSick(ymd(c.today))) return {t:"Sick: neck check before training", dot:true}; const r = readiness(dailyFor(ymd(c.today))); return r && r.band==="low" ? {t:`Readiness low (${r.score}): short version today`, dot:true} : null; });
 
 /* ----- debrief: each answer goes to the role that can fix it ----- */
 const WHY = [
