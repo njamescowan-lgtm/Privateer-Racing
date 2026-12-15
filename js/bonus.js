@@ -83,11 +83,11 @@ function openBonus(L){
     <button class="btn primary block" data-act="bstart" data-w="${L}">Start · 15 Min</button>`);
 }
 
-/* Today card: rest days, or once the day's planned work is logged; hidden on sick and race days */
+/* Today card: rest days, sick days, or once the day's planned work is logged; hidden on race days */
 function bonusShow(c){
   const ds = ymd(c.today);
-  if (isSick(ds) || activeRtr() || raceSoon(c.today)) return false;
-  return ["rest","done"].includes(todaysSession(c).kind);
+  if (activeRtr() || raceSoon(c.today)) return false;
+  return isSick(ds) || ["rest","done"].includes(todaysSession(c).kind);
 }
 function bonusCard(c){
   if (!bonusShow(c)) return "";

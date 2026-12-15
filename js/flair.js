@@ -206,6 +206,15 @@ function habStreak(it){
 const FLAME = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5c.8 3.6 4.2 5.6 5.6 9.2 1.7 4.4-.9 10.3-5.6 10.3S4.7 17.6 6 13.4c.6-2 1.9-3 2.4-4.6.8 1.4.9 2.8.7 4 1.9-2.6 3.4-6.6 2.9-11.3zM12 21c1.9 0 3.2-1.4 3.2-3.3 0-2.2-1.9-3.3-2.6-5.2-1.2 1.6-1.5 3-1.2 4.3-.7-.4-1.2-1.1-1.4-1.9-.8.9-1.2 1.8-1.2 2.9C8.8 19.6 10.1 21 12 21z"/></svg>`;
 function streakChip(it){ if (wkOff !== 0) return ""; const s = habStreak(it); if (!s) return "";
   return `<span class="stchip" aria-label="Streak ${s.n} ${s.u==="d"?"days":"weeks"}">${FLAME}${s.n}${s.u==="w"?"w":""}</span>`; }
+/* A finished group's folded bar: weeks in a row with every habit in the group at target (this week included) */
+function groupStreak(g){
+  let n = 0;
+  for (let off = 0; off >= wkMinOff(); off--){ const its = wkStats(monWeek(off)).filter(it => it.g === g);
+    if (its.length && its.every(it => it.full)) n++; else if (off !== 0) break; }
+  return n;
+}
+function groupChip(g){ if (wkOff !== 0) return ""; const n = groupStreak(g); if (!n) return "";
+  return `<span class="gstreak" aria-label="Streak ${n} ${n===1?"week":"weeks"}">${FLAME}<b>${n}</b><small>${n===1?"Wk":"Wks"}</small></span>`; }
 function streaksTodayCard(){
   let list; try { list = wkItems().filter(it => !it.life).map(it => ({it, s: habStreak(it)})).filter(x => x.s); } catch(e){ console.warn("streaks", e); return ""; }
   if (!list.length) return "";
