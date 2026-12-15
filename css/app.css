@@ -794,8 +794,8 @@ body.raceweek .wtile.done .st{color:var(--s4)}
 .str4 i:nth-child(1),.nrsweep i:nth-child(1){background:var(--s4)}.str4 i:nth-child(2),.nrsweep i:nth-child(2){background:var(--s3)}
 .str4 i:nth-child(3),.nrsweep i:nth-child(3){background:var(--s2)}.str4 i:nth-child(4),.nrsweep i:nth-child(4){background:var(--s1)}
 .nrcard{position:relative;overflow:hidden;border-radius:24px;padding:18px 20px 20px;background:#F3EDE2;color:#141414;display:flex;flex-direction:column;gap:8px}
-.nrsweep{position:absolute;right:-60px;top:-40px;display:flex;gap:7px;transform:rotate(-32deg);pointer-events:none}
-.nrsweep i{display:block;width:22px;height:260px;border-radius:2px}
+.nrsweep{position:absolute;right:-60px;top:-340px;display:flex;gap:7px;transform:rotate(-32deg);pointer-events:none}
+.nrsweep i{display:block;width:22px;height:860px;border-radius:2px}
 .nrflag{border:0;background:none;padding:0;color:#141414;line-height:0}
 .nrcard .nrflag{position:absolute;top:10px;right:60px}
 .nrlab{font:700 13px/1 var(--display);letter-spacing:.18em;text-transform:uppercase;color:#5F5A52}
