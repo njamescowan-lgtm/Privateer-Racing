@@ -9,12 +9,12 @@ Scripts load in this order (see `index.html`). They share one global scope, so a
 | 3 | `js/views.js` | Today tab, Daily Alignment, weight, season cards, Settings, sheets | `render`, `renderToday`, `openDaily`, `saveDaily`, `openSettings`, `openSheet` |
 | 4 | `js/garage-skills.js` | Week recap advice, bikes and garage, crash log, skills, breathing | `adviceFor`, `openBike`, `openCrash`, `skillsCard`, `openBreath` |
 | 5 | `js/race.js` | Races, season phases, intervals, training load, race tab, race-day sheets | `seasonPhases`, `ivSuggest`, `renderRace`, `openRace`, `raceDayHtml` |
-| 6 | `js/crew.js` | Crew roles and briefs, crew list, daily streak, goals, mind training, nutrition | `TEAM`, `renderTeam`, `crewListHtml`, `renderRole`, `briefCard`, `mindCard`, `dailyStreakInfo` |
+| 6 | `js/crew.js` | Crew roles and briefs, crew list, crew page statuses (one each), Helmsman page (skills, tracks, track library), daily streak, goals, mind training, nutrition | `TEAM`, `renderTeam`, `crewListHtml`, `renderRole`, `briefCard`, `mindCard`, `dailyStreakInfo` |
 | 7 | `js/runner.js` | Workout player: steps, timers, rep and weight logging | `startRun`, `drawRunner`, `saveSession` |
 | 8 | `js/backup-commute.js` | Backup, restore, safety copies, CSV export, commutes, power tests, drop-in reset, ride debrief | `doBackup`, `doRestore`, `exportData`, `safetyCopy`, `openCommute`, `openReset` |
 | 9 | `js/habits-bikes.js` | Habit counting, water, sleep, bike chips, page watcher (sheet headers, Title Case) | `habCount`, `waterGoal`, `isRestDay`, `bandSheet`, `titleCase` |
 | 10 | `js/life.js` | Life store (private habits, ratings, notes), Monthly tab | `Life`, `renderLife`, `avoidStreak` |
-| 11 | `js/boot.js` | Skills picker, setup testing, line plans, autosave, shortcuts, startup | `openSkillsPicker`, `openLinePlan`, `dqAutosave`, `runShortcut` |
+| 11 | `js/boot.js` | Skills picker, setup testing, line plans and POV study (cards on Helmsman), autosave, shortcuts, startup | `openSkillsPicker`, `openLinePlan`, `dqAutosave`, `runShortcut` |
 | 12 | `js/alignment.js` | Habit icons, Daily Alignment panes | `HAB_ICOS`, `dqPanes` |
 | 13 | `js/weekly.js` | Weekly Alignment rows, drawers, flags | `wkItems`, `wkHtml`, `openWeekly`, `isoWeek` |
 | 14 | `js/tabs.js` | Weekly page, Plan history, one-orange-button rule | `renderWeeklyPage`, `renderHistory`, `weeklyRow`, `markPrimary` |

@@ -16,3 +16,14 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tests/smoke.js
       - run: node tests/offline.js
+      - name: Version is newer than the base branch
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          git fetch --depth=1 origin "$BASE"
+          if git diff --quiet FETCH_HEAD HEAD -- index.html sw.js js css fonts; then echo "No app files changed"; exit 0; fi
+          base=$(git show FETCH_HEAD:sw.js | grep -o 'dh-v[0-9]*' | head -1 | tr -dc 0-9)
+          head=$(grep -o 'dh-v[0-9]*' sw.js | head -1 | tr -dc 0-9)
+          echo "base dh-v$base, this PR dh-v$head"
+          if [ "$head" -le "$base" ]; then echo "::error::App files changed: bump VERSION in sw.js and APP_VERSION in js/core.js above dh-v$base"; exit 1; fi

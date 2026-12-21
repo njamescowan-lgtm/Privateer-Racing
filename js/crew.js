@@ -282,15 +282,15 @@ function checkinRow(c){
 function roleStatus(k, c){
   let line = null, dot = false;
   TEAM.status[k].forEach(f => { try { const s = f(c); if (!s) return; if (s.dot) dot = true; if (!line || (s.dot && !line.dot)) line = s; } catch(e){ console.warn("status", e); } });
-  return {t: line ? line.t : "", dot};
+  return {t: line ? line.t : "", dot, st: line && line.st ? streakTag(line.st) : ""};
 }
 TEAM.status.coach.push(c => { const nr = nextRace(c.today); const g = goalsActive().length; if (!g) return {t:"No season goals set yet", dot:true}; return {t: nr ? `${raceShort(nr)} in ${daysTo(nr.date)} days · ${g} goal${g>1?"s":""}` : `${g} season goal${g>1?"s":""}`}; });
 TEAM.status.trainer.push(c => { const x = activeRtr(); if (x) return {t:`Return to ride: step ${x.rtr.step} of 6`, dot:true}; const ts = todaysSession(c); return {t: ts.kind==="str" ? `Today: Workout ${ts.L==="AC"?"A+C":ts.L}` : ts.kind==="ride" ? "Today: Gravity Ride" : ts.kind==="done" ? "✓ Trained today" : "Rest day"}; });
 TEAM.status.trainer.push(c => (c.phase!=="M" && (c.deload || c.wk===0) && !Store.benchmarks.some(b => b.wk===c.wk)) ? {t:"Benchmarks due this week", dot:true} : null);
-TEAM.status.scout.push(c => { const nr = nextRace(c.today); if (!nr) return {t:"Add races to start a track page"}; const n = (nr.sections||[]).length; const d = daysTo(nr.date); return {t: n ? `${n} section${n>1?"s":""} mapped for ${raceShort(nr)}` : `${raceShort(nr)}: walk and map it in race week`, dot: !n && d <= 7}; });
+TEAM.status.scout.push(c => { const nr = nextRace(c.today); const d = nr ? daysTo(nr.date) : 99;
+  if (nr && d <= 14){ const n = (nr.sections||[]).length; return {t: n ? `${n} section${n>1?"s":""} mapped for ${raceShort(nr)}` : `${raceShort(nr)}: walk and map it in race week`, dot: !n && d <= 7}; }
+  return {t:`Focus: ${SKP_SKILL[skillFocusKey()]||"Vision"}`}; });
 TEAM.status.mech.push(c => { if (!mainBike()) return {t:"Add your bike", dot:true}; const sd = serviceDue(); if (sd.length) return {t:`${sd[0].sv.name}: ${sd[0].st.txt.toLowerCase()}`, dot: sd[0].st.cls==="over"}; return {t:"All services OK"}; });
-TEAM.status.fuel.push(c => Store.settings.weight ? {t:`Body weight ${Store.settings.weight} kg`} : {t:"Set your body weight to get targets", dot:true});
-TEAM.status.psych.push(c => ({t:"Breathing tools and pre-race routine"}));
 
 function renderTeam(c){
   if (teamRole && ROLES.some(r=>r.k===teamRole)) return renderRole(teamRole, c);
@@ -317,6 +317,12 @@ TEAM.home.trainer.push({o:20, fn:c => loadCard(c)});
 TEAM.home.trainer.push({o:50, fn:c => benchCard()});
 TEAM.home.trainer.push({o:55, fn:c => strengthLogCard()});
 TEAM.home.trainer.push({o:90, fn:c => crashLogHtml()});
+/* ============ Helmsman: riding skills all year, race tracks below ============ */
+const skWeek = c => Store.sessions.filter(s => s.w==="S" && s.wk===c.wk).length;
+TEAM.home.scout.push({o:5, fn:c => skillsCard(c)});
+TEAM.home.scout.push({o:8, fn:c => todosFor("scout").length ? todoCard("scout", "From Your Rides") : ""});
+TEAM.home.scout.push({o:10, fn:c => `<section class="card row between g12"><div class="grow0"><span class="label">Skills Session</span><div class="fw7">${skWeek(c)} This Week · ${esc(SKP_SKILL[skillFocusKey()]||"Vision")}</div></div><button class="btn sm primary" data-act="skpick">Start</button></section>`});
+TEAM.home.scout.push({o:40, fn:c => testsCard()});
 // Helmsman: upcoming race tracks sit below the skills cards
 TEAM.home.scout.push({o:60, fn:c => { const up = racesSorted().filter(r => raceDay(r) >= ymd(c.today));
   if (!up.length) return `<div class="empty">Add your races and each one gets a track page: sections, photos with your lines drawn on, and practice runs. <br><br><button class="btn primary" data-act="races">Add races</button></div>`;
@@ -375,8 +381,6 @@ function mindWeek(c){ return (Store.mind||[]).filter(wkRange(c)); }
 const MED_TYPES = ["med","happier"], isMed = x => MED_TYPES.includes(x.type);
 const MED_IDEAS = ["10 minutes with a guided meditation", "10 minutes of quiet sitting, counting breaths", "a body scan before bed", "10 minutes: notice sounds, then thoughts, then let go"];
 function medWeek(c){ return mindWeek(c).filter(isMed); }
-function mindStreak(c){ // weeks in a row at goal; the current week never breaks it
-  let n = 0; for (let w=0; w<52; w++){ const st = addDays(c.weekStart, -7*w); const a = ymd(st), b = ymd(addDays(st,6)); const k = (Store.mind||[]).filter(x=>isMed(x) && x.date>=a && x.date<=b).length; if (k >= mindGoal()) n++; else if (w===0) continue; else break; } return n; }
 async function mindLog(k, min, note, quiet){
   const c = current(); try { await Store.put("mind", {date:todayKey(), type:k, min:Number(min)||mindType(k).min, note:note||"", savedAt:Date.now()}); } catch(e){ toast("Couldn't save. Try again."); return; }
   const n = medWeek(c).length, g = mindGoal();
@@ -385,10 +389,10 @@ async function mindLog(k, min, note, quiet){
   else toast(`${mindType(k).t} logged · ${n} of ${g} this week`);
 }
 function mindCard(c){
-  const ws = mindWeek(c), g = mindGoal(), n = ws.filter(isMed).length, st = mindStreak(c);
+  const ws = mindWeek(c), g = mindGoal(), n = ws.filter(isMed).length, st = streakTag("med");
   const dots = Array.from({length:Math.max(g, n)}, (_,i) => `<i class="${i<n?"on":""}"></i>`).join("");
   const idea = MED_IDEAS[(dayIdx(new Date())+70) % MED_IDEAS.length];
-  return `<section class="card stack"><div class="row between"><span class="label">Meditation This Week</span><span class="small muted">${st?`🔥 ${st} week${st>1?"s":""} at goal`:"Goal: "+g+" a week"}</span></div>
+  return `<section class="card stack"><div class="row between"><span class="label">Meditation This Week</span><span class="small muted">${st || "Goal: "+g+" a week"}</span></div>
     <div class="mdots" aria-label="${n} of ${g}">${dots}</div>
     <div class="small">${n>=g?"<b>Goal hit.</b> Anything more is a bonus.":`Idea for today: ${esc(idea)}.`}</div>
     <span class="label" style="margin-top:4px">One tap to log</span>
@@ -397,8 +401,7 @@ function mindCard(c){
     </section>`;
 }
 TEAM.home.psych.push({o:10, fn:c => mindCard(c)});
-TEAM.status.psych.length = 0;
-TEAM.status.psych.push(c => { const n = medWeek(c).length, g = mindGoal(); const dow = c.today.getDay(); const late = [0,1].includes(dow); return {t:`Meditation ${n} of ${g} this week${mindStreak(c)?` · 🔥 ${mindStreak(c)}`:""}`, dot: late && n < g}; });
+TEAM.status.psych.push(c => { const n = medWeek(c).length, g = mindGoal(); const dow = c.today.getDay(); const late = [0,1].includes(dow); return {t:`Meditation ${n} of ${g} this week`, st:"med", dot: late && n < g}; });
 TEAM.brief.push(c => {
   if (c.before) return []; const n = medWeek(c).length, g = mindGoal(); if (n >= g) return [];
   const daysIn = Math.round((c.today - c.weekStart)/86400000) + 1; const pace = Math.floor(g * daysIn / 7);
@@ -489,7 +492,6 @@ function proteinCard(c){
     </section>`;
 }
 TEAM.home.fuel.push({o:20, fn:c => proteinCard(c)});
-TEAM.status.fuel.length = 0;
 TEAM.status.fuel.push(c => { const t = proteinTarget(c); if (!t) return {t:"Set your body weight to get targets", dot:true}; return {t:`Protein ${foodG(todayKey())} of ${t} g today`}; });
 TEAM.brief.push(c => { const t = proteinTarget(c); if (!t || c.before) return []; const y = foodG(ymd(addDays(c.today,-1))); return [{p:4.4, role:"fuel", t:`${t} g protein today, about ${Math.round(t/4/5)*5} g a meal.${y?` Yesterday ${y} g${y>=t?", nailed it":""}.`:""}`, act:"role", k:"fuel", btn:"Log"}]; });
 
@@ -629,10 +631,10 @@ function readiness(d){
 const lowDay = d => { const r = readiness(d); return (r && r.band==="low") || (d && ((d.sleepH && d.sleepH < 6) || (d.sore!=null && d.sore >= 4) || (d.energy!=null && d.energy <= 1))); };
 function readinessCard(c){
   const d = dailyFor(ymd(c.today)); const r = readiness(d), sick = isSick(ymd(c.today));
-  if (sick) return `<section class="card stack"><div class="row between"><span class="label">Readiness today</span><span class="chip" style="background:color-mix(in srgb,var(--danger) 16%,var(--surface));color:var(--danger)">Sick</span></div><div class="small">${esc(SICK_RULE)}</div>${r ? `<div class="small muted">From your alignment: ${esc(dailyLine(d))}${d.stress?`, stress ${SCALE_WORDS.stress[d.stress-1]}`:""}.</div>` : ""}</section>`;
+  if (sick) return `<section class="card stack"><div class="row between"><span class="label">Readiness Today</span><span class="chip" style="background:color-mix(in srgb,var(--danger) 16%,var(--surface));color:var(--danger)">Sick</span></div><div class="small">${esc(SICK_RULE)}</div>${r ? `<div class="small muted">From your alignment: ${esc(dailyLine(d))}${d.stress?`, stress ${SCALE_WORDS.stress[d.stress-1]}`:""}.</div>` : ""}</section>`;
   if (!r) return "";
   const adv = r.band==="good" ? "Train as planned. Push the quality." : r.band==="ok" ? "Normal session. Drop the finisher if you're dragging." : "Do the 10-minute version or mobility. Recovery today is training.";
-  return `<section class="card stack"><div class="row between"><span class="label">Readiness today</span><span class="chip" style="${r.band==="good"?"background:color-mix(in srgb,var(--good) 18%,var(--surface));color:var(--good)":r.band==="low"?"background:color-mix(in srgb,var(--danger) 16%,var(--surface));color:var(--danger)":""}">${r.label} · ${r.score}</span></div><div class="small">${esc(adv)}</div><div class="small muted">From your alignment: ${esc(dailyLine(d))}${d.stress?`, stress ${SCALE_WORDS.stress[d.stress-1]}`:""}.</div></section>`;
+  return `<section class="card stack"><div class="row between"><span class="label">Readiness Today</span><span class="chip" style="${r.band==="good"?"background:color-mix(in srgb,var(--good) 18%,var(--surface));color:var(--good)":r.band==="low"?"background:color-mix(in srgb,var(--danger) 16%,var(--surface));color:var(--danger)":""}">${r.label} · ${r.score}</span></div><div class="small">${esc(adv)}</div><div class="small muted">From your alignment: ${esc(dailyLine(d))}${d.stress?`, stress ${SCALE_WORDS.stress[d.stress-1]}`:""}.</div></section>`;
 }
 TEAM.home.trainer.push({o:9, fn:c => readinessCard(c)});
 TEAM.status.trainer.push(c => { if (isSick(ymd(c.today))) return {t:"Sick: neck check before training", dot:true}; const r = readiness(dailyFor(ymd(c.today))); return r && r.band==="low" ? {t:`Readiness low (${r.score}): short version today`, dot:true} : null; });
@@ -969,7 +971,7 @@ TEAM.clicks.push(async (a, t) => { if (a !== "pinfo") return false; const el = $
 /* ----- Crew lives on the Race tab (five tabs) ----- */
 function crewListHtml(c){
   const chev = `<svg class="ch" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
-  return `<div class="manifest">${ROLES.map(r => { const s = roleStatus(r.k, c); return `<button class="mrow" data-act="role" data-k="${r.k}"><span class="ic">${roleIco(r.k)}</span><span class="tx"><b>${esc(r.name)}</b><span class="s">${esc(s.t||r.sub)}</span></span>${s.dot ? `<i class="dot" aria-label="Needs you"></i>` : ""}${chev}</button>`; }).join("")}</div>`;
+  return `<div class="manifest">${ROLES.map(r => { const s = roleStatus(r.k, c); return `<button class="mrow" data-act="role" data-k="${r.k}"><span class="ic">${roleIco(r.k)}</span><span class="tx"><b>${esc(r.name)}</b><span class="s">${esc(s.t||r.sub)}${s.st ? ` · ${s.st}` : ""}</span></span>${s.dot ? `<i class="dot" aria-label="Needs you"></i>` : ""}${chev}</button>`; }).join("")}</div>`;
 }
 // crew pages sit under the Race tab
 function teamTabAria(){ if (tab==="team"){ const rb = $("#tab-race"); if (rb) rb.setAttribute("aria-selected", "true"); } }

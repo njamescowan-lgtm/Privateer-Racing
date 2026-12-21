@@ -48,6 +48,18 @@ if (process.env.PR_PRIVATE_WORDS) {
     }, SAMPLE));
     await page.reload(); await page.waitForFunction(() => window.PR_EVAL && window.PR_EVAL("Store.ready"));
     await step("boot", async () => { const n = await app(() => Store.sessions.length); if (n < 3) throw new Error("sample data did not persist"); });
+    await step("audit rules", () => app(() => {
+      // Strength counts planned workouts: a repeat of B on another day is not a new one; Heavy Week needs 3 earlier weeks; week streaks show from 2
+      const keep = Store.sessions.slice(), mon = monOfYmd(todayKey()), d1 = ymd(addDays(parseYmd(mon), 1)), d2 = ymd(addDays(parseYmd(mon), 2));
+      Store.sessions = keep.filter(s => !(isStrength(s) && s.date >= mon)).concat([{w:"B", date:mon, savedAt:1}, {w:"B", date:d1, savedAt:2}, {w:"C", date:d2, savedAt:3}]);
+      const got = [strDay(mon), strDay(d1), strDay(d2)].join();
+      const wk = 2; Store.sessions = [{wk:1, w:"A", dur:600, savedAt:1}, {wk:2, w:"A", dur:6000, savedAt:2}];
+      const hv = heavyWeek(wk).heavy;
+      Store.sessions = keep;
+      if (got !== "true,false,true") throw new Error(`strDay ${got}`);
+      if (hv) throw new Error("Heavy Week fired with one earlier week");
+      if (habStreak({tg:3, on: () => false, g:"Training"})) throw new Error("empty streak");
+    }));
     for (const t of ["today", "weekly", "life", "cal", "race"]) await step(`tab ${t}`, () => page.click(`#tab-${t}`));
     for (const r of ["wk", "4wk"]) await step(`progress ${r}`, () => app(r => { tab = "log"; logSub = "progress"; progRange = r; render(); }, r));
     await step("progress season", async () => {

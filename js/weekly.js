@@ -12,7 +12,7 @@ function wkItemsBase(){
     {g:"Daily", k:"water", t:"Water", ico:"water", tg: habTarget("water"), on: ds => habDone(dailyFor(ds), "water"), frac: ds => Math.min(1, ((dailyFor(ds)||{}).water||0) / waterGoal(ds))},
     {g:"Daily", k:"med", t:"Meditation", ico:"med", tg: mindGoal(), on: ds => (Store.mind||[]).some(m => m.date===ds && isMed(m)), mini: medMini},
     ...Life.habits.filter(h => !h.avoid).concat(Life.habits.filter(h => h.avoid)).map(h => ({g:"Life", k:h.k, t:h.t, when:h.when, ico:habIco(h), tg:h.tg, rate:!!h.rate, avoid:!!h.avoid, gap:!!h.gap, life:1, on: ds => lifeDone(ds, h.k), mini: ds => lifeMini(ds, h.k)})),
-    {g:"Training", k:"str", t:"Strength", ico:"str", tg: habTarget("str"), on: ds => Store.sessions.some(s => s.date===ds && isStrength(s)), auto:1},
+    {g:"Training", k:"str", t:"Strength", ico:"str", tg: habTarget("str"), on: ds => strDay(ds), auto:1},
     {g:"Training", k:"ride", t:"Ride", ico:"ride", tg: habTarget("ride"), on: ds => Store.sessions.some(s => s.date===ds && (s.w==="S" || (s.w==="X" && RIDE_TYPES.includes(s.act)))), auto:1}
   ];
 }

@@ -66,7 +66,7 @@ function openSkillsPicker(){
     openSheet(`<div class="sheethead" data-plate="skills"><div><span class="label">Focus · ${esc(SKP_SKILL[st.focus]||"Vision")}</span><h2 class="t30">Skills Session</h2></div>${closeBtn}</div>
       <div class="field"><label>Where Are You?</label>${chips("skat", SKP_PLACES, k=>k===st.at)}</div>${st.at==="dry" ? `<button class="btn ghost block" type="button" id="sk-pov" data-act="pov">POV Study</button>` : ""}
       ${st.at==="dry" ? `<div class="field"><label>Surface</label>${chips("sksurf", SKP_SURF, k=>k===st.surf)}</div><div class="field"><label>With</label>${chips("skgear", SKP_GEAR, k=>st.gear.has(k))}</div>` : ""}
-      ${["trail","park","jumps"].includes(st.at) ? `<button class="btn ghost block" type="button" data-act="lineplan">Line plan</button>` : ""}
+      ${["trail","park","jumps"].includes(st.at) ? `<button class="btn ghost block" type="button" data-act="lineplan">Line Plan</button>` : ""}
       ${st.at ? `<div class="field"><label>How Long?</label>${chips("skmin", SKP_MINS.map(m=>[m, m+" min"]), k=>Number(k)===st.mins)}</div>` : ""}
       ${st.drills ? (st.drills.length ? `<div class="card">${st.drills.map((d,i)=>`<div class="station"><span class="n">${i+1}</span><div><span class="label">${esc(drillPillars(d).map(k=>PILLAR_NAME[k]).join(" · "))}</span><h4>${esc(d.name)}</h4><p>${esc(d.detail)}</p>${d.cue?`<div class="small" style="margin-bottom:4px"><b>“${esc(d.cue)}”</b></div>`:""}<span class="tgt">${esc(d.target)}</span>${pool.length>st.drills.length?`<div><button type="button" class="linkbtn small" data-skshuf="${i}">Shuffle</button></div>`:""}</div></div>`).join("")}</div>
         <button class="btn primary block" type="button" id="sk-done">Done</button>` : `<p class="muted">Nothing fits.</p>`) : ""}`);
@@ -169,7 +169,7 @@ const lpChain = p => (p.marks||[]).map(m=>m.t).filter(Boolean).join(" → ");
 const lpRecent = () => (Store.lineplans||[]).slice().sort((a,b)=>(b.usedAt||b.savedAt||0)-(a.usedAt||a.savedAt||0));
 function linePlansCard(){
   const ps = lpRecent().slice(0, 6);
-  return `<section class="card stack"><div class="row between"><span class="label">Line Plans</span><button class="linkbtn small" data-act="lineplan">+ Line plan</button></div>
+  return `<section class="card stack"><div class="row between"><span class="label">Line Plans</span><button class="linkbtn small" data-act="lineplan">+ Line Plan</button></div>
     ${ps.length ? ps.map(p=>`<button class="dayitem" data-act="lineplan" data-id="${esc(p.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag">${p.gnar||"–"}</span><div class="grow"><b>${esc(p.name||"Line")}</b>${p.place?` <span class="small muted">${esc(p.place)}</span>`:""}<div class="small muted">${esc(lpChain(p))}</div></div></button>`).join("") : `<div class="small muted">None yet.</div>`}</section>`;
 }
 TEAM.home.scout.push({o:30, fn:c => linePlansCard()});
@@ -349,14 +349,4 @@ if (saved && saved.steps && (Date.now()-saved.startedAt) < 6*3600*1000){
   else { const st = run.steps[run.idx]; if (st && st.secs!=null){ if (!run.paused && run.endAt){ run.remain = Math.max(1,(run.endAt-Date.now())/1000); } run.paused = true; run.endAt = null; } drawRunner(); startTick(); }
 } else if (saved) lsDel("dh-run");
 });
-/* ============ Helmsman: riding skills all year, race tracks below ============ */
-const skWeek = c => Store.sessions.filter(s => s.w==="S" && s.wk===c.wk).length;
-TEAM.home.scout.push({o:5, fn:c => skillsCard(c)});
-TEAM.home.scout.push({o:8, fn:c => todosFor("scout").length ? todoCard("scout", "From Your Rides") : ""});
-TEAM.home.scout.push({o:10, fn:c => `<section class="card row between g12"><div class="grow0"><span class="label">Skills Session</span><div class="fw7">${skWeek(c)} This Week · ${esc(SKP_SKILL[skillFocusKey()]||"Vision")}</div></div><button class="btn sm primary" data-act="skpick">Start</button></section>`});
-TEAM.home.scout.push({o:40, fn:c => testsCard()});
-TEAM.status.scout.length = 0;
-TEAM.status.scout.push(c => { const nr = nextRace(c.today); const d = nr ? daysTo(nr.date) : 99;
-  if (nr && d <= 14){ const n = (nr.sections||[]).length; return {t: n ? `${n} section${n>1?"s":""} mapped for ${raceShort(nr)}` : `${raceShort(nr)}: walk and map it in race week`, dot: !n && d <= 7}; }
-  return {t:`Focus: ${SKP_SKILL[skillFocusKey()]||"Vision"}`}; });
 if (window.PR_TEST) window.PR_EVAL = src => eval(src); // tests only: reach the app's own scope
