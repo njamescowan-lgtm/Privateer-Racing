@@ -96,8 +96,7 @@ function punchCard(){
   const sk = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SKULL_P}"/></svg>`, n = Math.max(tg, days.length);
   return `<section class="card stack g14"><div class="row between"><span class="label">Park Day Punch Card</span><span class="small muted num">${days.length} / ${tg}</span></div>
     <div class="punch">${Array.from({length: n}, (_, i) => { const ds = days[i]; return `<span class="stamp${ds ? (recon(ds) ? " recon" : ` on r${1 + i % 3}`) : ""}"${ds ? ` title="${esc(fmtD(parseYmd(ds)))}"` : ""}>${ds ? sk : ""}</span>`; }).join("")}</div>
-    <div class="row between small"><b>DH-Bike Hours</b><span class="muted num">${dhHrs(dhMinutes(from))} h</span></div>
-    <div class="tglist">${tgStepRow("park", "Park Days Target")}${tgStepRow("dh", "DH-Bike Hours Target")}</div></section>`;
+    <div class="row between small"><b>DH-Bike Hours</b><span class="muted num">${dhHrs(dhMinutes(from))} h</span></div></section>`;
 }
 
 /* ----- Phase patches: one for each numbered phase, earned when the phase ends ----- */
@@ -204,6 +203,9 @@ function habStreak(it){
   return n >= 2 ? {n, u:"w"} : null;
 }
 const FLAME = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5c.8 3.6 4.2 5.6 5.6 9.2 1.7 4.4-.9 10.3-5.6 10.3S4.7 17.6 6 13.4c.6-2 1.9-3 2.4-4.6.8 1.4.9 2.8.7 4 1.9-2.6 3.4-6.6 2.9-11.3zM12 21c1.9 0 3.2-1.4 3.2-3.3 0-2.2-1.9-3.3-2.6-5.2-1.2 1.6-1.5 3-1.2 4.3-.7-.4-1.2-1.1-1.4-1.9-.8.9-1.2 1.8-1.2 2.9C8.8 19.6 10.1 21 12 21z"/></svg>`;
+// one flame tag for a habit's streak (same rule everywhere): flame + "n Days" or "n Wks"
+function streakTag(k){ let s = null; try { s = habStreak(wkItems().find(x => x.k === k)); } catch(e){ return ""; } if (!s) return "";
+  return `<span class="flmtag">${FLAME}${s.n} ${s.u==="d" ? (s.n===1 ? "Day" : "Days") : (s.n===1 ? "Wk" : "Wks")}</span>`; }
 function streakChip(it){ if (wkOff !== 0) return ""; const s = habStreak(it); if (!s) return "";
   return `<span class="stchip" aria-label="Streak ${s.n} ${s.u==="d"?"days":"weeks"}">${FLAME}${s.n}${s.u==="w"?"w":""}</span>`; }
 /* A finished group's folded bar: weeks in a row with every habit in the group at target (this week included) */

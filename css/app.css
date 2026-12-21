@@ -833,3 +833,7 @@ body.raceweek .wtile.done .st{color:var(--s4)}
 .mrow .s{font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mrow .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--s2)}
 .mrow .ch{flex:none;color:var(--muted)}
+
+/* one streak tag: app flame + n Days / n Wks */
+.flmtag{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.flmtag svg{width:14px;height:14px;flex:none;color:var(--s2)}
+.card .small.muted .flmtag,.mrow .flmtag{color:var(--s2);font-weight:700;vertical-align:-2px}

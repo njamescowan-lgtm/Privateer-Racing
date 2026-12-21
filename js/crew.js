@@ -282,7 +282,7 @@ function checkinRow(c){
 function roleStatus(k, c){
   let line = null, dot = false;
   TEAM.status[k].forEach(f => { try { const s = f(c); if (!s) return; if (s.dot) dot = true; if (!line || (s.dot && !line.dot)) line = s; } catch(e){ console.warn("status", e); } });
-  return {t: line ? line.t : "", dot};
+  return {t: line ? line.t : "", dot, st: line && line.st ? streakTag(line.st) : ""};
 }
 TEAM.status.coach.push(c => { const nr = nextRace(c.today); const g = goalsActive().length; if (!g) return {t:"No season goals set yet", dot:true}; return {t: nr ? `${raceShort(nr)} in ${daysTo(nr.date)} days · ${g} goal${g>1?"s":""}` : `${g} season goal${g>1?"s":""}`}; });
 TEAM.status.trainer.push(c => { const x = activeRtr(); if (x) return {t:`Return to ride: step ${x.rtr.step} of 6`, dot:true}; const ts = todaysSession(c); return {t: ts.kind==="str" ? `Today: Workout ${ts.L==="AC"?"A+C":ts.L}` : ts.kind==="ride" ? "Today: Gravity Ride" : ts.kind==="done" ? "✓ Trained today" : "Rest day"}; });
@@ -381,8 +381,6 @@ function mindWeek(c){ return (Store.mind||[]).filter(wkRange(c)); }
 const MED_TYPES = ["med","happier"], isMed = x => MED_TYPES.includes(x.type);
 const MED_IDEAS = ["10 minutes with a guided meditation", "10 minutes of quiet sitting, counting breaths", "a body scan before bed", "10 minutes: notice sounds, then thoughts, then let go"];
 function medWeek(c){ return mindWeek(c).filter(isMed); }
-function mindStreak(c){ // weeks in a row at goal; the current week never breaks it
-  let n = 0; for (let w=0; w<52; w++){ const st = addDays(c.weekStart, -7*w); const a = ymd(st), b = ymd(addDays(st,6)); const k = (Store.mind||[]).filter(x=>isMed(x) && x.date>=a && x.date<=b).length; if (k >= mindGoal()) n++; else if (w===0) continue; else break; } return n; }
 async function mindLog(k, min, note, quiet){
   const c = current(); try { await Store.put("mind", {date:todayKey(), type:k, min:Number(min)||mindType(k).min, note:note||"", savedAt:Date.now()}); } catch(e){ toast("Couldn't save. Try again."); return; }
   const n = medWeek(c).length, g = mindGoal();
@@ -391,10 +389,10 @@ async function mindLog(k, min, note, quiet){
   else toast(`${mindType(k).t} logged · ${n} of ${g} this week`);
 }
 function mindCard(c){
-  const ws = mindWeek(c), g = mindGoal(), n = ws.filter(isMed).length, st = mindStreak(c);
+  const ws = mindWeek(c), g = mindGoal(), n = ws.filter(isMed).length, st = streakTag("med");
   const dots = Array.from({length:Math.max(g, n)}, (_,i) => `<i class="${i<n?"on":""}"></i>`).join("");
   const idea = MED_IDEAS[(dayIdx(new Date())+70) % MED_IDEAS.length];
-  return `<section class="card stack"><div class="row between"><span class="label">Meditation This Week</span><span class="small muted">${st?`🔥 ${st} week${st>1?"s":""} at goal`:"Goal: "+g+" a week"}</span></div>
+  return `<section class="card stack"><div class="row between"><span class="label">Meditation This Week</span><span class="small muted">${st || "Goal: "+g+" a week"}</span></div>
     <div class="mdots" aria-label="${n} of ${g}">${dots}</div>
     <div class="small">${n>=g?"<b>Goal hit.</b> Anything more is a bonus.":`Idea for today: ${esc(idea)}.`}</div>
     <span class="label" style="margin-top:4px">One tap to log</span>
@@ -403,7 +401,7 @@ function mindCard(c){
     </section>`;
 }
 TEAM.home.psych.push({o:10, fn:c => mindCard(c)});
-TEAM.status.psych.push(c => { const n = medWeek(c).length, g = mindGoal(); const dow = c.today.getDay(); const late = [0,1].includes(dow); return {t:`Meditation ${n} of ${g} this week${mindStreak(c)?` · 🔥 ${mindStreak(c)}`:""}`, dot: late && n < g}; });
+TEAM.status.psych.push(c => { const n = medWeek(c).length, g = mindGoal(); const dow = c.today.getDay(); const late = [0,1].includes(dow); return {t:`Meditation ${n} of ${g} this week`, st:"med", dot: late && n < g}; });
 TEAM.brief.push(c => {
   if (c.before) return []; const n = medWeek(c).length, g = mindGoal(); if (n >= g) return [];
   const daysIn = Math.round((c.today - c.weekStart)/86400000) + 1; const pace = Math.floor(g * daysIn / 7);
@@ -973,7 +971,7 @@ TEAM.clicks.push(async (a, t) => { if (a !== "pinfo") return false; const el = $
 /* ----- Crew lives on the Race tab (five tabs) ----- */
 function crewListHtml(c){
   const chev = `<svg class="ch" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
-  return `<div class="manifest">${ROLES.map(r => { const s = roleStatus(r.k, c); return `<button class="mrow" data-act="role" data-k="${r.k}"><span class="ic">${roleIco(r.k)}</span><span class="tx"><b>${esc(r.name)}</b><span class="s">${esc(s.t||r.sub)}</span></span>${s.dot ? `<i class="dot" aria-label="Needs you"></i>` : ""}${chev}</button>`; }).join("")}</div>`;
+  return `<div class="manifest">${ROLES.map(r => { const s = roleStatus(r.k, c); return `<button class="mrow" data-act="role" data-k="${r.k}"><span class="ic">${roleIco(r.k)}</span><span class="tx"><b>${esc(r.name)}</b><span class="s">${esc(s.t||r.sub)}${s.st ? ` · ${s.st}` : ""}</span></span>${s.dot ? `<i class="dot" aria-label="Needs you"></i>` : ""}${chev}</button>`; }).join("")}</div>`;
 }
 // crew pages sit under the Race tab
 function teamTabAria(){ if (tab==="team"){ const rb = $("#tab-race"); if (rb) rb.setAttribute("aria-selected", "true"); } }
