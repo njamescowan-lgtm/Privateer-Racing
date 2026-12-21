@@ -88,8 +88,8 @@ const W = {
         m("Partial-range Nordic","Heels under couch, lower only as far as you control, push back with hands","3–4",{limit:{weeks:[1,2],sets:2}}),
         m("Nordic curl negatives","Lower as slowly as you can, catch with hands","4–5")]},
       {k:"C3", label:"Lateral", p:[
-        m("Lateral lunge","Sit back into the hip","6 per side",{side:1,uni:1}),
-        m("Lateral lunge to balance","Backpack on, finish balanced on the standing leg","6 per side",{side:1,load:1,uni:1,ps:30}),
+        m("Lateral lunge","Sit back into the hip, knee over toes. If the knee feels it, go bodyweight with a shorter range","6 per side",{side:1,uni:1}),
+        m("Lateral lunge to balance","Backpack on, sit back into the hip, knee over toes, finish balanced on the standing leg. If the knee feels it, go bodyweight with a shorter range","6 per side",{side:1,load:1,uni:1,ps:30}),
         m("Skater hops","Stick 2s on each landing","4–5 per side",{side:1,jump:1})]},
       {k:"C4", label:"Side core", p:[
         m("Side plank","On knees or feet","20–30s per side",{side:1,hold:1,uni:1,cap:30}),
@@ -132,8 +132,8 @@ const GYM = {
   C2:[null,
       m("Partial-range Nordic","Heels under the lat-pulldown pad, lower only as far as you control, push back with hands","3–4",{limit:{weeks:[1,2],sets:2}}),
       m("Nordic curl negatives","Heels under the lat-pulldown pad, lower as slowly as you can","4–5")],
-  C3:[m("Goblet lateral lunge","Light dumbbell at the chest, sit back into the hip","6 per side",{side:1,load:1,uni:1}),
-      m("Lateral lunge to balance","Dumbbells, finish balanced on the standing leg","6 per side",{side:1,load:1,uni:1}),
+  C3:[m("Goblet lateral lunge","Light dumbbell at the chest, sit back into the hip, knee over toes. If the knee feels it, go bodyweight with a shorter range","6 per side",{side:1,load:1,uni:1}),
+      m("Lateral lunge to balance","Dumbbells, sit back into the hip, knee over toes, finish balanced on the standing leg. If the knee feels it, go bodyweight with a shorter range","6 per side",{side:1,load:1,uni:1}),
       m("Lateral bench step-up","Dumbbells in hand, step up sideways onto a bench, drive the free knee up fast, stick 2s","5 per side",{side:1,load:1,uni:1})],
   C4:[null,
       m("Dumbbell suitcase carry","Heavy dumbbell, walk tall, no lean","30 m per side",{side:1,load:1}),
