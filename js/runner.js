@@ -188,7 +188,7 @@ function enterStep(i, autoplay){
     const prev = lastFor(lg.st, lg.move);
     const pe = prev && prev.entries.find(e=>e.n===lg.n) || (prev && prev.entries[prev.entries.length-1]);
     const prevSet = lg.n>1 && run.log[`${lg.st}|${lg.key.includes("|s")?"s":"r"}${lg.n-1}`];
-    run.log[lg.key] = {reps: (prevSet ? prevSet.reps : (pe ? pe.reps : lg.def)), load: prevSet ? prevSet.load : (pe && pe.load ? pe.load : 0)};
+    run.log[lg.key] = {reps: (prevSet ? prevSet.reps : (pe ? pe.reps : lg.def)), load: snapLoad(prevSet ? prevSet.load : (pe && pe.load ? pe.load : 0), lg.load ? loadStep(lg) : 1)};
   });
   saveRun(); drawRunner(); startTick();
 }
@@ -239,9 +239,12 @@ function nextLabel(i){
   const n = run.steps.slice(i+1).find(s => s.k!=="rest");
   return n ? (n.side ? `${n.name}, ${n.side.toLowerCase()}` : (n.timed ? `Log ${n.name}` : n.name)) : "Finish and log";
 }
+// Load steps match real kit: machine stacks 10 lb, med balls 2 lb, dumbbells 5 lb, backpack 2.5 lb.
+function loadStep(lg){ if (!run.ctx.gym) return 2.5; const mv = String(lg.move||""); if (/seated row|pulldown|machine|cable/i.test(mv)) return 10; if (/med ball/i.test(mv)) return 2; return 5; }
+const snapLoad = (x, step) => Math.max(0, Math.round((Number(x)||0)/step)*step);
 const stepLogs = s => s ? (s.logs || (s.log ? [s.log] : [])) : [];
 function logBoxes(st, named){ return stepLogs(st).map((lg, li) => { const v = run.log[lg.key];
-  return `<div class="logbox">${named?`<b>${esc(titleCase(lg.move))}</b>`:""}<div class="lcols"><div class="lcol"><span class="label">${lg.hold?"Seconds Held":lg.dist?"Metres":"Reps"}${lg.side&&!lg.hold?" Per Side":""}</span>${stepperHtml("reps", v.reps, lg.hold?"s":lg.dist?"m":"", lg.hold||lg.dist?5:1, li)}</div>${lg.load?`<div class="lcol"><span class="label">${run.ctx.gym?"Weight":"Backpack Or Dumbbells"}</span>${stepperHtml("load", v.load, "lb", run.ctx.gym?5:2.5, li)}</div>`:""}</div></div>`; }).join(""); }
+  return `<div class="logbox">${named?`<b>${esc(titleCase(lg.move))}</b>`:""}<div class="lcols"><div class="lcol"><span class="label">${lg.hold?"Seconds Held":lg.dist?"Metres":"Reps"}${lg.side&&!lg.hold?" Per Side":""}</span>${stepperHtml("reps", v.reps, lg.hold?"s":lg.dist?"m":"", lg.hold||lg.dist?5:1, li)}</div>${lg.load?`<div class="lcol"><span class="label">${run.ctx.gym?"Weight":"Backpack Or Dumbbells"}</span>${stepperHtml("load", v.load, "lb", loadStep(lg), li)}</div>`:""}</div></div>`; }).join(""); }
 function stepperHtml(id, val, unit, step, li){ li = li||0; return `<div class="stepper"><button type="button" data-step="${id}" data-i="${li}" data-d="-${step}" aria-label="Decrease">−</button><output id="out-${id}-${li}" class="num">${esc(val)}${unit?`<small>${esc(unit)}</small>`:""}</output><button type="button" data-step="${id}" data-i="${li}" data-d="${step}" aria-label="Increase">+</button></div>`; }
 function drawRunner(){
   const st = run.steps[run.idx];
@@ -362,7 +365,7 @@ document.addEventListener("click", async e => {
     const lg = stepLogs(run.steps[run.idx])[li]; if (!lg) return; const v = run.log[lg.key];
     const f = id==="load" ? "load" : "reps";
     if (f==="reps"){ run.touched = run.touched || {}; run.touched[lg.key] = 1; }
-    v[f] = Math.max(0, Math.round((Number(v[f]||0)+d)*10)/10);
+    v[f] = f==="load" ? snapLoad(Number(v[f]||0)+d, loadStep(lg)) : Math.max(0, Math.round((Number(v[f]||0)+d)*10)/10);
     const out = $(`#out-${id}-${li}`); if (out) out.firstChild.nodeValue = v[f];
     saveRun(); return;
   }
