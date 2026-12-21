@@ -127,9 +127,8 @@ function weekLoad(wk){
   const rest = ss.filter(s => !(s.w==="X" && s.act==="commute"));
   const mins = a => Math.round(a.reduce((t,s)=>t+(s.dur||0),0)/60);
   const load = ss.reduce((t,s)=>t+sessLoad(s),0);
-  const prev = []; for (let w=wk-4; w<wk; w++) if (w>=0){ const l = Store.sessions.filter(s=>s.wk===w).reduce((t,s)=>t+sessLoad(s),0); if (l>0) prev.push(l); }
-  const avg = prev.length>=2 ? prev.reduce((a,b)=>a+b,0)/prev.length : 0;
-  return {rides:com.length, comMin:mins(com), sessN:rest.length, sessMin:mins(rest), load, avg, heavy: !!(avg && load > avg*1.2), pct: avg ? Math.round((load/avg-1)*100) : 0};
+  const hw = heavyWeek(wk);
+  return {rides:com.length, comMin:mins(com), sessN:rest.length, sessMin:mins(rest), load, avg:hw.avg, heavy:hw.heavy, pct:hw.pct};
 }
 const HEAVY_TIP = "Turn the assist up to Tour+ or Cargo on your commutes rather than skipping strength.";
 const PTEST_WKS = [6, 13]; // program weeks 6 and 13
@@ -147,7 +146,7 @@ function commuteCard(c){
 }
 function commuteLoadCard(c){
   const wl = weekLoad(c.wk);
-  return `<section class="card stack g6"><span class="label">Training load · this week</span><div class="small"><b>${wl.comMin} min</b> commuting + <b>${wl.sessMin} min</b> training = load <b class="num">${wl.load}</b>${wl.avg?` <span class="muted">(4-week avg ${Math.round(wl.avg)})</span>`:""}</div></section>`;
+  return `<section class="card stack g6"><span class="label">Training Load · This Week</span><div class="small"><b>${wl.comMin} min</b> commuting + <b>${wl.sessMin} min</b> training = load <b class="num">${wl.load}</b>${wl.avg?` <span class="muted">(4-week avg ${Math.round(wl.avg)})</span>`:""}</div></section>`;
 }
 /* commute sheet, then bike chips */
 function openCommute(o){ openCommuteBase(o); commuteBikeChips(o); }

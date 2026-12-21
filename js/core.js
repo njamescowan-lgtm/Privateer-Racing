@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "dh-v150"; // keep in step with VERSION in sw.js
+const APP_VERSION = "dh-v151"; // keep in step with VERSION in sw.js
 /* ============ Helpers ============ */
 const $ = (s, r=document) => r.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -121,6 +121,12 @@ const IDB = { db:null,
 /* ============ Store: the log lives on this phone (IndexedDB, mirrored to localStorage) ============ */
 const COLLS = ["sessions","benchmarks","bikes","crashes","checkins","assessments","races"];
 const isStrength = s => ["A","B","C","AC"].includes(s.w);
+// Strength target counts planned workouts: a day counts when it holds the first of a workout letter in its Mon-Sun week (a repeat of B never stands in for C)
+function strDay(ds){
+  const mon = monOfYmd(ds), seen = new Set();
+  return Store.sessions.filter(s => isStrength(s) && s.date >= mon && s.date <= ds).sort((a, b) => a.date.localeCompare(b.date) || (a.savedAt||0) - (b.savedAt||0))
+    .some(s => { const first = !seen.has(s.w); seen.add(s.w); return first && s.date === ds; });
+}
 const Store = {
   mode:"pending", sessions:[], benchmarks:[], bikes:[], crashes:[], checkins:[], assessments:[], races:[], settings:{offset:0}, ready:false,
   async init(){

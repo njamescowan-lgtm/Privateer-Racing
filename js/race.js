@@ -113,6 +113,13 @@ let ivSel = null;
 /* training load: session effort (1 to 10) × minutes */
 const FEEL_RPE = {easy:4, right:6, hard:8, pain:7};
 function sessLoad(s){ const mins = (s.dur||0)/60; const e = s.rpe || FEEL_RPE[s.feel] || 5; return Math.round(mins*e); }
+/* Heavy-week check: needs 3 earlier weeks with load; optional Bonus sessions never trigger it (they still count on the load chart) */
+const warnLoad = wk => Store.sessions.filter(s => s.wk===wk && !(s.w==="X" && s.act==="bonus")).reduce((a,s)=>a+sessLoad(s),0);
+function heavyWeek(wk){
+  const prev = []; for (let w=wk-4; w<wk; w++) if (w>=0){ const l = warnLoad(w); if (l>0) prev.push(l); }
+  const load = warnLoad(wk), avg = prev.length>=3 ? prev.reduce((a,b)=>a+b,0)/prev.length : 0;
+  return {load, avg, heavy: !!(avg && load > avg*1.2), pct: avg ? Math.round((load/avg-1)*100) : 0};
+}
 function loadCard(c){
   const N = 10, end = c.wk, startWk = Math.max(0, end-N+1);
   const wks = []; for (let w=startWk; w<=end; w++) wks.push({w, load: Store.sessions.filter(s=>s.wk===w).reduce((a,s)=>a+sessLoad(s),0)});
@@ -120,11 +127,11 @@ function loadCard(c){
   const W0 = 320, H0 = 120, bw = W0/wks.length;
   const bars = wks.map((x,i) => { const h = Math.round((x.load/max)*(H0-34)); const now = x.w===c.wk; const lbl = planLabel(planAt(x.w));
     return `<g><title>${esc(lbl)}: load ${x.load}</title><rect x="${(i*bw+3).toFixed(1)}" y="${H0-16-h}" width="${(bw-6).toFixed(1)}" height="${Math.max(h,1)}" rx="4" fill="${now?"var(--s4)":"color-mix(in srgb,var(--muted) 40%,transparent)"}"/>${now&&x.load?`<text x="${(i*bw+bw/2).toFixed(1)}" y="${H0-20-h}" text-anchor="middle" font-size="11" fill="var(--ink)">${x.load}</text>`:""}<text x="${(i*bw+bw/2).toFixed(1)}" y="${H0-2}" text-anchor="middle" font-size="10" fill="var(--muted)">${x.w+1}</text></g>`; }).join("");
-  const cur = wks[wks.length-1].load, prev4 = wks.slice(-5,-1).filter(x=>x.load>0); const avg = prev4.length ? prev4.reduce((a,x)=>a+x.load,0)/prev4.length : 0;
+  const cur = wks[wks.length-1].load, hw = heavyWeek(end), avg = hw.avg;
   let msg = "";
-  if (avg && cur > avg*1.2) msg = `Heavy week: ${Math.round((cur/avg-1)*100)}% above your 4-week average. Turn the assist up to Tour+ or Cargo on your commutes rather than skipping strength.`;
+  if (hw.heavy) msg = `Heavy week: ${hw.pct}% above your 4-week average. Turn the assist up to Tour+ or Cargo on your commutes rather than skipping strength.`;
   else if (avg && cur && cur < avg*0.6 && c.today.getDay()===0) msg = "A light week compared with your recent average. Fine for a taper or recovery week.";
-  return `<section class="card stack"><h3 class="t22">Training load</h3>${msg?`<div class="small muted">${esc(msg)}</div>`:""}
+  return `<section class="card stack"><h3 class="t22">Training Load</h3>${msg?`<div class="small muted">${esc(msg)}</div>`:""}
     <svg viewBox="0 0 ${W0} ${H0}" role="img" aria-label="Weekly training load, program weeks ${startWk+1} to ${end+1}" style="width:100%;height:auto"><line x1="0" y1="${H0-16}" x2="${W0}" y2="${H0-16}" stroke="var(--line)"/>${bars}</svg>
     <details class="ref"><summary>Numbers</summary>${wks.slice().reverse().map(x=>`<div class="row between small" style="padding-block:4px;border-top:1px solid var(--line)"><span>Week ${x.w+1} · ${esc(planLabel(planAt(x.w)))}</span><b class="num">${x.load}</b></div>`).join("")}</details></section>`;
 }
@@ -145,14 +152,14 @@ function testsCard(){
 /* races sheet (Step 3 adds the full race pages) */
 function openRaces(){
   const rs = racesSorted();
-  let h = `<div class="sheethead"><div><span class="label">Season</span><h2 class="t30">Your races</h2></div>${closeBtn}</div>
+  let h = `<div class="sheethead"><div><span class="label">Season</span><h2 class="t30">Your Races</h2></div>${closeBtn}</div>
     `;
   if (rs.length) h += `<div class="card">${rs.map(r=>`<button class="dayitem" data-act="raceedit" data-id="${esc(r.id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left"><span class="tag ${r.pri==="B"?"":"done"}">${ico("race")}</span><div class="grow"><b>${esc(r.name)}</b> ${regChip(r)}<div class="small muted">${esc(fmtDow(parseYmd(r.date)))}${Number(r.days)>1?` to ${esc(fmtD(parseYmd(raceDay(r))))}`:""}${r.confirmed?"":" · date not confirmed"}</div></div></button>`).join("")}</div>`;
   const done = rs.filter(r => raceDay(r) < ymd(new Date()) && (r.result||{}).time);
   if (done.length) h += `<section class="card"><span class="label">Results</span>${done.slice().reverse().map(raceLine).join("")}</section>`;
   const missing = RACE_PRESETS.filter(p => !rs.some(r=>r.preset===p.k));
-  if (missing.length) h += `<div class="card stack"><span class="label">${rs.length?"Add more":"Add your races"}</span>${missing.map(p=>`<button type="button" class="check" data-preset="${p.k}" aria-pressed="${!rs.length && !!p.on}"><span class="box">✓</span><span class="plain"><b>${esc(p.name)}</b> · ${p.pri==="B"?"B, tune-up":"A, target"}<br><span class="small muted">${esc(fmtDow(parseYmd(p.date)))} · ${esc(p.note)}</span></span></button>`).join("")}<button class="btn primary block" data-act="addpresets">Add selected</button></div>`;
-  h += `<button class="btn ghost block" data-act="raceedit">+ Add another race</button>`;
+  if (missing.length) h += `<div class="card stack"><span class="label">${rs.length?"Add More":"Add Your Races"}</span>${missing.map(p=>`<button type="button" class="check" data-preset="${p.k}" aria-pressed="${!rs.length && !!p.on}"><span class="box">✓</span><span class="plain"><b>${esc(p.name)}</b> · ${p.pri==="B"?"B, tune-up":"A, target"}<br><span class="small muted">${esc(fmtDow(parseYmd(p.date)))} · ${esc(p.note)}</span></span></button>`).join("")}<button class="btn primary block" data-act="addpresets">Add selected</button></div>`;
+  h += `<button class="btn ghost block" data-act="raceedit">+ Add Another Race</button>`;
   openSheet(h);
   overlay.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed")!=="true"))));
 }
@@ -300,7 +307,7 @@ function nextRaceCard(nr){
     <div class="nrcd num">${d<=0 ? `<span class="nrday">Race Day</span>` : `${d}<small>D</small>`}</div>
     <h3>${esc(nr.name)}</h3><div class="nrwhen">${esc(fmtDow(parseYmd(nr.date)))}${Number(nr.days)>1?` to ${esc(fmtD(parseYmd(raceDay(nr))))}`:""}${nr.venue?` · ${esc(nr.venue)}`:""}${nr.start?` · start ${esc(minToClock(nr.start,0))}`:""}</div>
     <div class="row wrap small"><span class="chip">${ns} Track Section${ns===1?"":"s"}</span><span class="chip">Kit ${dk}/${nk}</span><span class="chip">${nru} Practice Run${nru===1?"":"s"}</span></div>
-    <button class="btn primary block" data-act="race" data-id="${esc(nr.id)}">Open race</button></section>`;
+    <button class="btn primary block" data-act="race" data-id="${esc(nr.id)}">Open Race</button></section>`;
 }
 
 /* one race */
