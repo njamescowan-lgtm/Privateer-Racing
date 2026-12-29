@@ -48,6 +48,19 @@ if (process.env.PR_PRIVATE_WORDS) {
     }, SAMPLE));
     await page.reload(); await page.waitForFunction(() => window.PR_EVAL && window.PR_EVAL("Store.ready"));
     await step("boot", async () => { const n = await app(() => Store.sessions.length); if (n < 3) throw new Error("sample data did not persist"); });
+    await step("rated avoid habit", async () => {
+      const got = await app(async () => {
+        const keep = {habits: Life.habits, days: Life.days, rates: Life.rates}, d = n => ymd(addDays(parseYmd(todayKey()), n)), out = [];
+        Life.habits = [{k:"tav", t:"Sample", tg:7, avoid:1, rate:1, since:d(-9)}]; Life.days = {[d(-20)]:{tav:1}, [d(-4)]:{tav:1}}; Life.rates = {[d(-20)]:{tav:2}, [d(-4)]:{tav:4}};
+        const s = hsData(Life.habits[0], moDays(0)), html = habStatsHtml("tav");
+        out.push(lifeSlip(d(-4), "tav"), lifeDone(d(-4), "tav"), lifeDone(d(-3), "tav"), s.since, s.longest, s.avgR, /Best Streak/.test(html) && /<svg[^>]*aria-label="Ratings"/.test(html));
+        const it = wkItems().find(x => x.k==="tav"); out.push((wkDrawer(d(-4), it).match(/data-wkx="rate"/g)||[]).length);
+        delete Life.habits[0].avoid; out.push(lifeDone(d(-4), "tav"), lifeDone(d(-3), "tav"));
+        Object.assign(Life.habits[0], {avoid:1}); delete Life.habits[0].rate; out.push(lifeSlip(d(-4), "tav"), />Streak</.test(habStatsHtml("tav")));
+        Object.assign(Life, keep); return out.join();
+      });
+      if (got !== "true,false,true,4,16,3,true,5,true,false,false,true") throw new Error(got);
+    });
     await step("audit rules", () => app(() => {
       // Strength counts planned workouts: a repeat of B on another day is not a new one; Heavy Week needs 3 earlier weeks; week streaks show from 2
       const keep = Store.sessions.slice(), mon = monOfYmd(todayKey()), d1 = ymd(addDays(parseYmd(mon), 1)), d2 = ymd(addDays(parseYmd(mon), 2));

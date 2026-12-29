@@ -6,8 +6,8 @@ const HS_WKS = 12;
 const hsRateCol = r => !r ? "color-mix(in srgb, var(--muted) 45%, transparent)" : ["var(--s4)", "var(--s3)", "var(--s2)", "var(--s1)", "color-mix(in srgb, var(--s1) 70%, #000)"][Math.min(5, Math.max(1, Math.round(r))) - 1];
 function hsData(h, days){
   const today = todayKey(), end = days[days.length-1] < today ? days[days.length-1] : today;
-  const all = Object.keys(Life.days).filter(ds => ds <= end && lifeDone(ds, h.k)).sort();
-  const m0 = monOf(end), wk = Array.from({length:HS_WKS}, (_,i) => { const a = addDays(m0, -7*(HS_WKS-1-i)); const ds = Array.from({length:7}, (_,j) => ymd(addDays(a, j))); const on = ds.filter(d => d <= end && lifeDone(d, h.k)); const rs = on.map(d => lifeRate(d, h.k)).filter(Boolean);
+  const all = Object.keys(Life.days).filter(ds => ds <= end && lifeHit(ds, h.k)).sort();
+  const m0 = monOf(end), wk = Array.from({length:HS_WKS}, (_,i) => { const a = addDays(m0, -7*(HS_WKS-1-i)); const ds = Array.from({length:7}, (_,j) => ymd(addDays(a, j))); const on = ds.filter(d => d <= end && lifeHit(d, h.k)); const rs = on.map(d => lifeRate(d, h.k)).filter(Boolean);
     return {a: ymd(a), n: on.length, r: rs.length ? rs.reduce((x,y)=>x+y,0)/rs.length : null}; });
   const w0 = wk[0].a, win = all.filter(ds => ds >= w0), first = all[0];
   // only count weeks since the first entry, so a new habit isn't averaged over empty weeks
@@ -21,7 +21,7 @@ function hsData(h, days){
   return {end, wk, win, rs, last: all[all.length-1] || null, since: all.length ? gap(all[all.length-1], end) : null,
     perMo: win.length ? win.length / hsMonths(first < w0 ? w0 : first, end) : null, avgR: rs.length ? rs.reduce((x,y)=>x+y,0)/rs.length : null,
     longest: yAll.length > 1 || (yAll.length && gap(yAll[0], end) > 0) ? longest : null,
-    mo: days.filter(ds => ds <= end && lifeDone(ds, h.k)).length,
+    mo: days.filter(ds => ds <= end && lifeHit(ds, h.k)).length,
     best: bestMo ? byMo[bestMo] : null, bestName: bestMo ? MON[Number(bestMo.slice(5,7)) - 1] : "",
     atTg: live.filter(w => w.n >= h.tg).length, nLive: live.length, tg: h.tg};
 }
@@ -50,24 +50,25 @@ function hsDots(h, d){
 }
 function hsCard(h){
   const d = hsData(h, moDays(0)), nm = "This Month";
+  if (h.avoid && d.since==null){ const s = avoidStreak(h); d.since = s.n; d.longest = s.best; } // no slips yet: count from the start date
   const fx = v => v==null ? "–" : (Math.round(v*10)/10).toFixed(1);
   const tile = (v, l) => `<div class="stat hsstat"><b>${v}</b><span>${l}</span></div>`;
   const unit = (n, u, col) => `<em class="num"${col?` style="color:${col}"`:""}>${n}</em><small>${u}</small>`;
-  const sinceCol = d.since==null ? null : gapCol(d.since), log = h.gap || !h.tg;
+  const sinceCol = d.since==null ? null : gapCol(d.since), log = h.avoid || h.gap || !h.tg, fl = h.avoid ? `<i class="hgfl${d.since ? "" : " off"}">${FLAME}</i>` : "";
   return `<section class="card stack g12 hscard">${hsHead()}
     <div class="stats hsstats">
-      ${tile(d.since==null ? "–" : unit(d.since, d.since===1 ? "Day" : "Days", sinceCol), "Since Last")}
-      ${tile(d.longest==null ? "–" : unit(d.longest, "Days"), "Longest Gap")}
+      ${tile(d.since==null ? "–" : fl + unit(d.since, d.since===1 ? "Day" : "Days", h.avoid ? null : sinceCol), h.avoid ? "Streak" : "Since Last")}
+      ${tile(d.longest==null ? "–" : unit(d.longest, "Days"), h.avoid ? "Best Streak" : "Longest Gap")}
       ${tile(d.avgR==null ? "–" : `${fx(d.avgR)}<i class="hschili">${hsChili(20)}</i>`, "Avg Rating")}
       ${tile(d.mo, nm)}
       ${tile(fx(d.perMo), "Per Month")}
-      ${log ? tile(d.best==null ? "–" : unit(d.best, d.bestName), "Best Month") : tile(d.nLive ? unit(`${d.atTg}/${d.nLive}`, "Wks") : "–", "At Target")}
+      ${log ? tile(d.best==null ? "–" : unit(d.best, d.bestName), h.avoid ? "Most Slips" : "Best Month") : tile(d.nLive ? unit(`${d.atTg}/${d.nLive}`, "Wks") : "–", "At Target")}
     </div>${!d.win.length ? "" : log ? hsDots(h, d) : hsBars(d)}</section>`;
 }
 const hsHead = () => `<div class="row between"><span class="label">Stats</span><span class="small muted">Last ${HS_WKS} Weeks</span></div>`;
 
 /* ============ Habit page: a stats card for every habit ============
-   Log habits (Days Since on, or no target) keep the log card above; avoid habits count clean days;
+   Log habits (Days Since on, or no target) keep the log card above; avoid habits count clean days (rated ones use the log card, entries = slips);
    the rest: streak, best streak, weeks at target, and 12 weekly bars against the target. */
 const hgDayMode = it => it.g === "Daily" || it.tg >= 5; // same split as habStreak
 // this habit's own first entry, so weeks before it started don't count as misses
@@ -108,10 +109,10 @@ function habStatsHtml(k){
   const it = hgItem(k); if (!it) return "";
   try {
     const h = it.life ? lifeHabit(k) : null;
-    if (h && !h.avoid && (h.gap || !h.tg)) return hsCard(h);
+    if (h && (h.avoid ? h.rate : (h.gap || !h.tg))) return hsCard(h);
     if (h && h.avoid){ const s = avoidStreak(h), a = ymd(addDays(monOf(todayKey()), -7*(HS_WKS-1)));
       const slips = Object.keys(Life.days).filter(ds => ds >= a && ds <= todayKey() && lifeSlip(ds, k)).length;
-      return `<section class="card stack g12 hscard">${hsHead()}<div class="stats hsstats">${hgTile(hgUnit(s.n, s.n===1 ? "Day" : "Days", `<i class="hgfl">${FLAME}</i>`), "Clean")}${hgTile(hgUnit(s.best, s.best===1 ? "Day" : "Days"), "Best")}${hgTile(slips, "Slips")}</div></section>`; }
+      return `<section class="card stack g12 hscard">${hsHead()}<div class="stats hsstats">${hgTile(hgUnit(s.n, s.n===1 ? "Day" : "Days", `<i class="hgfl">${FLAME}</i>`), "Streak")}${hgTile(hgUnit(s.best, s.best===1 ? "Day" : "Days"), "Best Streak")}${hgTile(slips, "Slips")}</div></section>`; }
     if (k === "water") return hwCard(it);
     if (!(it.tg > 0)) return "";
     const d = hgData(it), u = n => d.day ? (n===1 ? "Day" : "Days") : (n===1 ? "Wk" : "Wks");

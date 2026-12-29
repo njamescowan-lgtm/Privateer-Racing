@@ -28,8 +28,8 @@ function wkStats(days){ const today = todayKey(), its = wkItems(); its.forEach(i
   if (it.avoid){ const h = lifeHabit(it.k), live = days.filter(ds => ds<=today && h.since && ds>=h.since); it.full = live.length > 0 && !live.some(ds => lifeSlip(ds, it.k)); } }); return its; }
 function wkDrawer(ds, it){
   if (it.avoid){ const slip = lifeSlip(ds, it.k), st = avoidStreak(lifeHabit(it.k));
-    return `<div class="dqdrawer"><div class="row between g8"><span class="label">${esc(fmtDow(parseYmd(ds)))}${slip?" · Slip":""}</span><span class="small muted num">Best ${st.best}</span></div>
-      ${slip ? `<button type="button" class="linkbtn small" data-wkx="unslip" data-d="${esc(ds)}" data-k="${esc(it.k)}">Remove Slip</button><div class="field" style="margin:0"><input class="wknote" data-d="${esc(ds)}" data-k="${esc(it.k)}" maxlength="80" value="${esc(lifeHNote(ds, it.k))}" placeholder="Note" aria-label="Note: ${esc(it.t)}"></div>` : `<button type="button" class="slipbtn" data-wkx="slip" data-d="${esc(ds)}" data-k="${esc(it.k)}">Log A Slip</button>`}</div>`; }
+    return `<div class="dqdrawer"><div class="row between g8"><span class="label">${esc(fmtDow(parseYmd(ds)))}${slip?" · Slip":""}</span><span class="small muted num">Best ${it.rate ? hsData(lifeHabit(it.k), moDays(0)).longest||0 : st.best}</span></div>
+      ${slip ? `<button type="button" class="linkbtn small" data-wkx="unslip" data-d="${esc(ds)}" data-k="${esc(it.k)}">Remove Slip</button>${it.rate ? `<div class="dqrate">${[1,2,3,4,5].map(n => `<button type="button" data-wkx="rate" data-d="${esc(ds)}" data-k="${esc(it.k)}" data-r="${n}" aria-label="${n}" aria-pressed="${lifeRate(ds, it.k)===n}" class="${n<=(lifeRate(ds, it.k)||0) ? "on" : ""}">${lico("chili", 24)}</button>`).join("")}</div>` : ""}<div class="field" style="margin:0"><input class="wknote" data-d="${esc(ds)}" data-k="${esc(it.k)}" maxlength="80" value="${esc(lifeHNote(ds, it.k))}" placeholder="Note" aria-label="Note: ${esc(it.t)}"></div>` : `<button type="button" class="slipbtn" data-wkx="slip" data-d="${esc(ds)}" data-k="${esc(it.k)}">Log A Slip</button>`}</div>`; }
   const r = lifeRate(ds, it.k);
   return `<div class="dqdrawer"><div class="row between g8"><span class="label">${esc(fmtDow(parseYmd(ds)))}${lifeMini(ds, it.k)?" · Mini":""}</span><button type="button" class="linkbtn small" data-wkx="remove" data-d="${esc(ds)}" data-k="${esc(it.k)}">Remove</button></div>
     ${it.rate ? `<div class="dqrate">${[1,2,3,4,5].map(n => `<button type="button" data-wkx="rate" data-d="${esc(ds)}" data-k="${esc(it.k)}" data-r="${n}" aria-label="${n}" aria-pressed="${r===n}" class="${r && n<=r ? "on" : ""}">${lico("chili", 24)}</button>`).join("")}</div>` : ""}
@@ -85,9 +85,9 @@ document.addEventListener("click", async e => {
     if (meds.length) await Store.del("mind", meds[meds.length-1].id, {msg:"Meditation removed"}); else await Store.put("mind", {date:ds, type:"med", min:10, note:"", savedAt:Date.now()}); wkDraw(); return; }
   const h = lifeHabit(k); if (!h) return;
   if (h.avoid){ if (w==="tap"){ wkOpen = wkOpen && wkOpen.d===ds && wkOpen.k===k ? null : {d:ds, k}; wkDraw(); return; }
-    if (w==="slip" || w==="unslip"){ const o = Object.assign({}, Life.days[ds]); if (w==="slip") o[k] = "x"; else { delete o[k]; if (Life.hnotes[ds]){ delete Life.hnotes[ds][k]; if (!Object.keys(Life.hnotes[ds]).length) delete Life.hnotes[ds]; } }
+    if (w==="slip" || w==="unslip"){ const o = Object.assign({}, Life.days[ds]); if (w==="slip") o[k] = "x"; else { delete o[k]; [Life.rates, Life.hnotes].forEach(m => { if (m[ds]){ delete m[ds][k]; if (!Object.keys(m[ds]).length) delete m[ds]; } }); }
       if (Object.keys(o).length) Life.days[ds] = o; else delete Life.days[ds]; if (w==="unslip") wkOpen = null; await Life.save(); wkDraw(); return; }
-    return; }
+    if (w!=="rate") return; }
   if (w==="tap"){ if (lifeDone(ds, k)){ wkOpen = wkOpen && wkOpen.d===ds && wkOpen.k===k ? null : {d:ds, k}; wkDraw(); return; }
     wkOpen = h.rate ? {d:ds, k} : null; await wkSetLife(ds, k, true); wkDraw(); return; }
   if (w==="rate"){ const v = Number(b.dataset.r); if (!(v>=1 && v<=5)) return; const o = Object.assign({}, Life.rates[ds]); if (o[k]===v) delete o[k]; else o[k] = v;
