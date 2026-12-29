@@ -24,6 +24,9 @@ const Life = { habits:[], groups:[], days:{}, notes:{}, rates:{}, hnotes:{}, las
 const lifeSlip = (ds, k) => { const v = (Life.days[ds]||{})[k]; if (v==="x") return true; const h = v && Life.habits.find(x => x.k===k); return !!(h && h.avoid && h.rate); };
 const lifeHit = (ds, k) => { const h = Life.habits.find(x => x.k===k); return h && h.avoid ? lifeSlip(ds, k) : lifeDone(ds, k); };
 const lifeDone = (ds, k) => { const h = Life.habits.find(x => x.k===k); if (h && h.avoid) return !!h.since && ds >= h.since && ds <= todayKey() && !lifeSlip(ds, k); return !!((Life.days[ds]||{})[k]); };
+// the first clean days after a slip are gold, then the row is back to green
+const SLIP_GOLD = 3;
+const slipGold = (ds, k) => Array.from({length:SLIP_GOLD}, (_,i) => ymd(addDays(parseYmd(ds), -1-i))).some(d => lifeSlip(d, k));
 function avoidStreak(h){ const today = todayKey(); if (!h || !h.since || h.since > today) return {n:0, best:0};
   let run = 0, best = 0; for (let d = parseYmd(h.since); ymd(d) <= today; d = addDays(d, 1)){ if (lifeSlip(ymd(d), h.k)) run = 0; else { run++; if (run > best) best = run; } }
   return {n: run, best}; }

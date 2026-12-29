@@ -283,9 +283,9 @@ function checkinStrips(days){
 const FLAG_SVG = `<svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M1.5 1v12" stroke="currentColor" stroke-width="1.6"/><path d="M2.5 1.5h8l-2 3 2 3h-8z" fill="currentColor"/></svg>`;
 const goalTag = (n, tg) => n >= tg ? `<span class="goalflag" title="Goal reached">${FLAG_SVG}${n}/${tg}</span>` : `<span class="num" style="text-align:right">${n}/${tg}</span>`;
 const goalCell = met => met ? "var(--g2)" : "var(--s4)"; // done days gold; on a goal-met week they turn green inside the green band (.wkmet)
-// a slip on an avoid habit shows red
+// avoid habits: clean days are green, a slip is red, the first days after it gold (slipGold)
 function slipBg(){ return "background:var(--danger)"; }
-const gridCell = (r, x, ds, col) => r.avoid && lifeSlip(ds, r.k) ? slipBg() : cellBg(x, x && r.mini && r.mini(ds), col);
+const gridCell = (r, x, ds, col) => r.avoid && lifeSlip(ds, r.k) ? slipBg() : cellBg(x, x && r.mini && r.mini(ds), r.avoid ? goalCell(!slipGold(ds, r.k)) : col);
 // avoid habits match Weekly: a week is met when every day so far since the start date is clean
 const avoidClean = (r, ds7) => { const h = lifeHabit(r.k), live = h && h.since ? ds7.filter(ds => ds >= h.since && ds <= todayKey()) : []; return live.length > 0 && !live.some(ds => lifeSlip(ds, r.k)); };
 function habitGridN(days, kind){
