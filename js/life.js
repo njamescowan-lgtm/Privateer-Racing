@@ -20,8 +20,9 @@ const Life = { habits:[], groups:[], days:{}, notes:{}, rates:{}, hnotes:{}, las
     render();
   }
 };
-// an "avoid" habit counts every day from its start date as done, unless a slip ("x") was logged that day
-const lifeSlip = (ds, k) => (Life.days[ds]||{})[k]==="x";
+// an "avoid" habit counts every day from its start date as done, unless a slip ("x") was logged that day; on a rated avoid habit any entry is a slip
+const lifeSlip = (ds, k) => { const v = (Life.days[ds]||{})[k]; if (v==="x") return true; const h = v && Life.habits.find(x => x.k===k); return !!(h && h.avoid && h.rate); };
+const lifeHit = (ds, k) => { const h = Life.habits.find(x => x.k===k); return h && h.avoid ? lifeSlip(ds, k) : lifeDone(ds, k); };
 const lifeDone = (ds, k) => { const h = Life.habits.find(x => x.k===k); if (h && h.avoid) return !!h.since && ds >= h.since && ds <= todayKey() && !lifeSlip(ds, k); return !!((Life.days[ds]||{})[k]); };
 function avoidStreak(h){ const today = todayKey(); if (!h || !h.since || h.since > today) return {n:0, best:0};
   let run = 0, best = 0; for (let d = parseYmd(h.since); ymd(d) <= today; d = addDays(d, 1)){ if (lifeSlip(ymd(d), h.k)) run = 0; else { run++; if (run > best) best = run; } }
